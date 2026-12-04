@@ -1,0 +1,19 @@
+{
+  "name": "yaquedo",
+  "version": "0.1.0",
+  "description": "Del comentario en el live al pago confirmado: pedidos y cobros CoDi para lives de Facebook",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

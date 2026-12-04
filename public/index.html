@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ya Quedó · Del comentario en el live al pago confirmado</title>
+<meta name="description" content="Ya Quedó convierte los comentarios de un live de Facebook en pedidos apartados y los cobra con CoDi.">
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.2em; }
+  .hero { padding: 3.5em 0 2.5em; }
+  .hero h1 { font-size: clamp(2em, 5vw, 3.2em); letter-spacing: -.03em; }
+  .hero h1 em { font-style: normal; color: var(--brand); }
+  .hero p { font-size: 1.15em; max-width: 640px; }
+  .cta { display: flex; gap: .7em; flex-wrap: wrap; margin-top: 1.5em; }
+  .cta a { text-decoration: none; }
+  .cta .btn { display: inline-block; background: var(--brand); color: #fff; padding: .75em 1.3em; border-radius: 12px; font-weight: 700; }
+  .cta .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  section { padding: 2em 0; border-top: 1px solid var(--line); }
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8em; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1em; }
+  .step::before { counter-increment: s; content: counter(s); place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; margin-bottom: .5em; display: grid; }
+  .chat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1em; display: flex; flex-direction: column; gap: .5em; max-width: 460px; }
+  .b { padding: .5em .8em; border-radius: 16px; max-width: 90%; white-space: pre-line; font-size: .92em; }
+  .b.u { background: #0a7cff; color: #fff; align-self: flex-end; }
+  .b.k { background: #eceff3; }
+  .b.c { background: #222; color: #fff; }
+  footer { padding: 2em 0 3em; color: var(--muted); font-size: .9em; }
+</style>
+</head>
+<body>
+<div class="topbar"><a class="logo" href="/">Ya <b>Quedó</b></a><a href="/panel">Panel del vendedor</a></div>
+<div class="wrap">
+  <div class="hero">
+    <h1>Del comentario en el live<br>al <em>pago confirmado</em>.</h1>
+    <p>Ya Quedó convierte los comentarios de un live de Facebook en pedidos apartados, los cobra con CoDi y le entrega al vendedor solo los pedidos ya pagados. Sin anotar a mano. Sin capturas de pantalla.</p>
+    <div class="cta"><a class="btn" href="/simulador">Pruébalo</a><a class="btn ghost" href="#como">Cómo funciona</a></div>
+  </div>
+
+  <section>
+    <h2>El problema</h2>
+    <p>Quien vende en lives recibe decenas de "lo quiero" por comentarios y mensajes, los anota a mano y valida los pagos con capturas de pantalla que se pueden falsificar. Muchos apartados nunca se pagan y el vendedor pierde horas revisando conversación por conversación.</p>
+  </section>
+
+  <section id="como">
+    <h2>Cómo funciona</h2>
+    <div class="steps">
+      <div class="step"><b>El vendedor vincula sus productos</b><br><span class="muted">Cada pieza recibe un código corto para el live.</span></div>
+      <div class="step"><b>El cliente comenta "QUIERO #3"</b><br><span class="muted">La pieza se aparta al instante. Si dos piden la última, solo una la obtiene.</span></div>
+      <div class="step"><b>El bot responde por Messenger</b><br><span class="muted">Con su pedido, su total y cuánto tiempo se le guarda.</span></div>
+      <div class="step"><b>Paga con un botón</b><br><span class="muted">Le llega un cobro CoDi a la app de su banco.</span></div>
+      <div class="step"><b>¡Ya quedó!</b><br><span class="muted">El pago se confirma con el webhook firmado de pey y el bot entrega la clave de rastreo.</span></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div>
+      <h2>Así lo vive el cliente</h2>
+      <div class="chat">
+        <div class="b c">Ana: QUIERO #5</div>
+        <div class="b k">✅ Apartado: Rebozo de algodón (#5) x1 — $450.00
+Te guardamos tu pedido hasta el final del live.</div>
+        <div class="b u">Pagar</div>
+        <div class="b k">📲 Te enviamos un cobro CoDi a la app de tu banco.</div>
+        <div class="b k">✅ ¡Ya quedó! Tu pago se confirmó.
+Clave de rastreo: 0192191042</div>
+      </div>
+    </div>
+    <div>
+      <h2>Lo que controla el vendedor</h2>
+      <ul>
+        <li>Cuánto tiempo se guarda cada apartado y qué pedidos tienen prioridad (por piezas, productos o monto).</li>
+        <li>Prioridad opcional para clientes frecuentes, sin eximirlos de las reglas.</li>
+        <li>Cancelar apartados sin pagar y bloquear a quien abuse. Nunca se cancela mientras el cliente está pagando.</li>
+        <li>Lista de espera automática: lo que no se paga se ofrece al siguiente.</li>
+        <li>Un panel con solo los pedidos pagados: quién, a dónde, qué y cuánto enviar.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>Seguridad</h2>
+    <ul>
+      <li>Un pago solo se confirma con el webhook de pey verificado con Standard Webhooks; los avisos duplicados se ignoran.</li>
+      <li>Un solo cobro activo por pedido, de 10 minutos, y máximo 3 por pedido; quien los deja vencer pasa a sospechoso.</li>
+      <li>Si la respuesta de pey no llega, el cobro queda "incierto" y no se reintenta a ciegas.</li>
+      <li>El dinero va directo a la cuenta del vendedor: Ya Quedó no custodia fondos ni cobra comisión.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Lo que sigue</h2>
+    <p>Funciona con la API oficial de Messenger y con un simulador web que usa el mismo servidor. Para abrirlo al público falta la verificación de negocio y la revisión de la app en Meta. El núcleo es independiente del canal, así que WhatsApp, Instagram Live y TikTok son los siguientes conectores.</p>
+  </section>
+
+  <footer>Ya Quedó · Proyecto para el Hackatón México 2026 · CoDi vía la API de pey. Ya Quedó no es un producto de pey ni de Banco de México.</footer>
+</div>
+</body>
+</html>

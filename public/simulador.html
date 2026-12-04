@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador · Ya Quedó</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 1em; }
+  .gate { max-width: 420px; margin: 3em auto; }
+  .stage { display: grid; grid-template-columns: 1.05fr 1fr; gap: 1em; }
+  .live { background: #111; color: #fff; border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; min-height: 640px; }
+  .video { position: relative; aspect-ratio: 16/8; background: radial-gradient(circle at 30% 30%, #3b2a33, #111 70%); display: flex; align-items: center; justify-content: center; font-size: 3em; }
+  .badge { position: absolute; top: .6em; left: .6em; background: #e41e3f; color: #fff; font-size: .3em; font-weight: 800; padding: .25em .6em; border-radius: 6px; }
+  .vtitle { position: absolute; bottom: .6em; left: .8em; font-size: .35em; font-weight: 700; }
+  .pinned { margin: .7em; background: #222; border-radius: 10px; padding: .6em .8em; font-size: .88em; white-space: pre-line; }
+  .items { display: flex; flex-wrap: wrap; gap: .4em; padding: 0 .7em; }
+  .item { background: #222; border-radius: 10px; padding: .4em .6em; font-size: .85em; }
+  .item b { color: #ff7aa9; }
+  .item.out { opacity: .45; text-decoration: line-through; }
+  .comments { flex: 1; overflow-y: auto; padding: .7em; font-size: .9em; display: flex; flex-direction: column; gap: .35em; min-height: 140px; max-height: 260px; }
+  .comments div b { color: #9ecbff; margin-right: .3em; }
+  .cbox { display: flex; gap: .4em; padding: .7em; border-top: 1px solid #2a2a2a; }
+  .cbox input { background: #222; color: #fff; border-color: #333; }
+  .msgr { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-height: 640px; max-height: 80vh; }
+  .mhead { padding: .7em 1em; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: .6em; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; font-weight: 800; }
+  .chat { flex: 1; overflow-y: auto; padding: 1em; display: flex; flex-direction: column; gap: .5em; background: #fafafa; }
+  .b { max-width: 82%; padding: .55em .8em; border-radius: 18px; white-space: pre-line; font-size: .93em; }
+  .b.bot { background: #eceff3; align-self: flex-start; border-bottom-left-radius: 6px; }
+  .b.user { background: var(--chat); color: #fff; align-self: flex-end; border-bottom-right-radius: 6px; }
+  .b .btns { display: flex; flex-direction: column; gap: .3em; margin-top: .5em; }
+  .b .btns button { background: #fff; color: var(--chat); border: 1px solid #d5dbe3; }
+  .from { font-size: .75em; color: var(--muted); align-self: flex-start; margin-bottom: -.3em; }
+  .bank { align-self: flex-start; max-width: 82%; border: 2px dashed #9ab; border-radius: 14px; padding: .7em .9em; background: #f4fbff; font-size: .9em; }
+  .quick { display: flex; gap: .4em; flex-wrap: wrap; padding: .5em 1em 0; }
+  .quick button { background: #fff; color: var(--chat); border: 1px solid var(--chat); border-radius: 99px; padding: .3em .9em; }
+  .mbox { display: flex; gap: .4em; padding: .7em; border-top: 1px solid var(--line); }
+  .mbox button { background: var(--chat); }
+  .note { font-size: .85em; margin-top: .6em; }
+  @media (max-width: 860px) { .stage { grid-template-columns: 1fr; } .live, .msgr { min-height: 0; } .msgr { max-height: none; height: 75vh; } }
+</style>
+</head>
+<body>
+<div class="topbar"><a class="logo" href="/">Ya <b>Quedó</b></a><span class="muted">Simulador para el jurado</span></div>
+
+<div class="wrap">
+  <div id="gate" class="gate card">
+    <h2>Entra al live de prueba</h2>
+    <p class="muted">Usa el mismo servidor y la misma lógica que el bot de Messenger. Abre otra pestaña para simular a un segundo cliente.</p>
+    <label>Código de acceso</label><input id="code" autocomplete="off">
+    <label>Tu nombre</label><input id="name" maxlength="40" placeholder="Ej. Ana López">
+    <label>Tipo de cliente</label>
+    <select id="persona"><option value="nuevo">Cliente nuevo</option><option value="frecuente">Cliente frecuente (con compras anteriores)</option></select>
+    <div class="row" style="margin-top:1em"><button id="enter">Entrar</button><span id="gerr" class="muted"></span></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="stage">
+      <section class="live">
+        <div class="video">🛍️<span class="badge">EN VIVO</span><span class="vtitle" id="ltitle"></span></div>
+        <div class="pinned" id="pinned"></div>
+        <div class="items" id="items"></div>
+        <div class="comments" id="comments"></div>
+        <form class="cbox" id="cform"><input id="ctext" placeholder="Comenta, por ejemplo: QUIERO #3" autocomplete="off"><button>Comentar</button></form>
+      </section>
+      <section class="msgr">
+        <div class="mhead"><div class="avatar">YQ</div><div><b>Tienda de demostración</b><div class="muted" style="font-size:.8em">Messenger · <span id="me"></span></div></div></div>
+        <div class="chat" id="chat"></div>
+        <div class="quick" id="quick"></div>
+        <form class="mbox" id="mform"><input id="mtext" placeholder="Escribe un mensaje…" autocomplete="off"><button>Enviar</button></form>
+      </section>
+    </div>
+    <p class="note muted" id="modenote"></p>
+  </div>
+</div>
+<script src="/sim.js"></script>
+</body>
+</html>

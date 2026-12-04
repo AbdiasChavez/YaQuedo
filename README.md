@@ -1,1 +1,111 @@
-# YaQuedo
+# Ya Quedó
+
+**Del comentario en el live al pago confirmado.**
+
+Ya Quedó convierte los comentarios de un live de Facebook en pedidos apartados, los cobra con CoDi mediante la API de pey y le entrega al vendedor solo los pedidos ya pagados. Sin anotar a mano y sin validar capturas de pantalla.
+
+Proyecto para el Hackatón México 2026. Ya Quedó no es un producto de pey ni de Banco de México.
+
+## Un cobro real
+
+_Pendiente: capturas fechadas del comentario en el live, la conversación en Messenger, la notificación CoDi en la app del banco y el mensaje "¡Ya quedó!" con la clave de rastreo._
+
+## Qué hace
+
+1. El vendedor vincula sus productos a un live desde el panel y cada pieza recibe un código corto (#1, #2, #3…).
+2. El cliente comenta `QUIERO #3` (también `kiero #3`, `QUIERO #3 x2`, `quiero 2 del #3`). La pieza se aparta de forma atómica: si dos personas piden la última, solo una la obtiene y la otra pasa a la lista de espera.
+3. El bot responde en privado y abre la conversación en Messenger con el pedido, el total y cuánto tiempo se le guarda.
+4. El cliente toca **Pagar**, confirma su dirección y su celular, y recibe un cobro CoDi por notificación push en la app de su banco.
+5. Cuando llega el webhook firmado de pey, la venta se confirma y el bot responde **"¡Ya quedó!"** con la evidencia: monto, fecha y clave de rastreo, verificable en el CEP de Banxico.
+
+El vendedor decide las reglas de cada live:
+
+- **Apartado rápido** (por ejemplo, 10 minutos) para pedidos pequeños y **apartado prioritario** hasta el cierre del live para pedidos que alcanzan un umbral de piezas, productos distintos o monto.
+- **Plazo de pago** después del cierre (máximo 23 horas, por la ventana de 24 horas de Messenger).
+- **Prioridad por score** opcional para clientes frecuentes. El score sube con pedidos pagados y baja con vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.
+- **Máximo de piezas sin pagar** por cliente.
+
+Además, puede cancelar apartados sin pagar, quitar piezas, bloquear clientes y quitar a alguien de la lista de sospechosos. En **Pagados** ve solo lo que hay que enviar: quién, a dónde, qué y cuánto.
+
+## Pruébalo
+
+- **Simulador del cliente:** `/simulador` · código de acceso: el que aparece en las instrucciones de prueba. Abre dos pestañas para simular a dos clientes compitiendo por la última pieza (#5 tiene una sola).
+- **Panel del vendedor:** `/panel` · contraseña en las instrucciones de prueba.
+
+El simulador usa el mismo servidor, la misma lógica y los mismos cobros CoDi que el bot de Messenger. En modo real, el cobro de $0.01 llega a la app bancaria de quien prueba.
+
+## Seguridad
+
+- Un pago solo se confirma con el webhook de pey verificado con [Standard Webhooks](https://www.standardwebhooks.com/) (HMAC-SHA256, tolerancia de 5 minutos). Los avisos repetidos se ignoran por `webhook-id`.
+- Un solo cobro activo por pedido, de 10 minutos. Máximo 3 cobros por pedido; quien los deja vencer pasa a **sospechoso**.
+- Si la respuesta de pey no llega, el cobro queda **incierto** y no se reintenta a ciegas.
+- Prórroga de gracia: tocar **Pagar** en el último segundo del plazo sigue valiendo; el apartado se extiende solo lo que dura ese cobro.
+- Nunca se cancela un pedido mientras el cliente está pagando: la cancelación se aplica al vencer el cobro.
+- Un mismo celular no puede usarse en varias cuentas. En la demo hay tope diario de cobros, límite por número, monto máximo de $0.01 e interruptor de emergencia.
+- El dinero va directo a la cuenta del vendedor: Ya Quedó no custodia fondos ni cobra comisión.
+
+## Cómo está hecho
+
+- Node.js 22, Express y SQLite (`better-sqlite3`, transacciones síncronas para el apartado atómico).
+- Páginas en HTML, CSS y JavaScript sin frameworks; actualización en vivo con Server-Sent Events.
+- El núcleo (catálogo, lives, apartados, lista de espera, cobros, clientes) es independiente del canal. Los canales son adaptadores: `src/channels/messenger.js` y el simulador.
+
+| Pieza | Archivo |
+|---|---|
+| Apartados, plazos, lista de espera, cierre del live | `src/orders.js` |
+| Cobros CoDi, prórroga, sospechosos, conciliación | `src/charges.js` |
+| Cliente de la API de pey y verificación de webhooks | `src/pey.js` |
+| Conversación del bot | `src/bot.js`, `src/notify.js` |
+| Messenger (mensajes, botones, respuestas privadas a comentarios) | `src/channels/messenger.js` |
+
+API de pey usada: `POST /codi/pn` (cobro por notificación push) y el webhook `codi.pn.payment_received`.
+
+## Lo que sigue
+
+- Verificación de negocio y revisión de la app en Meta para abrir el bot al público.
+- Cuenta de producción en pey y registro de la CLABE de cada vendedor.
+- Conectores de WhatsApp, Instagram Live y TikTok sobre el mismo núcleo.
+- Montos de mayoreo por encima del límite por mensaje de CoDi.
+
+## Estado
+
+- Núcleo, simulador y panel: funcionando y probados de punta a punta en modo simulado.
+- Cobro real con pey: pendiente de la prueba con la API key.
+- Messenger: implementado con la API oficial; pendiente de la prueba con la página de demostración.
+
+## Cómo correrlo
+
+```bash
+npm install
+cp .env.example .env
+npm run dev
+```
+
+Sin `PEY_API_KEY`, pey funciona en **modo simulado**: el simulador muestra una "app bancaria" para aceptar el cobro y el servidor procesa un webhook firmado igual que el real.
+
+### Variables de entorno
+
+| Variable | Uso |
+|---|---|
+| `ADMIN_PASSWORD` | Contraseña del panel del vendedor |
+| `SESSION_SECRET` | Firma de la sesión del panel |
+| `DEMO_CODE` | Código de acceso del simulador |
+| `PEY_API_KEY` | API key de pey (sin ella, modo simulado) |
+| `PEY_WEBHOOK_SECRET` | Secreto del webhook de pey |
+| `PEY_MAX_AMOUNT` | Monto máximo por cobro (0.01 en la demo; 0 = sin tope) |
+| `META_PAGE_TOKEN`, `META_APP_SECRET`, `META_APP_ID`, `META_PAGE_ID`, `META_VERIFY_TOKEN` | Messenger |
+| `DAILY_CHARGE_CAP`, `PHONE_DAILY_LIMIT` | Límites de la demo |
+| `DATA_DIR` | Carpeta de la base de datos |
+
+### Webhooks
+
+- pey: `https://TU-DOMINIO/webhooks/pey`
+- Meta: `https://TU-DOMINIO/webhooks/meta` (token de verificación = `META_VERIFY_TOKEN`; suscribir `messages`, `messaging_postbacks`, `message_echoes` y `feed`).
+
+### Despliegue en Render
+
+El repositorio incluye `render.yaml`. En el plan gratuito el disco no es persistente: al reiniciarse, la base de datos vuelve al estado inicial con el catálogo y el live de demostración.
+
+## Licencia
+
+MIT

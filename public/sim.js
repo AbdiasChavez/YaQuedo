@@ -1,0 +1,115 @@
+const $ = (s) => document.querySelector(s);
+const S = sessionStorage;
+let mock = true;
+
+const qs = new URLSearchParams(location.search);
+if (qs.get('code')) S.yqCode = qs.get('code');
+$('#code').value = S.yqCode || '';
+
+const headers = () => ({ 'Content-Type': 'application/json', 'x-demo-code': S.yqCode || '', 'x-sim-token': S.yqToken || '' });
+async function api(path, body) {
+  const r = await fetch('/api/sim/' + path, body ? { method: 'POST', headers: headers(), body: JSON.stringify(body) } : { headers: headers() });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Error'), { status: r.status });
+  return j;
+}
+
+$('#enter').onclick = async () => {
+  S.yqCode = $('#code').value.trim();
+  try {
+    const r = await api('join', { name: $('#name').value.trim(), persona: $('#persona').value });
+    S.yqToken = r.token;
+    start();
+  } catch (e) {
+    $('#gerr').textContent = e.status === 401 ? 'Código incorrecto' : e.message;
+  }
+};
+
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+async function loadState() {
+  const s = await api('state');
+  mock = s.mock;
+  $('#me').textContent = `${s.me.name} · cliente ${s.me.level}`;
+  $('#ltitle').textContent = s.live ? s.live.title : 'Sin live activo';
+  $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0] : '';
+  $('#items').innerHTML = s.items.map((i) => `<div class="item ${i.available > 0 ? '' : 'out'}"><b>#${i.code}</b> ${esc(i.name)} · $${i.price} · ${i.available > 0 ? 'quedan ' + i.available : 'agotado'}</div>`).join('');
+  $('#modenote').textContent = mock
+    ? 'Modo simulado: el cobro CoDi se representa con una tarjeta de “app bancaria”. En modo real, el cobro llega como notificación a la app de tu banco por $0.01.'
+    : 'Modo real: el cobro CoDi de $0.01 llega como notificación a la app de tu banco. Lo pagas tú y se deposita en la cuenta de pruebas de pey.';
+}
+
+let lastQuick = [];
+function render(m) {
+  const chat = $('#chat');
+  if (m.fromComment) chat.insertAdjacentHTML('beforeend', `<div class="from">Respuesta privada a tu comentario “${esc(m.fromComment)}”</div>`);
+  const btns = (m.buttons || []).map((b) => `<button data-p="${esc(b.payload)}" data-t="${esc(b.title)}">${esc(b.title)}</button>`).join('');
+  chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir}">${esc(m.text)}${btns ? `<div class="btns">${btns}</div>` : ''}</div>`);
+  if (m.bankAccept && mock) {
+    chat.insertAdjacentHTML('beforeend', `<div class="bank">🏦 <b>Tu app bancaria (simulada)</b><br>Cobro CoDi pendiente de “Ya Quedo”.<br><button class="small" data-bank="${m.bankAccept}" style="margin-top:.5em">Aceptar pago</button></div>`);
+  }
+  if (m.dir === 'bot') lastQuick = m.quick || [];
+  $('#quick').innerHTML = lastQuick.map((q) => `<button data-p="${esc(q.payload)}" data-t="${esc(q.title)}">${esc(q.title)}</button>`).join('');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.p) {
+    lastQuick = [];
+    $('#quick').innerHTML = '';
+    await api('postback', { payload: b.dataset.p, title: b.dataset.t });
+  } else if (b.dataset.bank) {
+    b.disabled = true;
+    try {
+      await api('bank-accept', { chargeId: +b.dataset.bank });
+      b.textContent = 'Pago enviado ✓';
+    } catch (err) {
+      b.textContent = err.message;
+    }
+  }
+});
+
+$('#cform').onsubmit = async (e) => {
+  e.preventDefault();
+  const t = $('#ctext').value.trim();
+  if (!t) return;
+  $('#ctext').value = '';
+  await api('comment', { text: t });
+};
+$('#mform').onsubmit = async (e) => {
+  e.preventDefault();
+  const t = $('#mtext').value.trim();
+  if (!t) return;
+  $('#mtext').value = '';
+  await api('message', { text: t });
+};
+
+async function start() {
+  try {
+    await loadState();
+  } catch (e) {
+    S.removeItem('yqToken');
+    $('#gate').classList.remove('hide');
+    $('#app').classList.add('hide');
+    return;
+  }
+  $('#gate').classList.add('hide');
+  $('#app').classList.remove('hide');
+  $('#chat').innerHTML = '';
+  (await api('messages')).forEach(render);
+  const es = new EventSource(`/api/sim/stream?code=${encodeURIComponent(S.yqCode)}&token=${encodeURIComponent(S.yqToken)}`);
+  es.addEventListener('sim', (ev) => render(JSON.parse(ev.data)));
+  es.addEventListener('live', () => loadState());
+  es.addEventListener('comments', (ev) => {
+    const c = JSON.parse(ev.data);
+    const box = $('#comments');
+    box.insertAdjacentHTML('beforeend', `<div><b>${esc(c.name)}</b>${esc(c.text)}</div>`);
+    box.scrollTop = box.scrollHeight;
+  });
+}
+
+if (S.yqToken) start();

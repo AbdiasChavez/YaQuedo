@@ -1,0 +1,301 @@
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const money = (n) => '$' + Number(n || 0).toFixed(2);
+const hm = (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' });
+const dt = (ms) => new Date(ms).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+let tab = 'live';
+let ov = null;
+
+async function api(method, path, body) {
+  const r = await fetch('/api/panel/' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) return showLogin(), Promise.reject(new Error('auth'));
+  if (!r.ok) throw new Error(j.error || 'Error');
+  return j;
+}
+function toast(t) {
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = t;
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2600);
+}
+
+function showLogin() {
+  $('#login').classList.remove('hide');
+  $('#main').classList.add('hide');
+  $('#logout').classList.add('hide');
+}
+$('#loginbtn').onclick = async () => {
+  const r = await fetch('/api/panel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
+  if (!r.ok) return ($('#lerr').textContent = 'Contraseña incorrecta');
+  boot();
+};
+$('#pw').onkeydown = (e) => e.key === 'Enter' && $('#loginbtn').click();
+$('#logout').onclick = async () => {
+  await fetch('/api/panel/logout', { method: 'POST' });
+  showLogin();
+};
+
+document.querySelectorAll('nav.tabs button').forEach((b) => (b.onclick = () => {
+  tab = b.dataset.tab;
+  document.querySelectorAll('nav.tabs button').forEach((x) => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === 't-' + tab));
+  refresh();
+}));
+
+const STATUS = { draft: ['Borrador', ''], live: ['En vivo', 'bad'], closed: ['Cerrado', ''] };
+const CSTATUS = { normal: ['Normal', 'ok'], suspect: ['Sospechoso', 'warn'], blocked: ['Bloqueado', 'bad'] };
+const LEVEL = { nuevo: ['Nuevo', ''], frecuente: ['Frecuente', 'brand'], vip: ['VIP', 'brand'] };
+const pill = ([t, c]) => `<span class="pill ${c}">${t}</span>`;
+
+function cfgForm(l) {
+  const chk = (k) => (l[k] ? 'checked' : '');
+  const sel = (k, v) => (l[k] === v ? 'selected' : '');
+  return `<div class="cfg">
+    <div><label>Título del live</label><input name="title" value="${esc(l.title)}"></div>
+    <div><label>Plazo de pago al cerrar (min, máx. 1380)</label><input name="pay_window_min" type="number" min="1" max="1380" value="${l.pay_window_min}"></div>
+    <div><label>Apartado rápido (min, 0 = sin límite)</label><input name="quick_hold_min" type="number" min="0" value="${l.quick_hold_min}"></div>
+    <div><label>Prioridad por</label><select name="threshold_type">
+      <option value="pieces" ${sel('threshold_type', 'pieces')}>Número de piezas</option>
+      <option value="items" ${sel('threshold_type', 'items')}>Productos distintos</option>
+      <option value="amount" ${sel('threshold_type', 'amount')}>Monto total ($)</option></select></div>
+    <div><label>Umbral de prioridad</label><input name="threshold_value" type="number" min="0" value="${l.threshold_value}"></div>
+    <div><label>Máx. piezas sin pagar por cliente</label><input name="max_unpaid" type="number" min="1" value="${l.max_unpaid}"></div>
+    <div><label>Nivel mínimo con prioridad por score</label><select name="score_min_level">
+      <option value="frecuente" ${sel('score_min_level', 'frecuente')}>Frecuente</option><option value="vip" ${sel('score_min_level', 'vip')}>VIP</option></select></div>
+    <div><label><input type="checkbox" name="score_priority" ${chk('score_priority')} style="width:auto"> Prioridad a clientes con score alto</label>
+      <label><input type="checkbox" name="waitlist_priority" ${chk('waitlist_priority')} style="width:auto"> Score adelanta en lista de espera</label>
+      <label><input type="checkbox" name="notify_cancel" ${chk('notify_cancel')} style="width:auto"> Avisar al cliente al cancelar</label></div>
+  </div>`;
+}
+function readCfg(root) {
+  const o = {};
+  root.querySelectorAll('[name]').forEach((i) => (o[i.name] = i.type === 'checkbox' ? (i.checked ? 1 : 0) : i.value));
+  return o;
+}
+
+function renderLive() {
+  const l = ov.live;
+  const el = $('#t-live');
+  if (!l || l.status === 'closed') {
+    const prev = l ? `<div class="card"><h3>${esc(l.title)} ${pill(STATUS.closed)}</h3>
+      <p class="muted">Cerrado ${dt(l.closed_at)}. Los clientes tienen hasta las ${hm(l.closed_at + l.pay_window_min * 60000)} para pagar.</p>
+      ${itemsTable(l, true)}<button class="ghost" id="archive">Archivar este live</button></div>` : '';
+    el.innerHTML = prev + `<div class="card" id="newlive"><h2>Nuevo live</h2>${cfgForm({ title: 'Live de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', waitlist_priority: 0, notify_cancel: 1 })}
+      <label><input type="checkbox" id="linkall" checked style="width:auto"> Vincular todo el catálogo</label>
+      <div style="margin-top:1em"><button id="create">Crear live</button></div></div>`;
+    $('#create').onclick = async () => {
+      await api('POST', 'lives', { ...readCfg($('#newlive')), linkAll: $('#linkall').checked });
+      toast('Live creado');
+      refresh();
+    };
+    if ($('#archive')) $('#archive').onclick = async () => (await api('POST', `lives/${l.id}/archive`), refresh());
+    return;
+  }
+  const held = l.items.reduce((s, i) => s + i.held, 0);
+  const sold = l.items.reduce((s, i) => s + i.sold, 0);
+  const rev = l.items.reduce((s, i) => s + i.sold * i.price, 0);
+  el.innerHTML = `
+    <div class="card"><div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">${esc(l.title)} ${pill(STATUS[l.status])}</h2>
+      <div class="row">${l.status === 'draft' ? '<button id="start">Iniciar live</button>' : '<button class="danger" id="close">Cerrar live y enviar resúmenes</button>'}</div></div>
+      <div class="kpis" style="margin-top:1em">
+        <div class="kpi"><span class="muted">Piezas apartadas</span><b>${held}</b></div>
+        <div class="kpi"><span class="muted">Piezas pagadas</span><b>${sold}</b></div>
+        <div class="kpi"><span class="muted">Vendido (pagado)</span><b>${money(rev)}</b></div>
+      </div></div>
+    <div class="card"><h3>Productos del live</h3>${itemsTable(l, false)}
+      <div class="row" style="margin-top:.8em"><select id="addp" style="max-width:280px">${ov.products.map((p) => `<option value="${p.id}">${esc(p.name)} · ${money(p.price)}</option>`).join('')}</select>
+      <input id="adds" type="number" min="0" placeholder="Stock" style="max-width:100px"><button class="ghost" id="addbtn">Vincular al live</button></div></div>
+    <div class="grid2">
+      <div class="card"><h3>Mensaje para fijar en el live</h3><textarea readonly id="pinned">${esc(l.pinned)}</textarea>
+        <div style="margin-top:.5em"><button class="ghost" id="copy">Copiar</button></div></div>
+      <div class="card" id="cfg"><h3>Reglas de apartado</h3>${cfgForm(l)}<div style="margin-top:1em"><button id="savecfg">Guardar reglas</button></div></div>
+    </div>`;
+  if ($('#start')) $('#start').onclick = async () => (await api('POST', `lives/${l.id}/start`), toast('¡Live iniciado!'), refresh());
+  if ($('#close')) $('#close').onclick = async () => {
+    if (!confirm('¿Cerrar el live? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) return;
+    await api('POST', `lives/${l.id}/close`);
+    toast('Live cerrado, resúmenes enviados');
+    refresh();
+  };
+  $('#copy').onclick = () => navigator.clipboard.writeText(l.pinned).then(() => toast('Copiado'));
+  $('#savecfg').onclick = async () => (await api('PATCH', `lives/${l.id}`, readCfg($('#cfg'))), toast('Reglas guardadas'), refresh());
+  $('#addbtn').onclick = async () => {
+    await api('POST', `lives/${l.id}/items`, { productId: +$('#addp').value, stock: $('#adds').value });
+    toast('Producto vinculado');
+    refresh();
+  };
+  bindItems();
+}
+
+function itemsTable(l, ro) {
+  return `<table><tr><th>Código</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Apartadas</th><th>Pagadas</th><th>Disponibles</th>${ro ? '' : '<th>Activo</th><th></th>'}</tr>
+    ${l.items.map((i) => `<tr data-item="${i.id}"><td><b>#${i.code}</b></td><td>${esc(i.name)}</td><td>${money(i.price)}</td>
+      <td>${ro ? i.stock : `<input type="number" min="0" value="${i.stock}" class="st">`}</td><td>${i.held}</td><td>${i.sold}</td>
+      <td>${i.available > 0 ? i.available : pill(['Agotado', 'bad'])}</td>
+      ${ro ? '' : `<td><input type="checkbox" class="ac" ${i.active ? 'checked' : ''} style="width:auto"></td><td><button class="ghost small sv">Guardar</button></td>`}</tr>`).join('')}</table>`;
+}
+function bindItems() {
+  document.querySelectorAll('tr[data-item]').forEach((tr) => {
+    const b = tr.querySelector('.sv');
+    if (!b) return;
+    b.onclick = async () => {
+      await api('PATCH', 'items/' + tr.dataset.item, { stock: +tr.querySelector('.st').value, active: tr.querySelector('.ac').checked });
+      toast('Guardado');
+      refresh();
+    };
+  });
+}
+
+async function renderPaid() {
+  const { paid, pending } = await api('GET', 'orders');
+  counts(paid, pending);
+  const groups = {};
+  for (const o of paid) (groups[o.client_id] ||= { name: o.cname, phone: o.cphone, orders: [] }).orders.push(o);
+  const html = Object.values(groups).map((g) => `<div class="order"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><span class="muted">${g.phone ? '📱 ' + esc(g.phone) : ''}</span></div>
+    ${g.orders.map((o) => `<div style="margin-top:.5em"><div class="muted">📦 ${esc(o.address || 'Sin dirección')} · pagado ${dt(o.paid_at)} ${o.flagged ? pill(['Revisar: pieza no disponible', 'bad']) : ''}</div>
+      <ul>${o.lines.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — ${money(l.qty * l.price)}</li>`).join('')}</ul>
+      <div><b>Total ${money(o.total)}</b> <span class="muted">· cobro CoDi ${money(o.charge && o.charge.amount)} · rastreo ${esc((o.charge && o.charge.tracking_key) || '—')}</span></div></div>`).join('')}</div>`).join('');
+  $('#t-pagados').innerHTML = `<p class="muted">Solo pedidos con pago confirmado por el webhook firmado de pey. Esto es lo que hay que enviar.</p>` + (html || '<div class="card muted">Aún no hay pedidos pagados.</div>');
+}
+
+async function renderPending() {
+  const { paid, pending } = await api('GET', 'orders');
+  counts(paid, pending);
+  $('#t-pendientes').innerHTML = `<p class="muted">Apartados sin pagar. Mientras un cliente tiene un cobro activo, no se puede cancelar: la cancelación se aplica al vencer ese cobro.</p>` + (pending.map((o) => `
+    <div class="order"><div class="row" style="justify-content:space-between">
+      <h3>${esc(o.cname)} ${pill(CSTATUS[o.cstatus])} ${pill(o.tier === 'priority' ? ['Prioritario', 'brand'] : ['Rápido', ''])}</h3>
+      <span class="muted">${Number.isFinite(o.deadline) && o.deadline ? 'hasta ' + hm(o.deadline) : 'hasta el final del live'}</span></div>
+      ${o.charge ? `<div>${pill(['Cobro activo hasta ' + hm(o.charge.expires_at), 'warn'])}</div>` : ''}
+      ${o.cancel_pending ? `<div>${pill(['Se cancelará al vencer el cobro', 'bad'])}</div>` : ''}
+      <ul>${o.lines.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — ${money(l.qty * l.price)} ${o.charge ? '' : `<button class="ghost small" data-cline="${l.id}">Quitar</button>`}</li>`).join('')}</ul>
+      <div class="row"><b>Total ${money(o.total)}</b><span class="muted">· cobros generados ${o.charges_count}/3</span></div>
+      <div class="row" style="margin-top:.5em">${o.cancel_pending ? '' : `<button class="ghost small" data-cancel="${o.id}">${o.charge ? 'Cancelar al vencer el cobro' : 'Cancelar pedido'}</button>`}
+        <button class="danger small" data-block="${o.client_id}">Cancelar todo y bloquear</button></div></div>`).join('') || '<div class="card muted">No hay apartados pendientes.</div>');
+}
+function counts(paid, pending) {
+  $('#cpaid').textContent = paid.length;
+  $('#cpaid').classList.toggle('hide', !paid.length);
+  $('#cpend').textContent = pending.length;
+  $('#cpend').classList.toggle('hide', !pending.length);
+}
+
+async function renderClients() {
+  const cs = await api('GET', 'clients');
+  $('#t-clientes').innerHTML = `<div class="card"><p class="muted">El score sube con pedidos pagados y baja con pedidos vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.</p>
+    <table><tr><th>Cliente</th><th>Canal</th><th>Nivel</th><th>Score</th><th>Pagados</th><th>Vencidos</th><th>Estado</th><th>Acciones</th></tr>
+    ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${{ sim: 'Simulador', messenger: 'Messenger', seed: 'Histórico' }[c.channel] || c.channel}</td>
+      <td>${pill(LEVEL[c.score.level])}${c.vip ? ' <span class="muted">(manual)</span>' : ''}</td><td>${c.score.value}</td><td>${c.score.paid}</td><td>${c.score.expired}</td>
+      <td>${pill(CSTATUS[c.status])}</td><td class="row">
+        <button class="ghost small" data-cact="${c.vip ? 'unvip' : 'vip'}" data-id="${c.id}">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>
+        ${c.status === 'suspect' ? `<button class="ghost small" data-cact="unsuspect" data-id="${c.id}">Quitar de sospechosos</button>` : ''}
+        ${c.status === 'blocked' ? `<button class="ghost small" data-cact="unblock" data-id="${c.id}">Desbloquear</button>` : `<button class="danger small" data-block="${c.id}">Bloquear</button>`}
+      </td></tr>`).join('')}</table></div>`;
+}
+
+function renderCatalog() {
+  $('#t-catalogo').innerHTML = `<div class="card"><h3>Catálogo</h3><table><tr><th>Producto</th><th>Precio</th><th>Stock base</th><th></th></tr>
+    ${ov.products.map((p) => `<tr data-prod="${p.id}"><td><input class="pn" value="${esc(p.name)}" style="width:100%"></td><td><input class="pp" type="number" step="0.01" value="${p.price}"></td>
+      <td><input class="ps" type="number" min="0" value="${p.stock}"></td><td class="row"><button class="ghost small psv">Guardar</button><button class="ghost small pdel">Quitar</button></td></tr>`).join('')}</table></div>
+    <div class="card"><h3>Agregar producto</h3><div class="cfg"><div><label>Nombre</label><input id="nn"></div><div><label>Precio</label><input id="np" type="number" step="0.01"></div><div><label>Stock</label><input id="ns" type="number" min="0" value="1"></div></div>
+      <div style="margin-top:1em"><button id="nadd">Agregar</button></div></div>`;
+  document.querySelectorAll('tr[data-prod]').forEach((tr) => {
+    tr.querySelector('.psv').onclick = async () => (await api('PATCH', 'products/' + tr.dataset.prod, { name: tr.querySelector('.pn').value, price: +tr.querySelector('.pp').value, stock: +tr.querySelector('.ps').value }), toast('Guardado'), refresh());
+    tr.querySelector('.pdel').onclick = async () => (await api('DELETE', 'products/' + tr.dataset.prod), refresh());
+  });
+  $('#nadd').onclick = async () => {
+    if (!$('#nn').value || !$('#np').value) return toast('Nombre y precio son obligatorios');
+    await api('POST', 'products', { name: $('#nn').value, price: +$('#np').value, stock: +$('#ns').value });
+    toast('Producto agregado');
+    refresh();
+  };
+}
+
+async function renderAudit() {
+  const a = await api('GET', 'audit');
+  $('#t-historial').innerHTML = `<div class="card log">${a.map((e) => `<div><span class="muted">${dt(e.created_at)}</span> · <b>${esc(e.type.replace(/_/g, ' '))}</b>${e.cname ? ' · ' + esc(e.cname) : ''}${e.detail ? ' · ' + esc(e.detail) : ''}</div>`).join('') || 'Sin movimientos.'}</div>`;
+}
+
+function renderSettings() {
+  const m = ov.mode;
+  $('#t-ajustes').innerHTML = `<div class="card"><h3>Cobros</h3>
+    <p>${ov.settings.charges_enabled ? pill(['Cobros activos', 'ok']) : pill(['Cobros pausados', 'bad'])}</p>
+    <button class="${ov.settings.charges_enabled ? 'danger' : ''}" id="kill">${ov.settings.charges_enabled ? 'Pausar todos los cobros (emergencia)' : 'Reactivar cobros'}</button>
+    <p class="muted">Cobros generados hoy: ${ov.counters.chargesToday} de ${ov.counters.dailyCap}.</p></div>
+    <div class="card"><h3>Conexiones</h3>
+      <p>pey: ${m.mock ? pill(['Simulado', 'warn']) : pill(['Producción', 'ok'])} ${m.maxAmount > 0 ? `· monto máximo por cobro ${money(m.maxAmount)}` : ''}</p>
+      <p>Messenger: ${m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])}</p>
+      <p><a href="/simulador" target="_blank">Abrir simulador de cliente</a></p></div>`;
+  $('#kill').onclick = async () => (await api('POST', 'settings', { charges_enabled: !ov.settings.charges_enabled }), refresh());
+}
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  try {
+    if (b.dataset.cancel) {
+      const r = await api('POST', `orders/${b.dataset.cancel}/cancel`);
+      toast(r.pending ? 'Se cancelará al vencer el cobro' : 'Pedido cancelado');
+    } else if (b.dataset.cline) {
+      await api('POST', `order-items/${b.dataset.cline}/cancel`);
+      toast('Pieza quitada');
+    } else if (b.dataset.block) {
+      if (!confirm('¿Cancelar todos sus apartados y bloquear a este cliente?')) return;
+      await api('POST', `clients/${b.dataset.block}/block`);
+      toast('Cliente bloqueado');
+    } else if (b.dataset.cact) {
+      await api('POST', `clients/${b.dataset.id}/${b.dataset.cact}`);
+      toast('Listo');
+    } else return;
+    refresh();
+  } catch (err) {
+    if (err.message !== 'auth') toast(err.message);
+  }
+});
+
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  try {
+    ov = await api('GET', 'overview');
+    $('#modepill').innerHTML = ov.mode.mock ? pill(['pey simulado', 'warn']) : pill(['pey producción', 'ok']);
+    if (tab === 'live') renderLive();
+    if (tab === 'pagados') await renderPaid();
+    if (tab === 'pendientes') await renderPending();
+    if (tab === 'clientes') await renderClients();
+    if (tab === 'catalogo') renderCatalog();
+    if (tab === 'historial') await renderAudit();
+    if (tab === 'ajustes') renderSettings();
+    if (tab === 'live') {
+      const { paid, pending } = await api('GET', 'orders');
+      counts(paid, pending);
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+let timer = null;
+function soon() {
+  clearTimeout(timer);
+  const editing = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement.id !== 'pinned';
+  timer = setTimeout(() => (editing ? null : refresh()), 400);
+}
+
+async function boot() {
+  try {
+    await refresh();
+  } catch (e) {
+    return;
+  }
+  $('#login').classList.add('hide');
+  $('#main').classList.remove('hide');
+  $('#logout').classList.remove('hide');
+  const es = new EventSource('/api/panel/stream');
+  es.addEventListener('panel', soon);
+  es.addEventListener('live', soon);
+}
+boot();

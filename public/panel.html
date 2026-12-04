@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel del vendedor · Ya Quedó</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 1em; }
+  nav.tabs { display: flex; gap: .3em; overflow-x: auto; padding: .6em 1em; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 57px; z-index: 4; }
+  nav.tabs button { background: transparent; color: var(--muted); white-space: nowrap; }
+  nav.tabs button.on { background: #fde3ee; color: var(--brand-dark); }
+  nav.tabs .count { background: var(--brand); color: #fff; border-radius: 99px; padding: 0 .45em; font-size: .8em; margin-left: .3em; }
+  section { display: none; }
+  section.on { display: block; }
+  .stack > * + * { margin-top: 1em; }
+  .cfg { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0 1em; }
+  .order { border: 1px solid var(--line); border-radius: 12px; padding: .8em; background: #fff; }
+  .order + .order { margin-top: .7em; }
+  .order h3 { font-size: 1em; margin: 0; }
+  .order ul { margin: .4em 0; padding-left: 1.1em; }
+  textarea { min-height: 150px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7em; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .7em .9em; }
+  .kpi b { display: block; font-size: 1.5em; }
+  td input { width: 5.5em; padding: .3em .5em; }
+  .log { font-size: .88em; }
+  .log div { padding: .35em 0; border-bottom: 1px solid var(--line); }
+  .new { animation: flash 2s; }
+  @keyframes flash { from { background: #e3f4ea; } to { background: #fff; } }
+</style>
+</head>
+<body>
+<div class="topbar"><a class="logo" href="/">Ya <b>Quedó</b></a><span><span id="modepill"></span> <button class="ghost small hide" id="logout">Salir</button></span></div>
+
+<div id="login" class="wrap"><div class="card" style="max-width:380px;margin:3em auto">
+  <h2>Panel del vendedor</h2>
+  <label>Contraseña</label><input id="pw" type="password">
+  <div class="row" style="margin-top:1em"><button id="loginbtn">Entrar</button><span id="lerr" class="muted"></span></div>
+</div></div>
+
+<div id="main" class="hide">
+  <nav class="tabs">
+    <button data-tab="live" class="on">Live</button>
+    <button data-tab="pagados">Pagados<span class="count hide" id="cpaid"></span></button>
+    <button data-tab="pendientes">Apartados pendientes<span class="count hide" id="cpend"></span></button>
+    <button data-tab="clientes">Clientes</button>
+    <button data-tab="catalogo">Catálogo</button>
+    <button data-tab="historial">Historial</button>
+    <button data-tab="ajustes">Ajustes</button>
+  </nav>
+  <div class="wrap">
+    <section id="t-live" class="on stack"></section>
+    <section id="t-pagados" class="stack"></section>
+    <section id="t-pendientes" class="stack"></section>
+    <section id="t-clientes" class="stack"></section>
+    <section id="t-catalogo" class="stack"></section>
+    <section id="t-historial" class="stack"></section>
+    <section id="t-ajustes" class="stack"></section>
+  </div>
+</div>
+<script src="/panel.js"></script>
+</body>
+</html>
