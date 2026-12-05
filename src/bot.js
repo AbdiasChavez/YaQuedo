@@ -24,10 +24,11 @@ const parsePrice = (text) => {
   return null;
 };
 
+const OFF_LIVE = 'Solo tomo pedidos durante el live. Fuera del live no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
 const HELP = 'Para pedir, comenta en el live o escríbeme aquí: QUIERO #código y, si quieres varias, la cantidad (por ejemplo, QUIERO #3 o QUIERO 2 #3).';
 
 function wantMessage(client, wants, live) {
-  if (!live) return { text: 'Ahorita no hay un live activo. ' + HELP };
+  if (!live) return { text: 'Ahorita no hay un live activo. ' + OFF_LIVE };
   if (!wants.length) return { text: 'Dime el código del producto. ' + HELP, buttons: [notify.SUMMARY] };
   const results = wants.slice(0, 5).map((w) => ({ code: w.code, ...orders.hold(client.id, live.id, w.code, w.qty) }));
   require('./lives').emit();
@@ -36,7 +37,7 @@ function wantMessage(client, wants, live) {
 }
 
 function priceMessage(q, live) {
-  if (!live) return { text: 'Ahorita no hay un live activo.' };
+  if (!live) return { text: 'Ahorita no hay un live activo. ' + OFF_LIVE };
   const items = lives.items(live.id).filter((i) => i.active);
   if (q.all) return { text: 'Productos de este live:\n' + items.map((i) => `#${i.code} ${i.name} — ${money(i.price)}${i.available > 0 ? '' : ' (agotado)'}`).join('\n') + '\n\n' + HELP };
   const it = items.find((i) => i.code === q.code);
@@ -169,7 +170,9 @@ async function handleMessage(client, text) {
   const t = norm(text);
   if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return notify.summaryMessage(client.id);
   if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return notify.summaryMessage(client.id);
-  return { text: `¡Hola${client.name ? ' ' + client.name.split(' ')[0] : ''}! ${HELP}`, buttons: [notify.SUMMARY] };
+  const hi = `¡Hola${client.name ? ' ' + client.name.split(' ')[0] : ''}!`;
+  if (!live) return { text: `${hi} Ahorita no hay un live activo. ${OFF_LIVE}`, buttons: [notify.SUMMARY] };
+  return { text: `${hi} ${HELP}`, buttons: [notify.SUMMARY] };
 }
 
 async function handlePostback(client, payload) {

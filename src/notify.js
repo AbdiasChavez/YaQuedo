@@ -109,7 +109,7 @@ module.exports = {
     const s = orders.summaryData(clientId, liveId);
     if (!s.open.length) return;
     const m = summaryMessage(clientId);
-    m.text = '📺 Terminó el live. ' + m.text;
+    m.text = '📺 Terminó el live. ' + m.text + '\n\nYa no tomo pedidos nuevos: solo te ayudo a pagar lo que apartaste. Para otros pedidos, escríbele directamente a la tienda.';
     send(clientId, m);
   },
   fromWaitlist(clientId, r) {

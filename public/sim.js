@@ -42,9 +42,9 @@ async function loadState() {
   const pinned = $('#pinned');
   pinned.className = on ? 'pinned' : 'ended';
   pinned.textContent = on ? s.live.pinned.split('\n\n')[0]
-    : st === 'closed' ? `El live terminó a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
-    : st === 'draft' ? 'El live aún no empieza. Cuando la tienda lo inicie, aquí verás los productos.'
-    : 'No hay ningún live por ahora.';
+    : st === 'closed' ? `El live terminó a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen. Fuera del live, el bot no está en servicio para pedidos nuevos.`
+    : st === 'draft' ? 'El live aún no empieza. El bot solo toma pedidos durante el live; cuando la tienda lo inicie, aquí verás los productos.'
+    : 'No hay ningún live por ahora. El bot solo toma pedidos durante el live.';
   $('#ctext').disabled = !on;
   $('#cform button').disabled = !on;
   $('#ctext').placeholder = on ? 'Comenta, por ejemplo: QUIERO #3 o QUIERO 2 #3' : 'Los comentarios se abren cuando el live está en vivo';
