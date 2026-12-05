@@ -77,9 +77,11 @@ async function create(orderId, phone, address) {
     db.prepare("UPDATE charges SET status='pending', pey_tx=?, codi_id=? WHERE id=?").run(res.transactionId, res.codiId, r.chargeId);
     audit('cobro_enviado', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: `Cobro ${r.chargeId} por $${r.amount}` });
   } else if (res.uncertain) {
+    console.error(`pey cobro ${r.chargeId} incierto:`, res.error);
     db.prepare("UPDATE charges SET status='uncertain', error=? WHERE id=?").run(res.error, r.chargeId);
     audit('cobro_incierto', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: res.error });
   } else {
+    console.error(`pey cobro ${r.chargeId} rechazado (HTTP ${res.status}):`, res.error);
     db.prepare("UPDATE charges SET status='failed', error=? WHERE id=?").run(res.error, r.chargeId);
     db.prepare('UPDATE orders SET charges_count=MAX(0,charges_count-1) WHERE id=?').run(o.id);
     audit('cobro_fallido', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: res.error });

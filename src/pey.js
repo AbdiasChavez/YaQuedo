@@ -18,7 +18,7 @@ async function createPush({ amount, phone, concept, numRef, expiration, metadata
   }
   const body = await res.json().catch(() => ({}));
   if (res.ok) return { ok: true, transactionId: body.transactionId, codiId: body.codiId };
-  const error = (body.error && (body.error.type || body.error.message)) || 'HTTP ' + res.status;
+  const error = [body.error && body.error.type, body.error && body.error.message, !body.error && JSON.stringify(body).slice(0, 300)].filter(Boolean).join(': ') || 'HTTP ' + res.status;
   if (res.status >= 500) return { ok: false, uncertain: true, error };
   return { ok: false, error, status: res.status };
 }
