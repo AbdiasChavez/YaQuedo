@@ -120,6 +120,9 @@
   .board-text h3 { margin: 0; font-family: var(--display); font-size: clamp(1.6em, 3vw, 2.2em); line-height: 1.05; letter-spacing: -.03em; }
   .board-text p { margin: 0; font-size: 1.05em; line-height: 1.5; color: #4b5563; }
   .board-text small { color: #6b7280; }
+  .board-side { min-width: 0; display: flex; flex-direction: column; gap: .7em; }
+  .bhint { margin: 0; display: flex; align-items: flex-start; gap: .45em; font-size: .88em; font-weight: 500; color: #4b5563; }
+  .bhint svg { flex: none; margin-top: 1px; color: var(--ink); }
   .board-win { min-width: 0; background: #fff; border-radius: 20px; border: 1px solid var(--line); box-shadow: 0 20px 50px -24px rgba(0,0,0,.25); overflow: hidden; }
   .bbar { display: flex; align-items: center; gap: 6px; padding: .8em 1em; background: var(--ink); color: #f4f4f5; font-size: .9em; }
   .bbar span { width: 10px; height: 10px; border-radius: 50%; background: #3f3f46; }
@@ -415,10 +418,13 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
         <a class="btn" href="/simulador">Ver el panel en el simulador</a>
         <small>En el simulador, cambia a la vista "Panel del vendedor".</small>
       </div>
-      <div class="board-win" aria-label="Vista previa del panel del vendedor">
+      <div class="board-side">
+      <p class="bhint"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v6m0-1a2 2 0 0 1 4 0v2m0-1a2 2 0 0 1 4 0v4a7 7 0 0 1-7 7h-1a7 7 0 0 1-6-3.5L4 14a2 2 0 0 1 3.4-2L9 14"/></svg>Vista previa interactiva: toca las pestañas para ver cada sección del panel.</p>
+      <div class="board-win" aria-label="Vista previa interactiva del panel del vendedor">
         <div class="bbar"><span></span><span></span><span></span><b>Panel del vendedor</b><i>En vivo</i></div>
         <div class="btabs" role="tablist" data-scrolltabs><button type="button" role="tab" data-b="live" class="on" aria-selected="true">Live</button><button type="button" role="tab" data-b="pagados" aria-selected="false">Pagados</button><button type="button" role="tab" data-b="pendientes" aria-selected="false">Apartados pendientes</button><button type="button" role="tab" data-b="clientes" aria-selected="false">Clientes</button><button type="button" role="tab" data-b="catalogo" aria-selected="false">Catálogo</button><button type="button" role="tab" data-b="historial" aria-selected="false">Historial</button><button type="button" role="tab" data-b="ajustes" aria-selected="false">Ajustes</button></div>
         <div class="bpane on" data-b="live"><p class="bdesc">Inventario en tiempo real, apartados y lista de espera. Desde aquí abres y cierras el live.</p><ul><li><b>#1 Blusa de manta bordada</b><span>3 de 10 · 2 apartadas</span></li><li><b>#2 Rebozo de seda</b><span>Agotado · 2 en espera</span></li><li><b>#3 Huipil istmeño</b><span>6 de 6</span></li></ul></div><div class="bpane" data-b="pagados"><p class="bdesc">Quién pagó, qué piezas, cuánto, a dónde enviar y la clave de rastreo del pago.</p><ul><li><b>Ana · 2 × #1</b><span>$500.00 · Calle Juárez 12, Col. Centro, C.P. 70110, Ixtepec, Oaxaca</span></li><li><b>Mari · 1 × #3</b><span>$420.00 · Recojo en tienda</span></li></ul></div><div class="bpane" data-b="pendientes"><p class="bdesc">Los apartados que esperan pago, con la hora en que vence su cobro. Puedes cancelarlos.</p><ul><li><b>Luis · 1 × #2</b><span>Cobro activo hasta 12:40 am</span></li><li><b>Coco · 1 × #1</b><span>Sin cobro todavía</span></li></ul></div><div class="bpane" data-b="clientes"><p class="bdesc">Cada cliente con sus compras. Marca VIP a tus frecuentes o bloquea a quien no paga.</p><ul><li><b>Mari</b><span>Frecuente · VIP</span></li><li><b>Ana</b><span>Nuevo · 1 pago</span></li><li><b>Coco</b><span>Bloqueado</span></li></ul></div><div class="bpane" data-b="catalogo"><p class="bdesc">Tus productos con código, precio y stock, listos para cada live.</p><ul><li><b>#1 Blusa de manta bordada</b><span>$250 · 10 piezas</span></li><li><b>#2 Rebozo de seda</b><span>$380 · 4 piezas</span></li><li><b>#3 Huipil istmeño</b><span>$420 · 6 piezas</span></li></ul></div><div class="bpane" data-b="historial"><p class="bdesc">Cada apartado, cobro, pago y cancelación, con su hora.</p><ul><li><b>12:31 am</b><span>Pago confirmado · Ana · $500.00</span></li><li><b>12:22 am</b><span>Cobro enviado · Ana</span></li><li><b>12:05 am</b><span>Apartado · Ana · 2 × #1</span></li></ul></div><div class="bpane" data-b="ajustes"><p class="bdesc">Las reglas que el bot cumple: plazo de pago, prioridad para clientes frecuentes y más.</p><ul><li><b>Plazo de pago</b><span>30 minutos</span></li><li><b>Prioridad</b><span>A partir de 3 compras pagadas</span></li><li><b>Cobros</b><span>Activos</span></li></ul></div>
+      </div>
       </div>
     </div>
   </section>
