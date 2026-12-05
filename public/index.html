@@ -14,7 +14,8 @@
   .top { display: flex; flex-wrap: wrap; gap: .8em; align-items: center; justify-content: space-between; padding: 1.1em 1.5em; }
   .nav { display: flex; flex-wrap: wrap; gap: .2em; align-items: center; }
   .nav a { padding: .7em .75em; text-decoration: none; font-weight: 500; }
-  .nav a.cta-sm { margin-left: .4em; padding: .7em 1em; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; }
+  .menu-btn { display: none; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); place-items: center; }
+  .menu-btn:hover { background: var(--soft); }
   .hero { padding: 4.5em 1.5em 4em; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.6em; }
   .tag { display: inline-flex; gap: .5em; align-items: center; padding: .4em .9em; border-radius: 99px; background: var(--soft); font-size: .9em; font-weight: 500; }
   .hero h1 { margin: 0; max-width: 14ch; font-size: clamp(2.7em, 7vw, 5.25em); line-height: .98; letter-spacing: -.045em; }
@@ -125,14 +126,33 @@
   footer a { color: #4b5563; }
   .reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1); }
   .reveal.seen { opacity: 1; transform: none; }
-  @media (max-width: 900px) { .nav a.lk { display: none; } }
+  @media (max-width: 900px) {
+    .menu-btn { display: grid; }
+    .nav { display: none; width: 100%; flex-direction: column; align-items: stretch; gap: 0; padding: .4em 0 .6em; border-top: 1px solid var(--line); }
+    .nav.open { display: flex; }
+    .nav a { padding: .95em .2em; border-bottom: 1px solid var(--line); }
+    .nav a:last-child { border-bottom: 0; }
+  }
+  @media (max-width: 600px) {
+    .hero { padding-top: 2.5em; padding-bottom: 3em; }
+    .sec { padding: 3em 0; }
+    .band .inner { padding: 3.5em 1.5em; }
+    .vs > div, .feat { padding: 1.4em; }
+    .stage { padding: 1.1em; min-height: 0; }
+    .final { padding: 2.2em 1.5em; border-radius: 24px; }
+    .final .btn { width: 100%; justify-content: center; }
+    .cta .btn { width: 100%; justify-content: center; }
+    .cta { width: 100%; max-width: 360px; }
+    .flow { font-size: .85em; }
+  }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
 <header class="top wrap" style="padding-left:1.5em;padding-right:1.5em">
   <a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a>
-  <nav class="nav" aria-label="Principal"><a class="lk" href="#problema">El problema</a><a class="lk" href="#como">Cómo funciona</a><a class="lk" href="#vendedor">Para vendedores</a><a class="lk" href="#seguridad">Seguridad</a><a class="cta-sm" href="/simulador">Probar el simulador</a></nav>
+  <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <nav class="nav" id="mainNav" aria-label="Principal"><a class="lk" href="#problema">El problema</a><a class="lk" href="#como">Cómo funciona</a><a class="lk" href="#vendedor">Para vendedores</a><a class="lk" href="#seguridad">Seguridad</a></nav>
 </header>
 
 <main>

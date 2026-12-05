@@ -66,6 +66,8 @@
   .mbox { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
   .mbox input { min-height: 44px; }
   .note { font-size: .85em; margin-top: 1em; }
+  .jump { white-space: nowrap; font-size: .95em; position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 20; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--ink); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+  @media (max-width: 600px) { .wrap { padding: .75em .75em 2em; } .live, .msgr { border-radius: 22px; } .board { top: 64px; width: auto; left: 12px; right: 12px; } .cfeed { left: 12px; } .topbar { flex-wrap: wrap; gap: .3em; } }
   @media (max-width: 860px) { .live { min-height: 0; } .screen { min-height: 700px; } .cfeed { width: calc(100% - 32px); } .msgr { height: 75vh; } }
 </style>
 </head>
@@ -108,6 +110,7 @@
     <p class="note muted" id="modenote"></p>
   </div>
 </div>
+<button type="button" class="jump hide" id="jump">Te respondimos en Messenger ↓</button>
 <script src="/sim.js"></script>
 </body>
 </html>

@@ -30,6 +30,14 @@
   .log div { padding: .35em 0; border-bottom: 1px solid var(--line); }
   .new { animation: flash 2s; }
   @keyframes flash { from { background: var(--lima-soft); } to { background: #fff; } }
+  @media (max-width: 760px) {
+    .wrap { padding: .75em; }
+    table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+    td, th { white-space: nowrap; }
+    .topbar { flex-wrap: wrap; gap: .4em; }
+    nav.tabs { top: 0; position: relative; }
+    .card { padding: .9em; }
+  }
 </style>
 </head>
 <body>

@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const S = sessionStorage;
 let mock = true;
 let myName = '';
+let started = false;
 
 const qs = new URLSearchParams(location.search);
 if (qs.get('code')) S.yqCode = qs.get('code');
@@ -77,7 +78,18 @@ function render(m) {
   if (m.dir === 'bot') lastQuick = m.quick || [];
   $('#quick').innerHTML = lastQuick.map((q) => `<button data-p="${esc(q.payload)}" data-t="${esc(q.title)}">${esc(q.title)}</button>`).join('');
   chat.scrollTop = chat.scrollHeight;
+  if (m.dir === 'bot' && started && window.innerWidth < 860) {
+    const r = $('.msgr').getBoundingClientRect();
+    if (r.top > window.innerHeight - 120) $('#jump').classList.remove('hide');
+  }
 }
+$('#jump').onclick = () => {
+  $('#jump').classList.add('hide');
+  $('.msgr').scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+window.addEventListener('scroll', () => {
+  if ($('.msgr').getBoundingClientRect().top < window.innerHeight - 120) $('#jump').classList.add('hide');
+}, { passive: true });
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
@@ -125,6 +137,7 @@ async function start() {
   $('#app').classList.remove('hide');
   $('#chat').innerHTML = '';
   (await api('messages')).forEach(render);
+  started = true;
   const es = new EventSource(`/api/sim/stream?code=${encodeURIComponent(S.yqCode)}&token=${encodeURIComponent(S.yqToken)}`);
   es.addEventListener('sim', (ev) => render(JSON.parse(ev.data)));
   es.addEventListener('live', () => loadState());
