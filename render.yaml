@@ -18,7 +18,7 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: DEMO_CODE
-        sync: false
+        value: yaquedo
       - key: PEY_API_KEY
         sync: false
       - key: PEY_WEBHOOK_SECRET
