@@ -25,12 +25,17 @@
       s.setAttribute('aria-pressed', k === i ? 'true' : 'false');
     });
     panels.forEach((p, k) => (p.hidden = k !== i));
+    const st = steps[i];
+    document.getElementById('stepNum').textContent = 'PASO ' + (i + 1) + ' DE ' + steps.length;
+    document.getElementById('stepTitle').textContent = st.querySelector('.t b').textContent;
+    document.getElementById('stepText').textContent = st.querySelector('.t small').textContent;
     document.getElementById('where').textContent = panels[i].dataset.where;
   }
   function run() {
     clearInterval(timer);
     timer = setInterval(() => showStep((current + 1) % steps.length), 5000);
   }
+  steps.forEach((s, k) => s.setAttribute('aria-label', 'Paso ' + (k + 1) + ': ' + s.querySelector('.t b').textContent));
   steps.forEach((s, k) => s.addEventListener('click', () => {
     showStep(k);
     run();
@@ -67,7 +72,9 @@
       const d = r.top + r.height / 2 - window.innerHeight / 2;
       art.forEach((el) => {
         const rot = el.classList.contains('fa-tag') ? ' rotate(' + (-12 + d * 0.03) + 'deg)' : '';
-        el.style.transform = 'translateY(' + (d * +el.dataset.speed).toFixed(1) + 'px)' + rot;
+        const lim = window.innerWidth < 860 ? 22 : 70;
+        const y = Math.max(-lim, Math.min(lim, d * +el.dataset.speed));
+        el.style.transform = 'translateY(' + y.toFixed(1) + 'px)' + rot;
       });
     };
     window.addEventListener('scroll', () => {

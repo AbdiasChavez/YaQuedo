@@ -149,7 +149,6 @@
   .fa-b3 { left: 46%; top: 262px; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; font-family: var(--display); font-weight: 700; }
   .fa-tag { right: 6%; top: 0; width: 64px; height: 64px; transform: rotate(-12deg); }
   .fa-tag svg { width: 100%; height: 100%; display: block; }
-  @media (max-width: 860px) { .faq-art { display: none; } }
   .faqs .list { flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
   .faqs details { border: 1px solid var(--line); border-radius: 18px; padding: 0 1.25em; }
   .faqs summary { cursor: pointer; list-style: none; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1em; font-weight: 600; font-size: 1.05em; }
@@ -189,6 +188,40 @@
     .cta { width: 100%; }
     .route { margin-left: 0; max-width: none; }
     .hero { gap: 2.2em; }
+  }
+  .step-cap { display: none; }
+  .swipe { display: none; }
+  @media (max-width: 860px) {
+    .how-grid { flex-direction: column; gap: .9em; }
+    .stage { order: -1; flex: none; min-height: 400px; padding: 1.1em; }
+    .steps { order: 0; flex: none; flex-direction: row; gap: .45em; }
+    .step { flex: 1 1 0; justify-content: center; padding: 0; min-height: 52px; border-radius: 14px; }
+    .step .t { display: none; }
+    .step .n { width: 32px; height: 32px; }
+    .step-cap { order: 1; display: flex; flex-direction: column; gap: .2em; padding: 0 .2em; min-height: 4.6em; }
+    .step-cap small { font-size: .78em; font-weight: 600; letter-spacing: .06em; color: #4b5563; }
+    .step-cap b { font-size: 1.15em; }
+    .step-cap span { color: #4b5563; line-height: 1.45; }
+    .feats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7em; }
+    .feat { padding: 1.1em; gap: .55em; border-radius: 20px; }
+    .feat .ic { width: 40px; height: 40px; border-radius: 12px; }
+    .feat b { font-size: 1em; line-height: 1.25; }
+    .feat .tx { display: none; }
+    .feat .more { font-size: .82em; }
+    .band .inner { gap: 1.6em; }
+    .secs { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1.5em; gap: .7em; padding: 0 1.5em .2em; margin: 0 -1.5em; scrollbar-width: none; }
+    .secs::-webkit-scrollbar { display: none; }
+    .secs div { flex: 0 0 78%; scroll-snap-align: start; }
+    .swipe { display: block; margin: -.6em 0 0; font-size: .85em; color: #a1a1aa; }
+    .faqs { gap: 1.2em; }
+    .faq-art { position: relative; top: auto; height: 250px; margin-top: 1.2em; }
+    .fa-q { width: 96px; height: 96px; font-size: 58px; left: 0; top: 14px; }
+    .fa-b { font-size: .82em; }
+    .fa-b1 { left: 30%; top: 44px; }
+    .fa-b2 { left: 0; top: 132px; }
+    .fa-b3 { left: 50%; top: 196px; }
+    .fa-tag { right: 4%; top: 30px; width: 48px; height: 48px; }
+    .vs > div { gap: .8em; }
   }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
 </style>
@@ -240,6 +273,7 @@
         <button type="button" class="step" data-step="3"><span class="n">4</span><span class="t"><b>Confirma en tu banco</b><small>El cobro CoDi llega a la app de tu banco.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="4"><span class="n">5</span><span class="t"><b>Ya quedó</b><small>pey confirma el pago y el vendedor lo ve pagado.</small></span><span class="bar"></span></button>
       </div>
+      <div class="step-cap" id="stepCap" aria-live="polite"><small id="stepNum"></small><b id="stepTitle"></b><span id="stepText"></span></div>
       <div class="stage">
         <p class="where" id="where"></p>
         <div class="panel" data-panel="0" data-where="FACEBOOK LIVE" hidden>
@@ -330,6 +364,7 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
         <div><b>El dinero es tuyo</b><span>Va directo a la cuenta del vendedor. Ya Quedó no guarda fondos ni cobra comisión.</span></div>
         <div><b>Datos protegidos</b><span>Las claves de la API y del webhook nunca salen del servidor; los datos del cliente se usan solo para su pedido.</span></div>
       </div>
+      <p class="swipe" aria-hidden="true">Desliza para ver más →</p>
     </div>
   </section>
 
