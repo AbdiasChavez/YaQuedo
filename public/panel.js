@@ -57,8 +57,8 @@ function cfgForm(l) {
   const sel = (k, v) => (l[k] === v ? 'selected' : '');
   return `<div class="cfg">
     <div><label>Título del live</label><input name="title" value="${esc(l.title)}"></div>
-    <div><label>Plazo de pago al cerrar (min, máx. 1380)</label><input name="pay_window_min" type="number" min="1" max="1380" value="${l.pay_window_min}"></div>
-    <div><label>Apartado rápido (min, 0 = sin límite)</label><input name="quick_hold_min" type="number" min="0" value="${l.quick_hold_min}"></div>
+    <div><label>Plazo de pago al cerrar (minutos: mín. 10, máx. 1380)</label><input name="pay_window_min" type="number" min="10" max="1380" value="${l.pay_window_min}"></div>
+    <div><label>Apartado rápido (minutos: 0 = sin límite, máx. 1380)</label><input name="quick_hold_min" type="number" min="0" max="1380" value="${l.quick_hold_min}"></div>
     <div><label>Prioridad por</label><select name="threshold_type">
       <option value="pieces" ${sel('threshold_type', 'pieces')}>Número de piezas</option>
       <option value="items" ${sel('threshold_type', 'items')}>Productos distintos</option>
@@ -70,6 +70,9 @@ function cfgForm(l) {
     <div><label><input type="checkbox" name="score_priority" ${chk('score_priority')} style="width:auto"> Prioridad a clientes con score alto</label>
       <label><input type="checkbox" name="waitlist_priority" ${chk('waitlist_priority')} style="width:auto"> Score adelanta en lista de espera</label>
       <label><input type="checkbox" name="notify_cancel" ${chk('notify_cancel')} style="width:auto"> Avisar al cliente al cancelar</label></div>
+    <p class="muted cfg-help"><b>Plazo de pago al cerrar:</b> tiempo que tienen los clientes para pagar después de que cierras el live. Mínimo 10 minutos, lo que dura un cobro CoDi; máximo 23 horas, para quedar dentro de las 24 horas en que Messenger permite escribirle al cliente.<br>
+    <b>Apartado rápido:</b> un pedido pequeño se guarda solo estos minutos; si no se paga a tiempo, las piezas se liberan para otros.<br>
+    <b>Umbral de prioridad:</b> a partir de este valor, el pedido deja de ser rápido y se guarda hasta el cierre del live más el plazo de pago. Se mide según "Prioridad por": con Número de piezas y umbral 3, quien aparta 3 piezas o más conserva todo su pedido hasta el final. También tienen prioridad los clientes VIP y, si está activado, los de score alto. Con umbral 0, todos los pedidos tienen prioridad.</p>
   </div>`;
 }
 function readCfg(root) {

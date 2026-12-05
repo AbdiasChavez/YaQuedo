@@ -34,8 +34,21 @@ async function loadState() {
   const s = await api('state');
   mock = s.mock;
   $('#me').textContent = `${s.me.name} · cliente ${s.me.level}`;
+  const st = s.live ? s.live.status : 'none';
+  const on = st === 'live';
+  $('#lbadge').textContent = on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
+  $('#lbadge').classList.toggle('off', !on);
   $('#ltitle').textContent = s.live ? s.live.title : 'Sin live activo';
-  $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0] : '';
+  const pinned = $('#pinned');
+  pinned.className = on ? 'pinned' : 'ended';
+  pinned.textContent = on ? s.live.pinned.split('\n\n')[0]
+    : st === 'closed' ? `El live terminó a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
+    : st === 'draft' ? 'El live aún no empieza. Cuando la tienda lo inicie, aquí verás los productos.'
+    : 'No hay ningún live por ahora.';
+  $('#ctext').disabled = !on;
+  $('#cform button').disabled = !on;
+  $('#ctext').placeholder = on ? 'Comenta, por ejemplo: QUIERO #3 o QUIERO 2 #3' : 'Los comentarios se abren cuando el live está en vivo';
+  $('#items').classList.toggle('hide', !on);
   $('#items').innerHTML = s.items.map((i) => `<div class="item ${i.available > 0 ? '' : 'out'}"><b>#${i.code}</b> ${esc(i.name)} · $${i.price} · ${i.available > 0 ? 'quedan ' + i.available : 'agotado'}</div>`).join('');
   $('#modenote').textContent = mock
     ? 'SOLO DEMO · pey en modo simulado: el cobro CoDi se representa con una tarjeta de “app bancaria”. En la implementación real, el cobro llega como notificación a la app del banco del cliente por el monto real del pedido.'

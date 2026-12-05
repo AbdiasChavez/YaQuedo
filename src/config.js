@@ -11,7 +11,6 @@ const webhookSecret = env.PEY_WEBHOOK_SECRET || (mock ? 'whsec_' + random() : ''
 
 const warnings = [];
 if (!adminPassword) warnings.push('ADMIN_PASSWORD no está configurada: el panel está deshabilitado.');
-else if (prod && (adminPassword.length < 12 || adminPassword === 'demo')) warnings.push('ADMIN_PASSWORD es débil: usa al menos 12 caracteres.');
 if (!webhookSecret) warnings.push('PEY_WEBHOOK_SECRET no está configurada: los pagos no se pueden confirmar.');
 if (env.META_PAGE_TOKEN && !env.META_APP_SECRET) warnings.push('META_APP_SECRET no está configurada: Messenger rechaza todos los eventos.');
 

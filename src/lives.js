@@ -25,7 +25,7 @@ const current = () => db.prepare("SELECT * FROM lives WHERE status IN ('draft','
   || db.prepare("SELECT * FROM lives WHERE archived=0 ORDER BY id DESC LIMIT 1").get();
 
 const CONFIG = ['title', 'pay_window_min', 'quick_hold_min', 'threshold_type', 'threshold_value', 'max_unpaid', 'score_priority', 'score_min_level', 'waitlist_priority', 'notify_cancel'];
-const LIMITS = { pay_window_min: [1, 1380], quick_hold_min: [0, 1380], threshold_value: [0, 1e9], max_unpaid: [1, 1000] };
+const LIMITS = { pay_window_min: [10, 1380], quick_hold_min: [0, 1380], threshold_value: [0, 1e9], max_unpaid: [1, 1000] };
 
 function clean(cfg) {
   const out = {};

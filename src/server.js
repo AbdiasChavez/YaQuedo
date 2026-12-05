@@ -79,10 +79,10 @@ app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
 }, true));
 
 function liveState() {
-  const live = lives.active() || lives.current();
+  const live = lives.active() || lives.current() || db.prepare("SELECT * FROM lives WHERE archived=0 ORDER BY id DESC LIMIT 1").get();
   if (!live) return { live: null, items: [] };
   return {
-    live: { title: live.title, status: live.status, pinned: lives.pinnedText(live) },
+    live: { title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null },
     items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available })),
   };
 }
