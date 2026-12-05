@@ -10,24 +10,33 @@
 <style>
   html { scroll-behavior: smooth; }
   body { background: #fff; }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.5em; }
-  .top { display: flex; flex-wrap: wrap; gap: .8em; align-items: center; justify-content: space-between; padding: 1.1em 1.5em; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 0 1.5em; }
+  .top { display: flex; flex-wrap: wrap; gap: .8em; align-items: center; justify-content: space-between; padding: 1em 1.5em; }
   .nav { display: flex; flex-wrap: wrap; gap: .2em; align-items: center; }
   .nav a { padding: .7em .75em; text-decoration: none; font-weight: 500; }
   .menu-btn { display: none; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); place-items: center; }
   .menu-btn:hover { background: var(--soft); }
-  .hero { padding: 4.5em 1.5em 4em; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.6em; }
+  .hero { padding: 4em 1.5em 4.5em; display: flex; flex-wrap: wrap; gap: 3.5em; align-items: center; }
+  .hero-text { flex: 1.4 1 520px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5em; }
   .tag { display: inline-flex; gap: .5em; align-items: center; padding: .4em .9em; border-radius: 99px; background: var(--soft); font-size: .9em; font-weight: 500; }
-  .hero h1 { margin: 0; max-width: 14ch; font-size: clamp(2.7em, 7vw, 5.25em); line-height: .98; letter-spacing: -.045em; }
+  .hero h1 { margin: 0; max-width: 13ch; font-size: clamp(2.7em, 6.5vw, 5.4em); line-height: .98; letter-spacing: -.045em; }
   .hero h1 em { font-style: normal; background: linear-gradient(transparent 60%, var(--lima) 60%); }
-  .hero .lead { margin: 0; max-width: 46ch; font-size: clamp(1.05em, 2vw, 1.3em); line-height: 1.5; color: #4b5563; }
-  .cta { display: flex; flex-wrap: wrap; gap: .75em; justify-content: center; }
+  .hero .lead { margin: 0; max-width: 44ch; font-size: clamp(1.05em, 1.8vw, 1.25em); line-height: 1.5; color: #4b5563; }
+  .cta { display: flex; flex-wrap: wrap; gap: .75em; }
   .btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 1.6em; border-radius: 14px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05em; }
   .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-  .flow { margin-top: 1em; display: flex; flex-wrap: wrap; gap: .6em; align-items: center; justify-content: center; font-weight: 600; font-size: .95em; }
-  .flow span { padding: .6em 1em; border-radius: 12px; background: var(--soft); }
-  .flow i { font-style: normal; color: #9ca3af; }
-  .flow .lima { background: var(--lima); }
+  .route { flex: 1 1 340px; min-width: 0; max-width: 440px; margin-left: auto; padding: 1.6em; border-radius: 28px; background: var(--soft); display: flex; flex-direction: column; }
+  .route .rt { margin: 0 0 1em; font-size: .8em; font-weight: 600; letter-spacing: .08em; color: #4b5563; }
+  .route ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .route li { position: relative; display: flex; gap: 1em; align-items: flex-start; padding-bottom: 1.3em; }
+  .route li:last-child { padding-bottom: 0; }
+  .route li::before { content: ""; position: absolute; left: 21px; top: 44px; bottom: 4px; width: 2px; background: #d1d5db; }
+  .route li:last-child::before { display: none; }
+  .route .ri { width: 44px; height: 44px; flex: none; border-radius: 14px; background: #fff; display: grid; place-items: center; border: 1px solid var(--line); }
+  .route li:last-child .ri { background: var(--lima); border-color: var(--lima); }
+  .route b { display: block; font-size: 1.05em; }
+  .route small { color: #4b5563; font-size: .92em; }
+  .route li:nth-child(1) { animation-delay: .2s; } .route li:nth-child(2) { animation-delay: .4s; } .route li:nth-child(3) { animation-delay: .6s; } .route li:nth-child(4) { animation-delay: .8s; }
   .e1 { animation-delay: .15s; } .e2 { animation-delay: .3s; } .e3 { animation-delay: .45s; }
   .sec { padding: 4.5em 0; border-top: 1px solid var(--line); }
   .eyebrow { margin: 0; font-size: .85em; font-weight: 600; letter-spacing: .08em; color: #4b5563; }
@@ -94,7 +103,7 @@
   .feat.dark .ic { background: var(--lima); color: var(--ink); }
   .feat.dark span:last-child { color: #a1a1aa; }
   .band { background: var(--ink); color: #f4f4f5; }
-  .band .inner { max-width: 1180px; margin: 0 auto; padding: 5em 1.5em; display: flex; flex-wrap: wrap; gap: 3em; }
+  .band .inner { max-width: 1320px; margin: 0 auto; padding: 5em 1.5em; display: flex; flex-wrap: wrap; gap: 3em; }
   .band .left { flex: 1 1 320px; min-width: 0; }
   .band .eyebrow { color: var(--lima); }
   .band .h2 { margin-bottom: .5em; }
@@ -120,11 +129,11 @@
   .faqs summary::after { content: "+"; font-size: 1.5em; font-weight: 400; transition: transform .2s; }
   .faqs details[open] summary::after { transform: rotate(45deg); }
   .faqs details p { margin: 0 0 1.1em; line-height: 1.55; color: #4b5563; }
-  .final { margin: 0 auto 4em; padding: 3.5em 2.5em; border-radius: 32px; background: var(--lima); display: flex; flex-wrap: wrap; gap: 1.5em; align-items: center; justify-content: space-between; }
+  .final { margin: 0 auto 4em; padding: 3.8em 2.5em; border-radius: 32px; background: var(--lima); display: flex; flex-direction: column; text-align: center; gap: 1.5em; align-items: center; justify-content: center; }
   .final h2 { margin: 0; font-size: clamp(1.8em, 4vw, 2.75em); }
   .final p { margin: .5em 0 0; font-size: 1.1em; }
   footer { border-top: 1px solid var(--line); }
-  footer .wrap { padding: 1.8em 1.5em 2.5em; display: flex; flex-wrap: wrap; gap: 1em; justify-content: space-between; font-size: .88em; color: var(--muted); }
+  footer .wrap { padding: 1.8em 1.5em 2.5em; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .8em; font-size: .88em; color: var(--muted); }
   footer .links { display: flex; gap: 1em; }
   footer a { color: #4b5563; }
   .reveal { opacity: 0; transform: translateY(20px); transition: opacity .6s cubic-bezier(.2,.8,.2,1), transform .6s cubic-bezier(.2,.8,.2,1); }
@@ -145,14 +154,15 @@
     .final { padding: 2.2em 1.5em; border-radius: 24px; }
     .final .btn { width: 100%; justify-content: center; }
     .cta .btn { width: 100%; justify-content: center; }
-    .cta { width: 100%; max-width: 360px; }
-    .flow { font-size: .85em; }
+    .cta { width: 100%; }
+    .route { margin-left: 0; max-width: none; }
+    .hero { gap: 2.2em; }
   }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>
-<header class="top wrap" style="padding-left:1.5em;padding-right:1.5em">
+<header class="top">
   <a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a>
   <button type="button" class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <nav class="nav" id="mainNav" aria-label="Principal"><a class="lk" href="#problema">El problema</a><a class="lk" href="#como">Cómo funciona</a><a class="lk" href="#vendedor">Para vendedores</a><a class="lk" href="#seguridad">Seguridad</a></nav>
@@ -160,11 +170,21 @@
 
 <main>
   <section class="hero wrap">
-    <span class="tag yq-in"><span class="live-dot yq-blink"></span>Para quien vende en lives de Facebook</span>
-    <h1 class="yq-in e1">Del comentario al <em>pago confirmado</em>.</h1>
-    <p class="lead yq-in e2">Ya Quedó aparta las piezas que te piden en el live, cobra con CoDi y te entrega solo los pedidos ya pagados. Sin anotar a mano y sin capturas de pantalla.</p>
-    <div class="cta yq-in e3"><a class="btn" href="/simulador">Probar el simulador</a><a class="btn ghost" href="#como">Ver cómo funciona</a></div>
-    <div class="flow yq-in e3"><span>Facebook Live</span><i aria-hidden="true">→</i><span>Messenger</span><i aria-hidden="true">→</i><span>App de tu banco</span><i aria-hidden="true">→</i><span class="lima">Pedido pagado</span></div>
+    <div class="hero-text">
+      <span class="tag yq-in"><span class="live-dot yq-blink"></span>Para quien vende en lives de Facebook</span>
+      <h1 class="yq-in e1">Del comentario al <em>pago confirmado</em>.</h1>
+      <p class="lead yq-in e2">Ya Quedó aparta las piezas que te piden en el live, cobra con CoDi y te entrega solo los pedidos ya pagados. Sin anotar a mano y sin capturas de pantalla.</p>
+      <div class="cta yq-in e3"><a class="btn" href="/simulador">Probar el simulador</a><a class="btn ghost" href="#como">Ver cómo funciona</a></div>
+    </div>
+    <div class="route yq-in e2">
+      <p class="rt">EL RECORRIDO DE UN PEDIDO</p>
+      <ol>
+        <li class="yq-in"><span class="ri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4-2.5z"/></svg></span><span><b>Facebook Live</b><small>Ana comenta QUIERO 2 #1</small></span></li>
+        <li class="yq-in"><span class="ri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/></svg></span><span><b>Messenger</b><small>El bot le aparta 2 piezas y le responde</small></span></li>
+        <li class="yq-in"><span class="ri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg></span><span><b>App de su banco</b><small>Confirma el cobro CoDi</small></span></li>
+        <li class="yq-in"><span class="ri"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span><b>Pedido pagado</b><small>Aparece en tu panel, listo para enviar</small></span></li>
+      </ol>
+    </div>
   </section>
 
   <div class="wrap">
