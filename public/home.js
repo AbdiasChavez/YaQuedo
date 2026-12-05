@@ -38,6 +38,24 @@
   showStep(0);
   run();
 
+  const dlg = document.getElementById('featDlg');
+  const body = document.getElementById('featBody');
+  const feats = [...document.querySelectorAll('.feat')];
+  let lastFeat = null;
+  feats.forEach((f) => f.addEventListener('click', () => {
+    feats.forEach((x) => x.classList.toggle('on', x === f));
+    body.replaceChildren(document.getElementById('feat-' + f.dataset.f).content.cloneNode(true));
+    const h = body.querySelector('h3');
+    if (h) h.id = 'featTitle';
+    lastFeat = f;
+    if (typeof dlg.showModal === 'function') dlg.showModal();
+    else dlg.setAttribute('open', '');
+  }));
+  const closeDlg = () => (typeof dlg.close === 'function' ? dlg.close() : dlg.removeAttribute('open'));
+  document.getElementById('featClose').addEventListener('click', closeDlg);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
+  dlg.addEventListener('close', () => lastFeat && lastFeat.focus());
+
   const items = document.querySelectorAll('.reveal');
   if (!('IntersectionObserver' in window)) return items.forEach((el) => el.classList.add('seen'));
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {

@@ -94,14 +94,29 @@
   .legend { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; margin-top: .4em; font-size: .9em; }
   .legend span { padding: .45em .8em; border-radius: 99px; background: #fff; border: 1px solid var(--line); }
   .legend b { font-family: var(--display); }
-  .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.1em; }
-  .feat { padding: 1.75em; border-radius: 24px; background: var(--soft); display: flex; flex-direction: column; gap: .75em; }
-  .feat .ic { width: 46px; height: 46px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
+  .feats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 1.1em; }
+  .feat { padding: 1.75em; border-radius: 24px; border: 0; background: var(--soft); color: var(--ink); display: flex; flex-direction: column; align-items: flex-start; gap: .75em; text-align: left; font-weight: 400; cursor: pointer; transition: transform .2s, box-shadow .2s, background .3s, color .3s; }
+  .feat:hover { background: #e9eaee; }
+  .feat .ic { width: 46px; height: 46px; border-radius: 14px; background: #fff; display: grid; place-items: center; transition: background .3s; }
   .feat b { font-size: 1.2em; }
-  .feat span:last-child { font-size: .95em; line-height: 1.5; color: #4b5563; }
-  .feat.dark { background: var(--ink); color: #f4f4f5; }
-  .feat.dark .ic { background: var(--lima); color: var(--ink); }
-  .feat.dark span:last-child { color: #a1a1aa; }
+  .feat .tx { font-size: .95em; line-height: 1.5; color: #4b5563; }
+  .feat .more { margin-top: auto; padding-top: .3em; font-size: .9em; font-weight: 600; }
+  .feat.on, .feat.on:hover { background: var(--ink); color: #f4f4f5; }
+  .feat.on .ic { background: var(--lima); color: var(--ink); }
+  .feat.on .tx { color: #a1a1aa; }
+  .feat.on .more { color: var(--lima); }
+  .feat:focus-visible { outline: 3px solid var(--lima); outline-offset: 3px; }
+  .dlg { width: min(560px, calc(100% - 2em)); max-height: calc(100% - 2em); padding: 2em; border: 0; border-radius: 28px; color: var(--ink); box-shadow: 0 30px 80px -20px rgba(0,0,0,.45); }
+  .dlg[open] { animation: yqIn .3s cubic-bezier(.2,.8,.2,1) both; }
+  .dlg::backdrop { background: rgba(15,15,16,.55); backdrop-filter: blur(3px); }
+  .dlg-x { position: absolute; top: 14px; right: 14px; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--soft); color: var(--ink); display: grid; place-items: center; }
+  .dlg-x:hover { background: #e5e7eb; }
+  .dlg .dic { width: 52px; height: 52px; border-radius: 16px; background: var(--lima); display: grid; place-items: center; }
+  .dlg h3 { margin: .7em 0 .3em; font-size: 1.6em; }
+  .dlg .dlead { margin: 0 0 1em; color: #4b5563; line-height: 1.5; }
+  .dlg ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .8em; }
+  .dlg li { position: relative; padding-left: 1.6em; line-height: 1.5; }
+  .dlg li::before { content: ""; position: absolute; left: 0; top: .45em; width: 10px; height: 10px; border-radius: 3px; background: var(--lima); }
   .band { background: var(--ink); color: #f4f4f5; }
   .band .inner { max-width: 1320px; margin: 0 auto; padding: 5em 1.5em; display: flex; flex-wrap: wrap; gap: 3em; }
   .band .left { flex: 1 1 320px; min-width: 0; }
@@ -113,7 +128,9 @@
   .secs b { display: flex; gap: .6em; align-items: center; }
   .secs b::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--lima); flex: none; }
   .secs span { font-size: .95em; line-height: 1.45; color: #a1a1aa; }
-  .road { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.1em; }
+  .road { display: flex; align-items: stretch; gap: .6em; }
+  .road > div { flex: 1 1 0; min-width: 0; }
+  .road-arrow { flex: none; align-self: center; color: #9ca3af; display: grid; place-items: center; }
   .road div { padding: 1.6em; border-radius: 24px; background: var(--soft); display: flex; flex-direction: column; gap: .6em; }
   .road .now { background: var(--lima); }
   .road small { font-size: .8em; font-weight: 700; letter-spacing: .06em; color: #4b5563; }
@@ -145,6 +162,7 @@
     .nav a { padding: .95em .2em; border-bottom: 1px solid var(--line); }
     .nav a:last-child { border-bottom: 0; }
   }
+  @media (max-width: 860px) { .road { flex-direction: column; } .road-arrow { transform: rotate(90deg); } }
   @media (max-width: 600px) {
     .hero { padding-top: 2.5em; padding-bottom: 3em; }
     .sec { padding: 3em 0; }
@@ -262,14 +280,24 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
     <p class="eyebrow">PARA VENDEDORES</p>
     <h2 class="h2">Tú decides las reglas. El bot las cumple.</h2>
     <p class="sub">Todo desde un panel web, en tu celular o tu computadora.</p>
-    <div class="feats">
-      <div class="feat card-h dark"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><b>Solo pedidos pagados</b><span>Un panel con quién pagó, a dónde enviar, qué piezas y cuánto. Lo que no está pagado no se mezcla.</span></div>
-      <div class="feat card-h"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 3M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/></svg></span><b>Apartado rápido y prioridad</b><span>Un pedido chico se guarda unos minutos; uno grande, hasta el cierre del live. Tú pones el umbral.</span></div>
-      <div class="feat card-h"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>Lista de espera automática</b><span>Si alguien no paga, la pieza pasa sola al siguiente que la pidió.</span></div>
-      <div class="feat card-h"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span><b>Clientes frecuentes y VIP</b><span>Prioridad para quien siempre paga, sin saltarse las reglas de pago.</span></div>
-      <div class="feat card-h"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/></svg></span><b>Cancela y bloquea</b><span>Quita apartados sin pagar y bloquea a quien abuse. Nunca se cancela mientras alguien está pagando.</span></div>
-      <div class="feat card-h"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg></span><b>Historial completo</b><span>Cada apartado, cobro, pago y cancelación queda registrado con su hora.</span></div>
+    <div class="feats" id="feats">
+      <button type="button" class="feat card-h on" data-f="0" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span><b>Solo pedidos pagados</b><span class="tx">Un panel con quién pagó, a dónde enviar, qué piezas y cuánto. Lo que no está pagado no se mezcla.</span><span class="more">Ver detalles →</span></button>
+      <button type="button" class="feat card-h" data-f="1" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 3M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/></svg></span><b>Apartado rápido y prioridad</b><span class="tx">Un pedido chico se guarda unos minutos; uno grande, hasta el cierre del live. Tú pones el umbral.</span><span class="more">Ver detalles →</span></button>
+      <button type="button" class="feat card-h" data-f="2" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>Lista de espera automática</b><span class="tx">Si alguien no paga, la pieza pasa sola al siguiente que la pidió.</span><span class="more">Ver detalles →</span></button>
+      <button type="button" class="feat card-h" data-f="3" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span><b>Clientes frecuentes y VIP</b><span class="tx">Prioridad para quien siempre paga, sin saltarse las reglas de pago.</span><span class="more">Ver detalles →</span></button>
+      <button type="button" class="feat card-h" data-f="4" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/></svg></span><b>Cancela y bloquea</b><span class="tx">Quita apartados sin pagar y bloquea a quien abuse. Nunca se cancela mientras alguien está pagando.</span><span class="more">Ver detalles →</span></button>
+      <button type="button" class="feat card-h" data-f="5" aria-haspopup="dialog"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg></span><b>Historial completo</b><span class="tx">Cada apartado, cobro, pago y cancelación queda registrado con su hora.</span><span class="more">Ver detalles →</span></button>
     </div>
+    <template id="feat-0"><span class="dic"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></span></span><h3>Solo pedidos pagados</h3><p class="dlead">Un panel con quién pagó, a dónde enviar, qué piezas y cuánto. Lo que no está pagado no se mezcla.</p><ul><li>En la pestaña Pagados ves cada pedido con el nombre del cliente, la dirección de envío o "recojo en tienda", su celular, las piezas y el total.</li><li>Cada pago muestra el monto cobrado, la hora y la clave de rastreo para consultarlo en el CEP de Banxico.</li><li>Un pedido entra aquí solo cuando pey confirma el pago con un aviso firmado. Los apartados sin pagar viven en otra pestaña.</li><li>La lista se actualiza sola mientras transmites; no tienes que recargar.</li></ul></template>
+    <template id="feat-1"><span class="dic"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v5l3 3M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/></svg></span></span><h3>Apartado rápido y prioridad</h3><p class="dlead">Un pedido chico se guarda unos minutos; uno grande, hasta el cierre del live. Tú pones el umbral.</p><ul><li>Apartado rápido: un pedido pequeño se guarda los minutos que elijas. Si no se paga, las piezas se liberan para otros.</li><li>Umbral de prioridad: cuando un pedido llega al número de piezas, de productos distintos o al monto que fijes, se guarda hasta que cierras el live.</li><li>Al cerrar el live, todos reciben su resumen y un plazo para pagar, de 10 minutos a 23 horas.</li><li>Los clientes VIP y, si lo activas, los de score alto también tienen prioridad.</li></ul></template>
+    <template id="feat-2"><span class="dic"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></span></span><h3>Lista de espera automática</h3><p class="dlead">Si alguien no paga, la pieza pasa sola al siguiente que la pidió.</p><ul><li>Si una pieza se agota, quien la pida queda anotado en orden de llegada.</li><li>Cuando un apartado vence o se cancela, la pieza pasa sola al primero de la lista y el bot le avisa por Messenger.</li><li>Si pidió varias piezas y solo quedaban algunas, se le aparta lo disponible y el resto queda en espera.</li><li>Opcional: que el score del cliente lo adelante en la lista.</li></ul></template>
+    <template id="feat-3"><span class="dic"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span></span><h3>Clientes frecuentes y VIP</h3><p class="dlead">Prioridad para quien siempre paga, sin saltarse las reglas de pago.</p><ul><li>Cada cliente tiene un score que sube con los pedidos que paga y baja con los cobros que deja vencer o las cancelaciones.</li><li>Según su score es nuevo, frecuente o VIP. También puedes marcar a alguien como VIP a mano.</li><li>La prioridad solo le da más tiempo para pagar. Sigue teniendo un cobro a la vez y máximo 3 intentos por pedido.</li><li>Quien deja vencer sus 3 cobros de un pedido pasa a sospechoso y ya no puede generar cobros hasta que lo revises.</li></ul></template>
+    <template id="feat-4"><span class="dic"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18"/></svg></span></span><h3>Cancela y bloquea</h3><p class="dlead">Quita apartados sin pagar y bloquea a quien abuse. Nunca se cancela mientras alguien está pagando.</p><ul><li>Puedes cancelar un pedido completo o una sola pieza. Las piezas vuelven al inventario o pasan a la lista de espera.</li><li>Si el cliente tiene un cobro en curso, la cancelación espera a que ese cobro venza: nunca se cancela a alguien mientras paga.</li><li>Puedes elegir si el bot le avisa al cliente cuando cancelas.</li><li>Al bloquear a alguien, el bot deja de tomar sus pedidos.</li></ul></template>
+    <template id="feat-5"><span class="dic"><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg></span></span><h3>Historial completo</h3><p class="dlead">Cada apartado, cobro, pago y cancelación queda registrado con su hora.</p><ul><li>Queda registrado cada apartado, cobro enviado, pago confirmado, cobro vencido y cancelación, con su hora.</li><li>También los cambios de inventario, el inicio y cierre de cada live, y los pagos con datos que no coinciden, que nunca se confirman solos.</li><li>Te sirve para aclarar cualquier duda con un cliente sin revisar conversaciones.</li></ul></template>
+    <dialog class="dlg" id="featDlg" aria-labelledby="featTitle">
+      <button type="button" class="dlg-x" id="featClose" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div id="featBody"></div>
+    </dialog>
   </section>
   </div>
 
@@ -297,13 +325,15 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
     <h2 class="h2">Hoy en Messenger. Mañana donde vendas.</h2>
     <div class="road">
       <div class="now"><small>HOY</small><b>Messenger y simulador</b><span>Funciona con la API oficial de Messenger y con un simulador web que usa el mismo servidor y los mismos cobros CoDi.</span></div>
+      <span class="road-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
       <div><small>SIGUIENTE</small><b>Abierto al público</b><span>Verificación de negocio y revisión de la app en Meta para que cualquier tienda lo conecte.</span></div>
+      <span class="road-arrow" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></span>
       <div><small>DESPUÉS</small><b>Más canales</b><span>El núcleo no depende del canal: WhatsApp, Instagram Live y TikTok son los siguientes conectores.</span></div>
     </div>
   </section>
 
   <section class="sec reveal faqs">
-    <div class="left"><p class="eyebrow">PREGUNTAS</p><h2 class="h2" style="margin-bottom:0">Lo que todos preguntan.</h2></div>
+    <div class="left"><p class="eyebrow">PREGUNTAS</p><h2 class="h2" style="margin-bottom:0">Antes de tu primer live.</h2></div>
     <div class="list">
       <details><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel desde el navegador.</p></details>
       <details><summary>¿Qué es CoDi?</summary><p>Es el sistema de cobros digitales de Banco de México. El cobro llega como notificación a la app del banco del cliente y el dinero se transfiere por SPEI.</p></details>
