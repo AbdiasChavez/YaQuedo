@@ -33,9 +33,10 @@
   .menu-btn { display: none; width: 44px; height: 44px; padding: 0; border-radius: 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); place-items: center; }
   .menu-btn:hover { background: var(--soft); }
   .hero { padding: 4em 1.5em 4.5em; display: flex; flex-wrap: wrap; gap: 3.5em; align-items: center; }
-  .hero-text { flex: 1.4 1 520px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5em; }
+  .hero-text { flex: 1.4 1 520px; min-width: 0; container-type: inline-size; display: flex; flex-direction: column; align-items: flex-start; gap: 1.5em; }
   .tag { display: inline-flex; gap: .5em; align-items: center; padding: .4em .9em; border-radius: 99px; background: var(--soft); font-size: .9em; font-weight: 500; }
-  .hero h1 { margin: 0; max-width: 13ch; font-size: clamp(2.7em, 6.5vw, 5.4em); line-height: .98; letter-spacing: -.045em; }
+  .hero h1 { margin: 0; font-size: clamp(1.7em, 7vw, 4.2em); font-size: clamp(1.7em, 12.4cqi, 5.4em); line-height: .98; letter-spacing: -.045em; }
+  .hero h1 > span { display: block; white-space: nowrap; }
   .hero h1 em { font-style: normal; background: linear-gradient(transparent 60%, var(--lima) 60%); }
   .hero .lead { margin: 0; max-width: 44ch; font-size: clamp(1.05em, 1.8vw, 1.25em); line-height: 1.5; color: #4b5563; }
   .cta { display: flex; flex-wrap: wrap; gap: .75em; }
@@ -272,7 +273,7 @@
   <section class="hero wrap">
     <div class="hero-text">
       <span class="tag yq-in"><span class="live-dot yq-blink"></span>Para quien vende en lives de Facebook</span>
-      <h1 class="yq-in e1">Del comentario al <em>pago confirmado</em>.</h1>
+      <h1 class="yq-in e1"><span>Del comentario al</span> <span><em>pago confirmado</em>.</span></h1>
       <p class="lead yq-in e2">Ya Quedó aparta las piezas que te piden en el live, cobra con CoDi y te entrega solo los pedidos ya pagados. Sin anotar a mano y sin capturas de pantalla.</p>
       <div class="cta yq-in e3"><a class="btn" href="/simulador">Probar el simulador</a><a class="btn ghost" href="#como">Ver cómo funciona</a></div>
     </div>
