@@ -100,7 +100,7 @@
   .bank .full { grid-column: 1 / -1; }
   .bank .sep { padding-top: .7em; border-top: 1px solid var(--line); }
   .paidrow { width: 100%; padding: .9em 1em; border-radius: 16px; background: var(--ink); color: #f4f4f5; display: flex; flex-wrap: wrap; gap: .5em; justify-content: space-between; align-items: center; font-size: .9em; }
-  .d1 { animation-delay: .5s; } .d2 { animation-delay: 1s; } .d3 { animation-delay: 1.5s; }
+  .d1 { animation-delay: .5s; } .d2 { animation-delay: 1s; } .d3 { animation-delay: 1.5s; } .d4 { animation-delay: 2s; }
   .vid { height: 120px; background: #1b1f14; position: relative; }
   .vid .badge { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 8px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
   .vid .cap { position: absolute; bottom: 10px; left: 14px; font-weight: 600; font-size: 14px; }
@@ -209,6 +209,23 @@
   }
   .step-cap { display: none; }
   .swipe { display: none; }
+  @media (min-width: 861px) {
+    .stage { padding: 2em 2.2em; }
+    .stage .col { max-width: 580px; gap: .65em; }
+    .stage .msg { font-size: 1.08em; padding: 14px 18px; max-width: 88%; }
+    .stage .small-note { font-size: .88em; }
+    .stage .twobtn { width: min(88%, 400px); }
+    .stage .twobtn span { padding: .9em; font-size: 1.05em; }
+    .mini-live { max-width: 560px; }
+    .mini-live .vid { height: 180px; }
+    .mini-live .vid .cap { font-size: 17px; }
+    .mini-live .feed { font-size: 18px; padding: 20px; gap: 12px; }
+    .legend { font-size: 1em; }
+    #bankNotif { max-width: 480px !important; font-size: 16px; padding: 16px 18px; }
+    .bank { max-width: 480px; font-size: 1em; padding: 1.4em; gap: 1em 1.2em; }
+    .bank b { font-size: 1.1em; }
+    .stage .paidrow { font-size: 1.02em; padding: 1.1em 1.2em; }
+  }
   @media (max-width: 860px) {
     .how-grid { flex-direction: column; gap: .9em; }
     .stage { order: -1; flex: none; min-height: 400px; padding: 1.1em; }
@@ -315,11 +332,12 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
             <div class="msg yq-in">¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".</div>
             <div class="msg me yq-in d1">Calle Juárez 12, Ixtepec</div>
             <div class="msg yq-in d2">Escribe tu celular de 10 dígitos. Ahí te llega el cobro CoDi, en la app de tu banco.</div>
-            <div class="msg yq-in d3">Te enviamos un cobro CoDi por $500.00 a la app de tu banco (celular ••• ••• 7606). Acéptalo antes de las 12:40 am.</div>
+            <div class="msg me yq-in d3">*** *** **06</div>
+            <div class="msg yq-in d4">Te enviamos un cobro CoDi por $500.00 a la app de tu banco (celular *** *** **06). Acéptalo antes de las 12:40 am.</div>
           </div>
         </div>
         <div class="panel" data-panel="3" data-where="APP DE TU BANCO" hidden>
-          <div class="notif yq-drop" style="position:static;max-width:360px;width:100%"><span class="coin">$</span><span><b>App de tu banco</b><br>Tienes una solicitud de pago CoDi</span></div>
+          <div class="notif yq-drop" style="position:static;max-width:360px;width:100%" id="bankNotif"><span class="coin">$</span><span><b>App de tu banco</b><br>Tienes una solicitud de pago CoDi</span></div>
           <div class="bank yq-in d1">
             <span class="full"><b style="font-size:.85em;letter-spacing:.06em">INFORMACIÓN DE LA SOLICITUD</b></span>
             <span>Destinatario<b>Tienda de demostración</b></span><span>Importe<b>$500.00</b></span>
