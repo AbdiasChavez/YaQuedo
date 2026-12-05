@@ -66,7 +66,10 @@
   .vs b { font-size: 1.25em; }
   .vs p { margin: 0; display: flex; gap: .75em; align-items: flex-start; font-size: 1.05em; line-height: 1.45; }
   .vs svg { flex: none; margin-top: 2px; }
-  .vs .who { margin: .3em 0 -.4em; font-size: .78em; font-weight: 700; letter-spacing: .1em; opacity: .55; }
+  .vs .who { align-self: flex-start; margin: .4em 0 -.2em; padding: .45em .9em; border-radius: 99px; font-size: .8em; font-weight: 700; letter-spacing: .08em; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .vs .con .who { background: var(--lima); border-color: var(--lima); }
+  .vs .who + p { margin-top: .1em; }
+  .vs p + .who { margin-top: .9em; }
   .card-h { transition: transform .2s, box-shadow .2s; }
   .card-h:hover { transform: translateY(-4px); box-shadow: 0 14px 30px -12px rgba(15,15,16,.25); }
   .how-grid { display: flex; flex-wrap: wrap; gap: 2em; align-items: stretch; }
