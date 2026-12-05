@@ -148,7 +148,11 @@ function handlePeyWebhook(raw, headers) {
   } catch {
     return { status: 400 };
   }
-  if (body && typeof body === 'object' && /^codi\.(pn|qr)\.payment_received$/.test(body.type || '')) charges.onPaid(body);
+  const type = (body && body.type) || '?';
+  if (/^codi\.(pn|qr)\.payment_received$/.test(type)) {
+    const r = charges.onPaid(body);
+    console.log(`webhook pey ${type}: ${r.ok ? 'pago confirmado' : r.duplicate ? 'ya estaba pagado' : r.mismatch ? 'datos no coinciden' : 'cobro desconocido'}`);
+  } else console.log(`webhook pey ${type}: ignorado`);
   return { status: 200 };
 }
 

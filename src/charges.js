@@ -77,6 +77,7 @@ async function create(orderId, phone, address) {
   });
   if (res.ok) {
     db.prepare("UPDATE charges SET status='pending', pey_tx=?, codi_id=? WHERE id=?").run(res.transactionId, res.codiId, r.chargeId);
+    console.log(`pey cobro ${r.chargeId} enviado por $${r.amount}; vence en ${Math.round(cfg.charge.ttlSec / 60)} min`);
     audit('cobro_enviado', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: `Cobro ${r.chargeId} por $${r.amount}` });
   } else if (res.uncertain) {
     console.error(`pey cobro ${r.chargeId} incierto:`, res.error);
@@ -148,6 +149,7 @@ function sweep() {
   const due = db.prepare("SELECT * FROM charges WHERE status IN ('pending','uncertain','creating') AND expires_at+?<?").all(cfg.charge.expiryMarginMs, t);
   for (const ch of due) {
     db.prepare("UPDATE charges SET status='expired' WHERE id=? AND status IN ('pending','uncertain','creating')").run(ch.id);
+    console.log(`pey cobro ${ch.id} venció sin aviso de pago`);
     const o = orders.get(ch.order_id);
     audit('cobro_vencido', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: `Cobro ${ch.id}` });
     if (o.status !== 'open') continue;
