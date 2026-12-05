@@ -73,3 +73,14 @@ th { color: var(--muted); font-weight: 600; font-size: .85em; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #e11d48; display: inline-block; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.nsel { position: relative; width: 100%; }
+.nsel-btn { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .55em .9em; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 500; text-align: left; }
+.nsel-btn:hover { background: var(--soft); }
+.nsel-btn[aria-expanded="true"] { border-color: var(--ink); }
+.nsel-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nsel-btn svg { flex: none; transition: transform .2s; }
+.nsel-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nsel-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 16px 36px -12px rgba(15,15,16,.28); max-height: 260px; overflow-y: auto; animation: yqIn .18s ease both; }
+.nsel-list li { padding: .6em .75em; border-radius: 10px; cursor: pointer; }
+.nsel-list li:hover { background: var(--soft); }
+.nsel-list li[aria-selected="true"] { background: var(--lima-soft); font-weight: 600; }

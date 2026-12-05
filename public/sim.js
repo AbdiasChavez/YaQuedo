@@ -49,7 +49,7 @@ $('#enter').onclick = async () => {
   if (pick === 'jurado' && !S.yqCode) return ($('#gerr').textContent = 'Escribe la clave del jurado');
   if (!$('#consent').checked) return ($('#gerr').textContent = 'Acepta el aviso de privacidad para continuar');
   try {
-    const r = await api('join', { name: $('#name').value.trim(), persona: $('#persona').value, consent: true, mode: pick });
+    const r = await api('join', { name: $('#name').value.trim(), persona: (document.querySelector('input[name=persona]:checked') || {}).value || 'nuevo', consent: true, mode: pick });
     S.yqToken = r.token;
     S.yqMode = pick;
     start();

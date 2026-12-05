@@ -33,6 +33,14 @@
   .seg button:hover { background: #e5e7eb; }
   .seg button[aria-checked="true"] { background: var(--ink); color: #fff; }
   .modehint { font-size: .9em; color: var(--muted); }
+  .pick { border: 0; padding: 0; margin: .9em 0 0; min-width: 0; }
+  .pick legend { padding: 0; margin-bottom: .4em; font-size: .85em; color: var(--muted); }
+  .pick .opt { display: flex; gap: .7em; align-items: center; margin: 0 0 .5em; padding: .75em .9em; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; color: var(--ink); font-size: 1em; transition: border-color .2s, background .2s; }
+  .pick .opt:hover { background: var(--soft); }
+  .pick .opt input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); flex: none; }
+  .pick .opt span { display: flex; flex-direction: column; }
+  .pick .opt small { color: var(--muted); font-size: .85em; }
+  .pick .opt:has(input:checked) { border-color: var(--ink); background: var(--lima-soft); }
   .stage { display: flex; flex-wrap: wrap; gap: 1.5em; }
   .live { flex: 1.5 1 560px; min-width: 0; border-radius: 28px; background: #0f0f10; color: #fff; overflow: hidden; display: flex; flex-direction: column; min-height: 640px; }
   .screen { position: relative; flex: 1; min-height: 540px; background: #1a1d16; overflow: hidden; }
@@ -111,8 +119,11 @@
     <p class="muted" id="gatetext"></p>
     <div id="codebox" class="hide"><label for="code">Clave del jurado</label><input id="code" type="password" autocomplete="off" spellcheck="false"></div>
     <label for="name">Tu nombre</label><input id="name" maxlength="40" placeholder="Ej. Ana López">
-    <label>Modo demo: simular un cliente con compras anteriores <span class="demo">SOLO DEMO</span></label>
-    <select id="persona"><option value="nuevo">No, entrar como cliente nuevo</option><option value="frecuente">Sí, crear 3 compras anteriores (cliente frecuente)</option></select>
+    <fieldset class="pick">
+      <legend>Tipo de cliente <span class="demo">SOLO DEMO</span></legend>
+      <label class="opt"><input type="radio" name="persona" value="nuevo" checked><span><b>Cliente nuevo</b><small>Primera compra en la tienda</small></span></label>
+      <label class="opt"><input type="radio" name="persona" value="frecuente"><span><b>Cliente frecuente</b><small>Con 3 compras anteriores</small></span></label>
+    </fieldset>
     <p class="muted" style="font-size:.85em;margin:.4em 0 0">En Messenger el cliente no elige nada: su nivel se calcula solo con su historial de compras, y el vendedor puede marcarlo como VIP desde el panel.</p>
     <label style="display:flex;gap:.5em;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="consent" style="width:auto;margin-top:.2em"> <span>Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>. Usa datos ficticios si lo prefieres; en el modo jurado, el celular debe ser real para recibir el cobro.</span></label>
     <div class="row" style="margin-top:1em"><button id="enter">Entrar</button><span id="gerr" class="muted"></span></div>
