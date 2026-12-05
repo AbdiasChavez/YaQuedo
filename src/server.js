@@ -80,18 +80,26 @@ app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
   res.json({ token });
 }, true));
 
-function liveState() {
+function liveState(clientId) {
   const live = lives.active() || lives.current() || db.prepare("SELECT * FROM lives WHERE archived=0 ORDER BY id DESC LIMIT 1").get();
   if (!live) return { live: null, items: [] };
+  const mine = {};
+  const waiting = {};
+  if (clientId) {
+    for (const r of db.prepare(`SELECT oi.live_item_id id, SUM(oi.qty) n FROM order_items oi JOIN orders o ON o.id=oi.order_id
+      WHERE o.client_id=? AND o.live_id=? AND o.status='open' AND oi.status='held' GROUP BY oi.live_item_id`).all(clientId, live.id)) mine[r.id] = r.n;
+    for (const r of db.prepare(`SELECT w.live_item_id id, SUM(w.qty) n FROM waitlist w JOIN live_items li ON li.id=w.live_item_id
+      WHERE w.client_id=? AND li.live_id=? AND w.status='waiting' GROUP BY w.live_item_id`).all(clientId, live.id)) waiting[r.id] = r.n;
+  }
   return {
     live: { title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null },
-    items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available })),
+    items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available, mine: mine[i.id] || 0, waiting: waiting[i.id] || 0 })),
   };
 }
 
 app.get('/api/sim/state', sim, (req, res) => {
   const sc = clients.score(req.client);
-  res.json({ ...liveState(), me: { name: req.client.name, level: sc.level, status: req.client.status, mode: req.client.sim_mode === 'jurado' ? 'jurado' : 'general' }, mock: clients.simulated(req.client), peyMock: cfg.pey.mock });
+  res.json({ ...liveState(req.client.id), me: { name: req.client.name, level: sc.level, status: req.client.status, mode: req.client.sim_mode === 'jurado' ? 'jurado' : 'general' }, mock: clients.simulated(req.client), peyMock: cfg.pey.mock });
 });
 app.get('/api/sim/messages', sim, (req, res) => {
   res.json(db.prepare('SELECT * FROM sim_messages WHERE client_id=? ORDER BY id DESC LIMIT 200').all(req.client.id).reverse()

@@ -86,7 +86,9 @@ async function loadState() {
   $('#items').innerHTML = s.items.map((i) => {
     const out = i.available <= 0;
     const tag = out ? 'agotado' : 'quedan ' + i.available;
-    return `<span class="row-i ${out ? 'out' : ''}"><b>#${i.code}</b><span class="nm">${esc(i.name)} · $${i.price}</span><span class="tg ${i.available === 1 ? 'last' : ''}">${tag}</span></span>`;
+    const mine = i.mine ? `<span class="tg mine">tienes ${i.mine}</span>` : '';
+    const wait = i.waiting ? `<span class="tg wait">en espera ${i.waiting}</span>` : '';
+    return `<span class="row-i ${out && !i.mine ? 'out' : ''}"><b>#${i.code}</b><span class="nm">${esc(i.name)} · $${i.price}</span><span class="tgs">${mine}${wait}<span class="tg ${i.available === 1 ? 'last' : ''}${out ? ' none' : ''}">${tag}</span></span></span>`;
   }).join('');
   const jur = s.me.mode === 'jurado';
   S.yqMode = s.me.mode;

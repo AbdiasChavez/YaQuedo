@@ -54,12 +54,20 @@
   .badge.off .live-dot { display: none; }
   .badge .live-dot { background: #fff; width: 7px; height: 7px; }
   .board { position: absolute; top: 72px; right: 16px; width: 310px; max-width: calc(100% - 32px); padding: 14px 16px; border-radius: 16px; background: rgba(15,15,16,.74); display: flex; flex-direction: column; gap: 8px; }
+  .board .leg { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 11px; color: #a1a1aa; }
+  .board .leg i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: -6px; }
+  .board .leg .lg-m { background: var(--lima); }
+  .board .leg .lg-w { background: #fbbf24; }
   .board .lbl { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--lima); }
   .row-i { display: flex; gap: 10px; align-items: baseline; font-size: 14px; transition: opacity .3s; }
   .row-i b { font-family: var(--display); color: var(--lima); }
   .row-i .nm { flex: 1; min-width: 0; }
   .row-i .tg { flex: none; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.12); color: #e4e4e7; }
   .row-i .tg.last { background: #e11d48; color: #fff; }
+  .row-i .tgs { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: none; max-width: 55%; }
+  .row-i .tg.mine { background: var(--lima); color: var(--ink); }
+  .row-i .tg.wait { background: #fbbf24; color: var(--ink); }
+  .row-i .tg.none { background: transparent; color: #a1a1aa; }
   .row-i.out { opacity: .55; text-decoration: line-through; }
   .row-i.out .tg { background: transparent; color: #a1a1aa; }
   .ended { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 420px; max-width: calc(100% - 32px); padding: 18px 20px; border-radius: 18px; background: rgba(15,15,16,.8); line-height: 1.5; }
@@ -135,7 +143,7 @@
         <div class="screen">
           <svg class="rack" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#3a4230" stroke-width="3"><path d="M60 70H340"/><path d="M80 70V290M320 70V290"/></g><g fill="#2a3022"><path d="M110 70l-22 30 10 6v70h50v-70l10-6-22-30z"/><path d="M185 70l-18 24v96h46V94l-18-24z"/><path d="M255 70l-24 28 12 8v64h56v-64l12-8-24-28z"/></g></svg>
           <div class="lhead"><span class="lav">YQ</span><span class="lname"><b>Tienda de demostración</b><small id="ltitle"></small></span><span class="badge" id="lbadge"><span class="live-dot yq-blink"></span><span id="lbadgetxt">EN VIVO</span></span></div>
-          <div class="board" id="board"><span class="lbl">PARA PEDIR: QUIERO #CÓDIGO</span><div id="items" style="display:flex;flex-direction:column;gap:8px"></div></div>
+          <div class="board" id="board"><span class="lbl">PARA PEDIR: QUIERO #CÓDIGO</span><span class="leg"><i class="lg-m"></i>apartado por ti <i class="lg-w"></i>en tu lista de espera</span><div id="items" style="display:flex;flex-direction:column;gap:8px"></div></div>
           <div class="ended hide" id="ended"></div>
           <div class="cfeed"><p class="pin" id="pinwrap"><b>Tienda de demostración</b> <span class="fx">FIJADO</span><br><span id="pinned"></span></p><div id="comments"></div></div>
         </div>
