@@ -13,6 +13,9 @@ const startOfDay = () => {
   return d.getTime();
 };
 
+const clientActiveCharge = (clientId) => db.prepare(`SELECT c.* FROM charges c JOIN orders o ON o.id=c.order_id
+  WHERE o.client_id=? AND c.status IN ('creating','pending','uncertain') ORDER BY c.id DESC LIMIT 1`).get(clientId);
+
 function payableOrder(clientId) {
   const os = db.prepare("SELECT * FROM orders WHERE client_id=? AND status='open' AND cancel_pending=0 ORDER BY id DESC").all(clientId);
   return os.find((o) => orders.lines(o.id).some((l) => l.status === 'held')) || null;
@@ -22,14 +25,10 @@ function startPay(clientId) {
   const c = clients.get(clientId);
   if (c.status === 'blocked') return { error: 'blocked' };
   if (c.status === 'suspect') return { error: 'suspect' };
-  const o = payableOrder(clientId);
-  if (!o) {
-    const any = db.prepare("SELECT o.id FROM orders o WHERE o.client_id=? AND o.status='open'").all(clientId)
-      .map((x) => orders.activeCharge(x.id)).find(Boolean);
-    return any ? { error: 'active', charge: any } : { error: 'none' };
-  }
-  const active = orders.activeCharge(o.id);
+  const active = clientActiveCharge(clientId);
   if (active) return { error: 'active', charge: active };
+  const o = payableOrder(clientId);
+  if (!o) return { error: 'none' };
   if (o.charges_count >= cfg.charge.maxPerOrder) return { error: 'limit' };
   if (orders.deadline(o) < now()) return { error: 'expired' };
   if (!setting('charges_enabled', true)) return { error: 'disabled' };
@@ -41,12 +40,15 @@ function startPay(clientId) {
 const reserve = tx((orderId, phone, address) => {
   const o = orders.get(orderId);
   if (!o || o.status !== 'open') return { error: 'estado' };
-  if (orders.activeCharge(o.id)) return { error: 'active', charge: orders.activeCharge(o.id) };
+  if (clients.get(o.client_id).status !== 'normal') return { error: 'suspect' };
+  const active = clientActiveCharge(o.client_id);
+  if (active) return { error: 'active', charge: active };
   if (o.charges_count >= cfg.charge.maxPerOrder) return { error: 'limit' };
   if (!setting('charges_enabled', true)) return { error: 'disabled' };
   const today = startOfDay();
   if (db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed'").get(today).n >= cfg.charge.dailyCap) return { error: 'cap' };
   if (db.prepare("SELECT COUNT(*) n FROM charges WHERE phone=? AND created_at>=? AND status!='failed'").get(phone, today).n >= cfg.charge.phoneDaily) return { error: 'phone_limit' };
+  if (db.prepare("SELECT COUNT(*) n FROM charges c JOIN orders x ON x.id=c.order_id WHERE x.client_id=? AND c.created_at>=? AND c.status!='failed'").get(o.client_id, today).n >= cfg.charge.clientDaily) return { error: 'client_limit' };
   const total = orders.total(o.id);
   if (total <= 0) return { error: 'empty' };
   const amount = Math.round((cfg.pey.maxAmount > 0 ? Math.min(total, cfg.pey.maxAmount) : total) * 100) / 100;
@@ -86,7 +88,7 @@ async function create(orderId, phone, address) {
     db.prepare('UPDATE orders SET charges_count=MAX(0,charges_count-1) WHERE id=?').run(o.id);
     audit('cobro_fallido', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: res.error });
     bus.emit('panel', { type: 'orders' });
-    return { error: 'pey', detail: res.error };
+    return { error: res.status === 429 ? 'busy' : 'pey', detail: res.error };
   }
   bus.emit('panel', { type: 'orders' });
   return { ok: true, charge: db.prepare('SELECT * FROM charges WHERE id=?').get(r.chargeId), total: r.total, grace: r.grace, uncertain: !!res.uncertain };
@@ -124,6 +126,16 @@ function onPaid(p) {
     return { unknown: true };
   }
   if (charge.status === 'paid') return { duplicate: true };
+  const amountOk = Math.abs(Number(p.amount) - charge.amount) < 0.005;
+  const txOk = !p.transactionId || !charge.pey_tx || p.transactionId === charge.pey_tx;
+  const refOk = p.numRef === undefined || p.numRef === null || String(p.numRef) === String(charge.num_ref);
+  if (!amountOk || !txOk || !refOk) {
+    const o = orders.get(charge.order_id);
+    audit('pago_inconsistente', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: `Cobro ${charge.id}: monto ${p.amount} (esperado ${charge.amount}), operación ${p.transactionId}, referencia ${p.numRef}. No se confirmó.` });
+    console.error(`pago inconsistente para el cobro ${charge.id}; no se confirmó`);
+    bus.emit('panel', { type: 'orders' });
+    return { mismatch: true };
+  }
   const r = settle(charge, p);
   notify().paid(r.order.client_id, r.order.id, db.prepare('SELECT * FROM charges WHERE id=?').get(charge.id), r.flagged);
   require('./lives').emit();
@@ -149,4 +161,4 @@ function sweep() {
   }
 }
 
-module.exports = { startPay, create, onPaid, sweep, payableOrder };
+module.exports = { startPay, create, onPaid, sweep, payableOrder, clientActiveCharge };

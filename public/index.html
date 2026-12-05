@@ -83,7 +83,8 @@ Clave de rastreo: 0192191042</div>
     <h2>Seguridad</h2>
     <ul>
       <li>Un pago solo se confirma con el webhook de pey verificado con Standard Webhooks; los avisos duplicados se ignoran.</li>
-      <li>Un solo cobro activo por pedido, de 10 minutos, y máximo 3 por pedido; quien los deja vencer pasa a sospechoso.</li>
+      <li>Un solo cobro activo por cliente, de 10 minutos, y máximo 3 por pedido; quien los deja vencer pasa a sospechoso.</li>
+      <li>Solo notificación push a la app del banco: sin QR ni enlaces que se puedan reenviar.</li>
       <li>Si la respuesta de pey no llega, el cobro queda "incierto" y no se reintenta a ciegas.</li>
       <li>El dinero va directo a la cuenta del vendedor: Ya Quedó no custodia fondos ni cobra comisión.</li>
     </ul>
@@ -94,7 +95,7 @@ Clave de rastreo: 0192191042</div>
     <p>Funciona con la API oficial de Messenger y con un simulador web que usa el mismo servidor. Para abrirlo al público falta la verificación de negocio y la revisión de la app en Meta. El núcleo es independiente del canal, así que WhatsApp, Instagram Live y TikTok son los siguientes conectores.</p>
   </section>
 
-  <footer>Ya Quedó · Proyecto para el Hackatón México 2026 · CoDi vía la API de pey. Ya Quedó no es un producto de pey ni de Banco de México.</footer>
+  <footer>Ya Quedó · Proyecto para el Hackatón México 2026 · Usa CoDi mediante la API de pey. Ya Quedó no es un producto oficial de pey ni de Banco de México, ni está respaldado por los organizadores del hackatón. · <a href="/privacidad">Aviso de privacidad</a></footer>
 </div>
 </body>
 </html>

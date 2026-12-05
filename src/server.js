@@ -2,7 +2,7 @@ const path = require('path');
 const crypto = require('crypto');
 const express = require('express');
 const cfg = require('./config');
-const { db, now, setting, setSetting } = require('./db');
+const { db, now, setting, setSetting, audit } = require('./db');
 const { bus, sse } = require('./bus');
 const lives = require('./lives');
 const clients = require('./clients');
@@ -13,57 +13,77 @@ const pey = require('./pey');
 const messenger = require('./channels/messenger');
 const { simPush } = require('./channels');
 const seed = require('./seed');
+const sec = require('./security');
 
 seed.run();
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '200kb', verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }));
+app.use(sec.headers);
+app.use(express.json({ limit: '64kb', strict: true, verify: (req, _res, buf) => { req.rawBody = buf.toString('utf8'); } }));
+app.use('/api', sec.limit('api', 300, 60000));
 
-const wrap = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => res.status(400).json({ error: e.message }));
+const fail = (res, status, error) => res.status(status).json({ error });
+const wrap = (fn, generic = false) => (req, res) => Promise.resolve().then(() => fn(req, res)).catch((e) => {
+  if (generic) {
+    console.error('error', req.path, e.message);
+    return fail(res, 400, 'No se pudo completar la solicitud');
+  }
+  fail(res, 400, e.message);
+});
+
+const hash = (v) => crypto.createHash('sha256').update(String(v)).digest();
+const safeEqual = (a, b) => crypto.timingSafeEqual(hash(a), hash(b));
 
 function cookies(req) {
-  return Object.fromEntries((req.headers.cookie || '').split(';').map((c) => c.trim().split('=')).filter((p) => p[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+  const out = {};
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0) out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return out;
 }
-const sig = (v) => crypto.createHmac('sha256', cfg.sessionSecret).update(v).digest('hex');
+const sig = (v) => crypto.createHmac('sha256', cfg.sessionSecret).update('panel:' + v).digest('hex');
 function isAdmin(req) {
-  const t = cookies(req).yq || '';
-  const [exp, s] = t.split('.');
-  return exp && s && Number(exp) > now() && crypto.timingSafeEqual(Buffer.from(sig(exp)), Buffer.from(s.padEnd(64).slice(0, 64)));
+  if (!cfg.adminPassword) return false;
+  const [exp, s] = (cookies(req).yq || '').split('.');
+  if (!exp || !s || !/^\d+$/.test(exp) || Number(exp) < now()) return false;
+  return safeEqual(sig(exp), s);
 }
-const admin = (req, res, next) => (isAdmin(req) ? next() : res.status(401).json({ error: 'auth' }));
+const admin = (req, res, next) => (isAdmin(req) ? next() : fail(res, 401, 'auth'));
 
-const demoOk = (req) => (req.get('x-demo-code') || req.query.code || '').trim().toLowerCase() === cfg.demoCode.toLowerCase();
-function simClient(req) {
-  const token = req.get('x-sim-token') || req.query.token;
-  return token ? clients.byExt('sim', token) : null;
-}
+const demoOk = (req) => safeEqual(String(req.get('x-demo-code') || req.query.code || '').trim().toLowerCase(), cfg.demoCode.toLowerCase());
+const tokenOf = (req) => String(req.get('x-sim-token') || req.query.token || '');
 const sim = (req, res, next) => {
-  if (!demoOk(req)) return res.status(401).json({ error: 'code' });
-  const c = simClient(req);
-  if (!c) return res.status(401).json({ error: 'token' });
+  if (!demoOk(req)) return fail(res, 401, 'code');
+  const token = tokenOf(req);
+  const c = /^[a-f0-9]{32}$/.test(token) ? clients.byExt('sim', token) : null;
+  if (!c) return fail(res, 401, 'token');
   req.client = c;
   next();
 };
+const simAction = sec.limit('sim', 40, 60000, (req) => tokenOf(req) || req.ip);
 
 app.get('/api/public/info', (_req, res) => res.json({ mock: cfg.pey.mock, messenger: messenger.enabled() }));
 
-app.post('/api/sim/join', wrap((req, res) => {
-  if (!demoOk(req)) return res.status(401).json({ error: 'code' });
-  const name = String(req.body.name || '').trim().slice(0, 40) || 'Cliente';
+app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
+  if (!demoOk(req)) return fail(res, 401, 'code');
+  if (req.body.consent !== true) return fail(res, 400, 'Debes aceptar el aviso de privacidad');
+  const name = sec.str(req.body.name, 40) || 'Cliente';
   const token = crypto.randomBytes(16).toString('hex');
   const c = clients.upsert('sim', token, name);
   if (req.body.persona === 'frecuente') seed.seedHistory(c.id, 3);
   simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en el live: QUIERO #código` });
-  res.json({ token, clientId: c.id });
-}));
+  res.json({ token });
+}, true));
 
 function liveState() {
   const live = lives.active() || lives.current();
   if (!live) return { live: null, items: [] };
   return {
-    live: { id: live.id, title: live.title, status: live.status, pinned: lives.pinnedText(live) },
-    items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available, stock: i.stock })),
+    live: { title: live.title, status: live.status, pinned: lives.pinnedText(live) },
+    items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available })),
   };
 }
 
@@ -75,34 +95,36 @@ app.get('/api/sim/messages', sim, (req, res) => {
   res.json(db.prepare('SELECT * FROM sim_messages WHERE client_id=? ORDER BY id DESC LIMIT 200').all(req.client.id).reverse()
     .map((m) => ({ id: m.id, dir: m.dir, at: m.created_at, ...JSON.parse(m.body) })));
 });
-app.post('/api/sim/comment', sim, wrap(async (req, res) => {
-  const text = String(req.body.text || '').slice(0, 300);
-  if (!text.trim()) return res.json({ ok: true });
+app.post('/api/sim/comment', sim, simAction, wrap(async (req, res) => {
+  const text = sec.str(req.body.text, 300);
+  if (!text) return res.json({ ok: true });
   bus.emit('comments', { name: req.client.name, text, at: now() });
   const reply = await bot.handleComment(req.client, text);
   if (reply) simPush(req.client.id, 'bot', { ...reply, fromComment: text });
   res.json({ ok: true });
-}));
-app.post('/api/sim/message', sim, wrap(async (req, res) => {
-  const text = String(req.body.text || '').slice(0, 500);
-  if (!text.trim()) return res.json({ ok: true });
+}, true));
+app.post('/api/sim/message', sim, simAction, wrap(async (req, res) => {
+  const text = sec.str(req.body.text, 500);
+  if (!text) return res.json({ ok: true });
   simPush(req.client.id, 'user', { text });
   const reply = await bot.handleMessage(clients.get(req.client.id), text);
   if (reply) simPush(req.client.id, 'bot', reply);
   res.json({ ok: true });
-}));
-app.post('/api/sim/postback', sim, wrap(async (req, res) => {
+}, true));
+const POSTBACKS = new Set(['PAGAR', 'RESUMEN', 'START', 'ADDR_OK', 'ADDR_CHANGE', 'PHONE_OK', 'PHONE_CHANGE']);
+app.post('/api/sim/postback', sim, simAction, wrap(async (req, res) => {
   const payload = String(req.body.payload || '');
-  simPush(req.client.id, 'user', { text: String(req.body.title || payload).slice(0, 40) });
+  if (!POSTBACKS.has(payload)) return fail(res, 400, 'Acción no válida');
+  simPush(req.client.id, 'user', { text: sec.str(req.body.title, 40) || payload });
   const reply = await bot.handlePostback(clients.get(req.client.id), payload);
   if (reply) simPush(req.client.id, 'bot', reply);
   res.json({ ok: true });
-}));
-app.post('/api/sim/bank-accept', sim, wrap(async (req, res) => {
-  if (!cfg.pey.mock) return res.status(400).json({ error: 'Solo en modo simulado' });
+}, true));
+app.post('/api/sim/bank-accept', sim, simAction, wrap(async (req, res) => {
+  if (!cfg.pey.mock) return fail(res, 404, 'No disponible');
   const ch = db.prepare('SELECT c.* FROM charges c JOIN orders o ON o.id=c.order_id WHERE c.id=? AND o.client_id=?').get(Number(req.body.chargeId), req.client.id);
-  if (!ch) return res.status(404).json({ error: 'Cobro no encontrado' });
-  if (!['pending', 'uncertain'].includes(ch.status)) return res.status(400).json({ error: 'El cobro ya no está vigente' });
+  if (!ch) return fail(res, 404, 'Cobro no encontrado');
+  if (!['pending', 'uncertain'].includes(ch.status)) return fail(res, 400, 'El cobro ya no está vigente');
   const body = JSON.stringify({
     amount: ch.amount, apiKeyId: 'mock', concept: `Ya Quedo pedido ${ch.order_id}`, datePaid: Math.floor(now() / 1000),
     metadata: { clabe: '000000000000000000', bankCode: 40012, accountType: 40, description: `Ya Quedo pedido ${ch.order_id}`,
@@ -112,109 +134,193 @@ app.post('/api/sim/bank-accept', sim, wrap(async (req, res) => {
   const id = 'msg_' + crypto.randomBytes(8).toString('hex');
   const ts = String(Math.floor(now() / 1000));
   const r = handlePeyWebhook(body, { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': pey.sign(id, ts, body) });
-  res.status(r.status).json(r);
-}));
-app.get('/api/sim/stream', sim, (req, res) => sse(req, res, ['sim:' + req.client.id, 'live', 'comments']));
+  res.status(r.status).json({ ok: r.status === 200 });
+}, true));
+app.get('/api/sim/stream', sec.streamLimit(6), sim, (req, res) => sse(req, res, ['sim:' + req.client.id, 'live', 'comments']));
 
 function handlePeyWebhook(raw, headers) {
-  if (!pey.verify(raw, headers)) return { status: 401, error: 'firma' };
-  const id = headers['webhook-id'];
-  const fresh = db.prepare('INSERT OR IGNORE INTO webhook_events(id,received_at) VALUES(?,?)').run(id, now()).changes;
-  if (!fresh) return { status: 200, duplicate: true };
-  const body = JSON.parse(raw);
-  if (/payment_received$/.test(body.type || '')) return { status: 200, ...charges.onPaid(body) };
-  return { status: 200, ignored: true };
+  if (!pey.verify(raw, headers)) return { status: 401 };
+  const fresh = db.prepare('INSERT OR IGNORE INTO webhook_events(id,received_at) VALUES(?,?)').run(headers['webhook-id'], now()).changes;
+  if (!fresh) return { status: 200 };
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return { status: 400 };
+  }
+  if (body && typeof body === 'object' && /^codi\.(pn|qr)\.payment_received$/.test(body.type || '')) charges.onPaid(body);
+  return { status: 200 };
 }
 
-app.post('/webhooks/pey', (req, res) => {
+const badSignatures = sec.limit('webhook-bad', 20, 60000);
+app.post('/webhooks/pey', sec.limit('webhook', 120, 60000), (req, res) => {
   const h = { 'webhook-id': req.get('webhook-id'), 'webhook-timestamp': req.get('webhook-timestamp'), 'webhook-signature': req.get('webhook-signature') };
   try {
     const r = handlePeyWebhook(req.rawBody || '', h);
-    res.status(r.status).json(r);
+    if (r.status === 401) {
+      console.warn('webhook de pey con firma inválida desde', req.ip);
+      return badSignatures(req, res, () => res.status(401).json({ ok: false }));
+    }
+    res.status(r.status).json({ ok: r.status === 200 });
   } catch (e) {
-    res.status(500).json({ error: e.message });
+    console.error('webhook pey', e.message);
+    res.status(500).json({ ok: false });
   }
 });
-app.get('/webhooks/meta', messenger.verify);
-app.post('/webhooks/meta', messenger.webhook);
+app.get('/webhooks/meta', sec.limit('meta', 60, 60000), messenger.verify);
+app.post('/webhooks/meta', sec.limit('meta', 600, 60000), messenger.webhook);
 
-app.post('/api/panel/login', (req, res) => {
-  const a = Buffer.from(String(req.body.password || ''));
-  const b = Buffer.from(cfg.adminPassword);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.status(401).json({ error: 'Contraseña incorrecta' });
-  const exp = String(now() + 7 * 86400000);
-  res.setHeader('Set-Cookie', `yq=${exp}.${sig(exp)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=604800${req.secure ? '; Secure' : ''}`);
+app.post('/api/panel/login', sec.sameOrigin, sec.limit('login', 20, 15 * 60000), (req, res) => {
+  if (!cfg.adminPassword) return fail(res, 503, 'Panel deshabilitado: falta configurar ADMIN_PASSWORD en el servidor');
+  const wait = sec.loginGuard(req.ip);
+  if (wait) {
+    res.setHeader('Retry-After', String(wait));
+    return fail(res, 429, `Demasiados intentos. Espera ${Math.ceil(wait / 60)} min.`);
+  }
+  if (!safeEqual(String(req.body.password || ''), cfg.adminPassword)) {
+    sec.loginFailed(req.ip);
+    audit('login_fallido', { detail: 'Intento fallido de acceso al panel' });
+    return fail(res, 401, 'Contraseña incorrecta');
+  }
+  sec.loginOk(req.ip);
+  const exp = String(now() + 12 * 3600000);
+  res.setHeader('Set-Cookie', `yq=${exp}.${sig(exp)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200${req.secure ? '; Secure' : ''}`);
   res.json({ ok: true });
 });
-app.post('/api/panel/logout', (_req, res) => {
-  res.setHeader('Set-Cookie', 'yq=; Path=/; Max-Age=0');
+app.post('/api/panel/logout', sec.sameOrigin, (_req, res) => {
+  res.setHeader('Set-Cookie', 'yq=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
   res.json({ ok: true });
 });
+
+const startOfDay = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+const isSim = (channel) => cfg.demoMode && channel === 'sim';
+function maskOrder(o, channel) {
+  if (!isSim(channel)) return o;
+  return { ...o, cphone: sec.maskPhone(o.cphone), phone: sec.maskPhone(o.phone), address: sec.maskAddress(o.address), charge: o.charge && { ...o.charge, phone: sec.maskPhone(o.charge.phone) } };
+}
+const channelOf = (clientId) => (clients.get(clientId) || {}).channel;
 
 const p = express.Router();
-p.use(admin);
+p.use(sec.sameOrigin, admin);
 p.get('/overview', (_req, res) => {
   const live = lives.current();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const chargesToday = db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed'").get(startOfDay()).n;
+  const warnings = [...cfg.warnings];
+  if (chargesToday >= cfg.charge.dailyCap * 0.8) warnings.push(`La demo lleva ${chargesToday} de ${cfg.charge.dailyCap} cobros de hoy.`);
+  if (db.prepare("SELECT COUNT(*) n FROM audit WHERE type='pago_inconsistente' AND created_at>=?").get(startOfDay()).n) warnings.push('Hoy llegó al menos un aviso de pago inconsistente. Revisa el historial.');
   res.json({
     live: live ? { ...live, items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
     products: lives.products.list(),
     settings: { charges_enabled: setting('charges_enabled', true) },
-    mode: { mock: cfg.pey.mock, messenger: messenger.enabled(), maxAmount: cfg.pey.maxAmount },
-    counters: { chargesToday: db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed'").get(today.getTime()).n, dailyCap: cfg.charge.dailyCap },
+    mode: { mock: cfg.pey.mock, messenger: messenger.enabled(), maxAmount: cfg.pey.maxAmount, demo: cfg.demoMode },
+    counters: { chargesToday, dailyCap: cfg.charge.dailyCap },
+    warnings,
   });
 });
-p.post('/products', wrap((req, res) => res.json(lives.products.create(req.body))));
-p.patch('/products/:id', wrap((req, res) => res.json(lives.products.update(+req.params.id, req.body) || { ok: true })));
-p.delete('/products/:id', wrap((req, res) => res.json(lives.products.archive(+req.params.id) && { ok: true })));
-p.post('/lives', wrap((req, res) => {
-  const l = lives.create(req.body);
-  if (req.body.linkAll) for (const pr of lives.products.list()) lives.linkProduct(l.id, pr.id, pr.stock);
-  res.json(l);
+
+function productInput(b, partial) {
+  const out = {};
+  if (!partial || b.name !== undefined) {
+    out.name = sec.str(b.name, 80);
+    if (!out.name) throw new Error('El nombre es obligatorio');
+  }
+  if (!partial || b.price !== undefined) out.price = sec.money(b.price);
+  if (!partial || b.stock !== undefined) out.stock = sec.int(b.stock ?? 0, 0, 100000);
+  return out;
+}
+const idParam = (req) => sec.int(req.params.id, 1, Number.MAX_SAFE_INTEGER);
+
+p.post('/products', wrap((req, res) => res.json(lives.products.create(productInput(req.body, false)))));
+p.patch('/products/:id', wrap((req, res) => {
+  lives.products.update(idParam(req), productInput(req.body, true));
+  res.json({ ok: true });
 }));
-p.patch('/lives/:id', wrap((req, res) => res.json(lives.configure(+req.params.id, req.body))));
-p.post('/lives/:id/start', wrap((req, res) => res.json(lives.start(+req.params.id))));
-p.post('/lives/:id/close', wrap((req, res) => res.json(orders.close(+req.params.id))));
+p.delete('/products/:id', wrap((req, res) => {
+  lives.products.archive(idParam(req));
+  res.json({ ok: true });
+}));
+p.post('/lives', wrap((req, res) => {
+  const l = lives.create({ ...req.body, title: sec.str(req.body.title, 80) || 'Live' });
+  if (req.body.linkAll === true) for (const pr of lives.products.list()) lives.linkProduct(l.id, pr.id, pr.stock);
+  lives.emit();
+  res.json({ ok: true });
+}));
+p.patch('/lives/:id', wrap((req, res) => {
+  const body = { ...req.body };
+  if (body.title !== undefined) body.title = sec.str(body.title, 80) || 'Live';
+  lives.configure(idParam(req), body);
+  res.json({ ok: true });
+}));
+p.post('/lives/:id/start', wrap((req, res) => {
+  lives.start(idParam(req));
+  res.json({ ok: true });
+}));
+p.post('/lives/:id/close', wrap((req, res) => {
+  orders.close(idParam(req));
+  res.json({ ok: true });
+}));
 p.post('/lives/:id/archive', wrap((req, res) => {
-  db.prepare("UPDATE lives SET archived=1 WHERE id=? AND status='closed'").run(+req.params.id);
+  db.prepare("UPDATE lives SET archived=1 WHERE id=? AND status='closed'").run(idParam(req));
   lives.emit();
   res.json({ ok: true });
 }));
 p.post('/lives/:id/items', wrap((req, res) => {
-  const code = lives.linkProduct(+req.params.id, +req.body.productId, req.body.stock === undefined || req.body.stock === '' ? undefined : +req.body.stock);
+  const stock = req.body.stock === undefined || req.body.stock === '' ? undefined : sec.int(req.body.stock, 0, 100000);
+  const code = lives.linkProduct(idParam(req), sec.int(req.body.productId, 1, Number.MAX_SAFE_INTEGER), stock);
   lives.emit();
   res.json({ code });
 }));
 p.patch('/items/:id', wrap((req, res) => {
-  const it = lives.updateItem(+req.params.id, req.body);
-  if (req.body.stock !== undefined) rebalance(it);
-  res.json(it);
+  const body = {};
+  if (req.body.stock !== undefined) body.stock = sec.int(req.body.stock, 0, 100000);
+  if (req.body.active !== undefined) body.active = !!req.body.active;
+  if (req.body.price !== undefined) body.price = sec.money(req.body.price);
+  const it = lives.updateItem(idParam(req), body);
+  if (body.stock !== undefined) rebalance(it);
+  res.json({ ok: true });
 }));
-p.get('/orders', (_req, res) => res.json({ pending: orders.listPending(), paid: orders.listPaid() }));
-p.post('/orders/:id/cancel', wrap((req, res) => res.json(orders.cancel(+req.params.id))));
-p.post('/order-items/:id/cancel', wrap((req, res) => res.json(orders.cancelLine(+req.params.id))));
-p.get('/clients', (_req, res) => res.json(clients.list().filter((c) => c.channel !== 'seed' || true)));
+p.get('/orders', (_req, res) => res.json({
+  pending: orders.listPending().map((o) => maskOrder(o, channelOf(o.client_id))),
+  paid: orders.listPaid().map((o) => maskOrder(o, channelOf(o.client_id))),
+}));
+p.post('/orders/:id/cancel', wrap((req, res) => res.json(orders.cancel(idParam(req)))));
+p.post('/order-items/:id/cancel', wrap((req, res) => {
+  const r = orders.cancelLine(idParam(req));
+  res.json(r.error ? { error: r.error } : { ok: true });
+}));
+p.get('/clients', (_req, res) => res.json(clients.list().map((c) => ({
+  id: c.id, name: c.name, channel: c.channel, status: c.status, vip: c.vip, score: c.score,
+  phone: isSim(c.channel) ? sec.maskPhone(c.phone) : c.phone,
+}))));
+const ACTIONS = new Set(['block', 'unblock', 'unsuspect', 'vip', 'unvip']);
 p.post('/clients/:id/:action', wrap((req, res) => {
-  const id = +req.params.id;
+  const id = idParam(req);
   const a = req.params.action;
+  if (!ACTIONS.has(a) || !clients.get(id)) throw new Error('Acción no válida');
   if (a === 'block') orders.block(id);
   else if (a === 'unblock' || a === 'unsuspect') clients.setStatus(id, 'normal');
-  else if (a === 'suspect') clients.setStatus(id, 'suspect');
-  else if (a === 'vip' || a === 'unvip') {
+  else {
     clients.setVip(id, a === 'vip');
     for (const o of db.prepare("SELECT id FROM orders WHERE client_id=? AND status='open'").all(id)) orders.retier(o.id);
-  } else throw new Error('Acción no válida');
+  }
   bus.emit('panel', { type: 'clients' });
   res.json({ ok: true });
 }));
-p.get('/audit', (_req, res) => res.json(db.prepare(`SELECT a.*, c.name cname FROM audit a LEFT JOIN clients c ON c.id=a.client_id ORDER BY a.id DESC LIMIT 300`).all()));
+p.get('/audit', (_req, res) => res.json(db.prepare(`SELECT a.id, a.type, a.detail, a.created_at, c.name cname FROM audit a
+  LEFT JOIN clients c ON c.id=a.client_id ORDER BY a.id DESC LIMIT 300`).all()));
 p.post('/settings', wrap((req, res) => {
-  if (req.body.charges_enabled !== undefined) setSetting('charges_enabled', !!req.body.charges_enabled);
+  if (req.body.charges_enabled !== undefined) {
+    setSetting('charges_enabled', req.body.charges_enabled === true);
+    audit(req.body.charges_enabled === true ? 'cobros_reactivados' : 'cobros_pausados', { detail: 'Interruptor de emergencia' });
+  }
   bus.emit('panel', { type: 'settings' });
   res.json({ ok: true });
 }));
-p.get('/stream', (req, res) => sse(req, res, ['panel', 'live']));
+p.get('/stream', sec.streamLimit(6), (req, res) => sse(req, res, ['panel', 'live']));
 app.use('/api/panel', p);
 
 function rebalance(it) {
@@ -237,20 +343,28 @@ function rebalance(it) {
   bus.emit('panel', { type: 'orders' });
 }
 
-app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'] }));
+app.use('/api', (_req, res) => fail(res, 404, 'No encontrado'));
+app.use(express.static(path.join(__dirname, '..', 'public'), { extensions: ['html'], dotfiles: 'deny', index: 'index.html' }));
+app.use((_req, res) => res.status(404).sendFile(path.join(__dirname, '..', 'public', 'index.html')));
+app.use((err, req, res, _next) => {
+  const status = err.status || err.statusCode || 500;
+  if (status >= 500) console.error('error', req.path, err.message);
+  res.status(status).json({ error: status === 413 ? 'Solicitud demasiado grande' : status < 500 ? 'Solicitud inválida' : 'Error del servidor' });
+});
 
 setInterval(() => {
   try {
     charges.sweep();
     orders.sweep();
   } catch (e) {
-    console.error('sweep', e);
+    console.error('sweep', e.message);
   }
 }, 3000);
 
 if (require.main === module) {
   app.listen(cfg.port, () => {
     console.log(`Ya Quedó escuchando en :${cfg.port} · pey ${cfg.pey.mock ? 'SIMULADO' : 'REAL'} · Messenger ${messenger.enabled() ? 'activo' : 'apagado'}`);
+    for (const w of cfg.warnings) console.warn('AVISO:', w);
     messenger.setupProfile();
   });
 }

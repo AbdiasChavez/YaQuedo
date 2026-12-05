@@ -16,12 +16,13 @@ async function api(path, body) {
 
 $('#enter').onclick = async () => {
   S.yqCode = $('#code').value.trim();
+  if (!$('#consent').checked) return ($('#gerr').textContent = 'Acepta el aviso de privacidad para continuar');
   try {
-    const r = await api('join', { name: $('#name').value.trim(), persona: $('#persona').value });
+    const r = await api('join', { name: $('#name').value.trim(), persona: $('#persona').value, consent: true });
     S.yqToken = r.token;
     start();
   } catch (e) {
-    $('#gerr').textContent = e.status === 401 ? 'Código incorrecto' : e.message;
+    $('#gerr').textContent = e.status === 401 ? 'Código incorrecto' : e.status === 429 ? 'Demasiados intentos, espera un momento' : e.message;
   }
 };
 

@@ -59,7 +59,7 @@ function linkPsid(placeholder, psid) {
 }
 
 function verifySignature(req) {
-  if (!cfg.appSecret) return true;
+  if (!cfg.appSecret) return false;
   const sig = req.get('x-hub-signature-256') || '';
   const expected = 'sha256=' + crypto.createHmac('sha256', cfg.appSecret).update(req.rawBody || '').digest('hex');
   return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));

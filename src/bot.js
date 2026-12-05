@@ -66,6 +66,8 @@ const payErrors = {
   cap: 'La demo alcanzó su límite de cobros de hoy. Intenta mañana.',
   phone_limit: 'Ese número alcanzó el límite de cobros de hoy en la demo.',
   pey: 'No pudimos generar el cobro. Intenta de nuevo en un momento.',
+  busy: 'Hay muchos cobros en proceso. Intenta de nuevo en un minuto.',
+  client_limit: 'Alcanzaste el límite de cobros de hoy en la demo.',
   estado: 'Tu pedido cambió. Revisa tu resumen.',
   empty: 'Tu pedido está vacío.',
 };
@@ -86,7 +88,7 @@ async function proceedPay(client, data) {
   }
   if (!client.address) {
     clients.setConv(client.id, 'pay_address', data);
-    return { text: '📦 ¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".' };
+    return { text: `📦 ¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".\n\nTus datos se usan solo para tu pedido y tu pago. Al continuar aceptas el aviso de privacidad: ${cfg.publicUrl}/privacidad` };
   }
   if (!data.addrOk) {
     clients.setConv(client.id, 'pay_address_confirm', data);

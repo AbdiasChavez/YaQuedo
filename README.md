@@ -50,13 +50,30 @@ Estos elementos existen para que el jurado pueda probar el proyecto y no forman 
 
 ## Seguridad
 
+**Pagos**
 - Un pago solo se confirma con el webhook de pey verificado con [Standard Webhooks](https://www.standardwebhooks.com/) (HMAC-SHA256, tolerancia de 5 minutos). Los avisos repetidos se ignoran por `webhook-id`.
-- Un solo cobro activo por pedido, de 10 minutos. Máximo 3 cobros por pedido; quien los deja vencer pasa a **sospechoso**.
+- Además de la firma, el aviso debe coincidir con el cobro: monto, número de operación y referencia. Si algo no coincide, el pedido no se confirma y el panel muestra una alerta.
+- Un solo cobro activo por cliente, de 10 minutos. Máximo 3 cobros por pedido; quien los deja vencer pasa a **sospechoso**.
 - Si la respuesta de pey no llega, el cobro queda **incierto** y no se reintenta a ciegas.
 - Prórroga de gracia: tocar **Pagar** en el último segundo del plazo sigue valiendo; el apartado se extiende solo lo que dura ese cobro.
 - Nunca se cancela un pedido mientras el cliente está pagando: la cancelación se aplica al vencer el cobro.
 - Un mismo celular no puede usarse en varias cuentas. En la demo hay tope diario de cobros, límite por número, monto máximo de $0.01 e interruptor de emergencia.
 - El dinero va directo a la cuenta del vendedor: Ya Quedó no custodia fondos ni cobra comisión.
+- Las llamadas a pey pasan por una cola que respeta sus límites de solicitudes.
+
+**Secretos**
+- La API key de pey, el secreto del webhook y los datos de Meta viven solo en variables de entorno del servidor. Nunca llegan al navegador ni al repositorio, y gitleaks revisa cada push.
+- En producción no hay valores por defecto: sin `PEY_WEBHOOK_SECRET` ningún pago se confirma, sin `ADMIN_PASSWORD` el panel queda deshabilitado y sin `META_APP_SECRET` Messenger rechaza todos los eventos. El panel avisa de cualquier configuración faltante o débil.
+
+**Servidor**
+- Límites de peticiones por IP y por sesión (API general, inicio de sesión, registro en el simulador, acciones del bot, webhooks y conexiones en vivo).
+- Panel: contraseña comparada en tiempo constante, bloqueo progresivo tras 5 intentos fallidos, cookie `HttpOnly`, `Secure` y `SameSite=Strict`, sesiones de 12 horas y verificación de origen contra CSRF.
+- Cabeceras de seguridad: Content-Security-Policy sin scripts en línea, `X-Frame-Options: DENY`, `nosniff`, HSTS y `Referrer-Policy: no-referrer`.
+- Validación de todas las entradas, cuerpos de máximo 64 KB, mensajes de error genéricos y todo el texto del usuario escapado al mostrarse.
+
+**Privacidad**
+- Aviso de privacidad en `/privacidad` y consentimiento antes de recabar datos.
+- En la demo, el panel oculta los celulares y direcciones de quienes prueban el simulador, y los tokens de sesión nunca salen del servidor.
 
 ## Cómo está hecho
 
@@ -110,11 +127,15 @@ Sin `PEY_API_KEY`, pey funciona en **modo simulado**: el simulador muestra una "
 | `META_PAGE_TOKEN`, `META_APP_SECRET`, `META_APP_ID`, `META_PAGE_ID`, `META_VERIFY_TOKEN` | Messenger |
 | `DAILY_CHARGE_CAP`, `PHONE_DAILY_LIMIT` | Límites de la demo |
 | `DATA_DIR` | Carpeta de la base de datos |
+| `NODE_ENV` | `production` en el servidor: desactiva todos los valores por defecto inseguros |
+| `DEMO_MODE` | `1` oculta datos personales de la demo en el panel |
+| `CLIENT_DAILY_LIMIT` | Cobros por cliente al día |
+| `PUBLIC_URL` | URL pública (en Render se detecta sola) |
 
 ### Webhooks
 
 - pey: `https://TU-DOMINIO/webhooks/pey`
-- Meta: `https://TU-DOMINIO/webhooks/meta` (token de verificación = `META_VERIFY_TOKEN`; suscribir `messages`, `messaging_postbacks`, `message_echoes` y `feed`).
+- Meta: `https://TU-DOMINIO/webhooks/meta` (token de verificación = `META_VERIFY_TOKEN`; suscribir `messages`, `messaging_postbacks`, `message_echoes` y `feed`). Requiere `META_APP_SECRET` para validar la firma de cada evento.
 
 ### Despliegue en Render
 

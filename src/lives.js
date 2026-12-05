@@ -94,7 +94,9 @@ function start(id) {
 
 function pinnedText(live) {
   const list = items(live.id).filter((i) => i.active).map((i) => `#${i.code} ${i.name} $${i.price}`).join('\n');
-  return `🛍️ Para pedir comenta: QUIERO #código\nEjemplo: QUIERO #3 o QUIERO #3 x2\nTe respondemos por Messenger con tu pedido y tu pago.\n\n${list}`;
+  const pageId = require('./config').meta.pageId;
+  const backup = pageId ? `\n¿No te respondimos? Escríbenos a m.me/${pageId} con el mismo formato.` : '';
+  return `🛍️ Para pedir comenta: QUIERO #código\nEjemplo: QUIERO #3 o QUIERO #3 x2\nTe respondemos por Messenger con tu pedido y tu pago.${backup}\n\n${list}`;
 }
 
 module.exports = { products, get, active, current, create, configure, items, item, itemByCode, linkProduct, updateItem, start, pinnedText, emit };

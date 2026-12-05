@@ -8,6 +8,14 @@ const channels = require('./channels');
 const PAY = { title: 'Pagar', payload: 'PAGAR' };
 const SUMMARY = { title: 'Mi pedido', payload: 'RESUMEN' };
 
+function canPay(clientId) {
+  const c = clients.get(clientId);
+  if (!c || c.status !== 'normal') return false;
+  return !db.prepare(`SELECT 1 FROM charges c JOIN orders o ON o.id=c.order_id
+    WHERE o.client_id=? AND c.status IN ('creating','pending','uncertain') LIMIT 1`).get(clientId);
+}
+const btns = (clientId) => (canPay(clientId) ? [PAY, SUMMARY] : [SUMMARY]);
+
 function thresholdText(live) {
   const v = live.threshold_value;
   if (live.threshold_type === 'amount') return `${money(v)} o más en total`;
@@ -46,7 +54,8 @@ function summaryMessage(clientId) {
     }
   }
   if (!parts.length) return { text: 'Aún no tienes piezas apartadas. Para pedir, comenta en el live: QUIERO #código' };
-  return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: payable ? [PAY, SUMMARY] : [SUMMARY] };
+  if (client.status === 'suspect') parts.push('No pudimos generar más cobros para este pedido; contacta a la tienda.');
+  return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: payable && canPay(clientId) ? [PAY, SUMMARY] : [SUMMARY] };
 }
 
 function holdMessage(results, client) {
@@ -82,7 +91,7 @@ function holdMessage(results, client) {
     order = orders.get(order.id);
     live = lives.get(order.live_id);
     out.push(`Llevas ${money(orders.total(order.id))} en este pedido.${upgraded ? '' : ' ' + ruleLine(order, live, client)}`);
-    return { text: out.join('\n'), buttons: [PAY, SUMMARY] };
+    return { text: out.join('\n'), buttons: btns(client.id) };
   }
   return { text: out.join('\n'), buttons: [SUMMARY] };
 }
@@ -90,6 +99,7 @@ function holdMessage(results, client) {
 const send = (clientId, msg) => channels.send(clientId, msg);
 
 module.exports = {
+  canPay,
   PAY,
   SUMMARY,
   summaryMessage,
@@ -104,7 +114,7 @@ module.exports = {
   },
   fromWaitlist(clientId, r) {
     const o = orders.get(r.order.id);
-    send(clientId, { text: `🎉 Se liberó el #${r.item.code} (${r.item.name}) y ya es tuyo: x${r.got}. ${ruleLine(o, lives.get(o.live_id), clients.get(clientId))}`, buttons: [PAY, SUMMARY] });
+    send(clientId, { text: `🎉 Se liberó el #${r.item.code} (${r.item.name}) y ya es tuyo: x${r.got}. ${ruleLine(o, lives.get(o.live_id), clients.get(clientId))}`, buttons: btns(clientId) });
   },
   cancelled(clientId) {
     send(clientId, { text: 'Tu apartado fue cancelado por la tienda.' });
@@ -125,7 +135,7 @@ module.exports = {
     if (orders.deadline(o) <= now()) return;
     const d = orders.deadline(o);
     const until = Number.isFinite(d) ? `hasta las ${hour(d)}` : 'hasta el final del live';
-    send(clientId, { text: `Tu cobro venció sin pagarse, pero tu pedido sigue apartado ${until}. Si quieres, te lo enviamos de nuevo.`, buttons: [PAY, SUMMARY] });
+    send(clientId, { text: `Tu cobro venció sin pagarse, pero tu pedido sigue apartado ${until}. Si quieres, te lo enviamos de nuevo.`, buttons: btns(clientId) });
   },
   paid(clientId, orderId, charge, flagged) {
     const ls = orders.lines(orderId);

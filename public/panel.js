@@ -28,7 +28,8 @@ function showLogin() {
 }
 $('#loginbtn').onclick = async () => {
   const r = await fetch('/api/panel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
-  if (!r.ok) return ($('#lerr').textContent = 'Contraseña incorrecta');
+  if (!r.ok) return ($('#lerr').textContent = (await r.json().catch(() => ({}))).error || 'No se pudo entrar');
+  $('#pw').value = '';
   boot();
 };
 $('#pw').addEventListener('keydown', (e) => {
@@ -268,6 +269,8 @@ async function refresh() {
   busy = true;
   try {
     ov = await api('GET', 'overview');
+    $('#warnings').innerHTML = (ov.warnings || []).map((w) => `<div>⚠️ ${esc(w)}</div>`).join('');
+    $('#warnings').classList.toggle('hide', !(ov.warnings || []).length);
     $('#modepill').innerHTML = (ov.mode.mock ? pill(['pey simulado', 'warn']) : pill(['pey producción', 'ok'])) + (ov.mode.maxAmount > 0 ? ' <span class="demo">DEMO: cobros de ' + money(ov.mode.maxAmount) + '</span>' : '');
     if (tab === 'live') renderLive();
     if (tab === 'pagados') await renderPaid();

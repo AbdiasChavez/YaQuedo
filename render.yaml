@@ -9,12 +9,16 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DEMO_MODE
+        value: "1"
       - key: ADMIN_PASSWORD
         sync: false
       - key: SESSION_SECRET
         generateValue: true
       - key: DEMO_CODE
-        value: yaquedo
+        sync: false
       - key: PEY_API_KEY
         sync: false
       - key: PEY_WEBHOOK_SECRET
