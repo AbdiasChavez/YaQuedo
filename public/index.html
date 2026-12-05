@@ -82,6 +82,9 @@
   .feed p { margin: 0; }
   .notif { padding: 12px 14px; border-radius: 16px; background: #fff; color: var(--ink); display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 24px rgba(15,15,16,.12); font-size: 14px; line-height: 1.35; }
   .coin { width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--ink); color: var(--lima); display: grid; place-items: center; font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: .5em; justify-content: center; margin-top: .4em; font-size: .9em; }
+  .legend span { padding: .45em .8em; border-radius: 99px; background: #fff; border: 1px solid var(--line); }
+  .legend b { font-family: var(--display); }
   .feats { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.1em; }
   .feat { padding: 1.75em; border-radius: 24px; background: var(--soft); display: flex; flex-direction: column; gap: .75em; }
   .feat .ic { width: 46px; height: 46px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
@@ -170,7 +173,7 @@
     <h2 class="h2">Vender en lives es rápido. Cobrar, no.</h2>
     <div class="vs">
       <div class="hoy card-h"><b>Hoy</b><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Anotas los "lo quiero" a mano mientras transmites.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Validas pagos con capturas que se pueden editar.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Muchos apartados nunca se pagan y la pieza se pierde.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Pasas horas revisando conversación por conversación.</p></div>
-      <div class="con card-h"><b>Con Ya Quedó</b><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Cada comentario QUIERO #código se aparta solo y al instante.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>El pago lo confirma el banco, no una captura.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Lo que no se paga a tiempo se libera para otro cliente.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Recibes una lista de pedidos pagados, listos para enviar.</p></div>
+      <div class="con card-h"><b>Con Ya Quedó</b><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Cada comentario QUIERO #código se aparta solo y al instante, con la cantidad que pida.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>El pago lo confirma el banco, no una captura.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Lo que no se paga a tiempo se libera para otro cliente.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Recibes una lista de pedidos pagados, listos para enviar.</p></div>
     </div>
   </section>
 
@@ -179,7 +182,7 @@
     <h2 class="h2">Cinco pasos. Nada que instalar.</h2>
     <div class="how-grid">
       <div class="steps" id="steps">
-        <button type="button" class="step" data-step="0"><span class="n">1</span><span class="t"><b>Comenta en el live</b><small>Escribe QUIERO #código en Facebook Live.</small></span><span class="bar"></span></button>
+        <button type="button" class="step" data-step="0"><span class="n">1</span><span class="t"><b>Comenta en el live</b><small>Escribe QUIERO #código, o QUIERO 3 #código para pedir 3 piezas.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="1"><span class="n">2</span><span class="t"><b>El bot aparta y responde</b><small>Llega una respuesta privada por Messenger.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="2"><span class="n">3</span><span class="t"><b>Toca Pagar</b><small>La primera vez, el bot pide dirección y celular.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="3"><span class="n">4</span><span class="t"><b>Confirma en tu banco</b><small>El cobro CoDi llega a la app de tu banco.</small></span><span class="bar"></span></button>
@@ -191,6 +194,8 @@
           <div class="mini-live yq-in">
             <div class="vid"><span class="badge">EN VIVO</span><span class="cap">#1 Blusa de manta bordada $250</span></div>
             <div class="feed"><p><b style="color:#a1a1aa">Luis</b> ¡qué bonitas!</p><p class="hl yq-in d1"><b style="color:var(--lima)">Ana</b> QUIERO 2 #1</p></div>
+          </div>
+          <div class="legend yq-in d2"><span><b>2</b> piezas</span><span><b>#1</b> código del producto</span>
           </div>
         </div>
         <div class="panel" data-panel="1" data-where="MESSENGER" hidden>
@@ -282,6 +287,7 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
     <div class="list">
       <details><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel desde el navegador.</p></details>
       <details><summary>¿Qué es CoDi?</summary><p>Es el sistema de cobros digitales de Banco de México. El cobro llega como notificación a la app del banco del cliente y el dinero se transfiere por SPEI.</p></details>
+      <details><summary>¿Cómo pido varias piezas?</summary><p>Pon la cantidad antes del código: QUIERO 3 #2 aparta 3 piezas del producto #2. Si solo escribes QUIERO #2, se aparta una. Si quedan menos de las que pediste, se aparta lo disponible y el resto pasa a lista de espera.</p></details>
       <details><summary>¿A dónde va el dinero?</summary><p>Directo a la cuenta bancaria del vendedor. Ya Quedó no recibe ni guarda el dinero.</p></details>
       <details><summary>¿Cómo sé que un pago es real?</summary><p>Solo cuenta como pagado cuando pey lo confirma con un aviso firmado. Cada pago trae su clave de rastreo para consultarlo en el CEP de Banxico.</p></details>
       <details><summary>¿Qué pasa si alguien aparta y no paga?</summary><p>Su apartado vence según las reglas que pusiste y la pieza pasa a quien esté en lista de espera. Quien deja vencer varios cobros queda marcado como sospechoso.</p></details>
