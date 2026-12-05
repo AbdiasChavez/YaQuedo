@@ -31,7 +31,9 @@ $('#loginbtn').onclick = async () => {
   if (!r.ok) return ($('#lerr').textContent = 'Contraseña incorrecta');
   boot();
 };
-$('#pw').onkeydown = (e) => e.key === 'Enter' && $('#loginbtn').click();
+$('#pw').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('#loginbtn').click();
+});
 $('#logout').onclick = async () => {
   await fetch('/api/panel/logout', { method: 'POST' });
   showLogin();
