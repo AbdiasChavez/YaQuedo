@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const S = sessionStorage;
 let mock = true;
+let myName = '';
 
 const qs = new URLSearchParams(location.search);
 if (qs.get('code')) S.yqCode = qs.get('code');
@@ -33,23 +34,29 @@ function esc(s) {
 async function loadState() {
   const s = await api('state');
   mock = s.mock;
+  myName = s.me.name;
   $('#me').textContent = `${s.me.name} · cliente ${s.me.level}`;
   const st = s.live ? s.live.status : 'none';
   const on = st === 'live';
-  $('#lbadge').textContent = on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
+  $('#lbadgetxt').textContent = on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
   $('#lbadge').classList.toggle('off', !on);
   $('#ltitle').textContent = s.live ? s.live.title : 'Sin live activo';
-  const pinned = $('#pinned');
-  pinned.className = on ? 'pinned' : 'ended';
-  pinned.textContent = on ? s.live.pinned.split('\n\n')[0]
-    : st === 'closed' ? `El live terminó a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen. Fuera del live, el bot no está en servicio para pedidos nuevos.`
+  $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0].replace(/^\S*\s*Para pedir/, 'Para pedir') : '';
+  $('#pinwrap').classList.toggle('hide', !on);
+  $('#board').classList.toggle('hide', !on);
+  const ended = $('#ended');
+  ended.classList.toggle('hide', on);
+  ended.textContent = st === 'closed' ? `El live terminó a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen. Fuera del live, el bot no está en servicio para pedidos nuevos.`
     : st === 'draft' ? 'El live aún no empieza. El bot solo toma pedidos durante el live; cuando la tienda lo inicie, aquí verás los productos.'
     : 'No hay ningún live por ahora. El bot solo toma pedidos durante el live.';
   $('#ctext').disabled = !on;
   $('#cform button').disabled = !on;
-  $('#ctext').placeholder = on ? 'Comenta, por ejemplo: QUIERO #3 o QUIERO 2 #3' : 'Los comentarios se abren cuando el live está en vivo';
-  $('#items').classList.toggle('hide', !on);
-  $('#items').innerHTML = s.items.map((i) => `<div class="item ${i.available > 0 ? '' : 'out'}"><b>#${i.code}</b> ${esc(i.name)} · $${i.price} · ${i.available > 0 ? 'quedan ' + i.available : 'agotado'}</div>`).join('');
+  $('#ctext').placeholder = on ? 'Escribe un comentario…' : 'Los comentarios se abren cuando el live está en vivo';
+  $('#items').innerHTML = s.items.map((i) => {
+    const out = i.available <= 0;
+    const tag = out ? 'agotado' : 'quedan ' + i.available;
+    return `<span class="row-i ${out ? 'out' : ''}"><b>#${i.code}</b><span class="nm">${esc(i.name)} · $${i.price}</span><span class="tg ${i.available === 1 ? 'last' : ''}">${tag}</span></span>`;
+  }).join('');
   $('#modenote').textContent = mock
     ? 'SOLO DEMO · pey en modo simulado: el cobro CoDi se representa con una tarjeta de “app bancaria”. En la implementación real, el cobro llega como notificación a la app del banco del cliente por el monto real del pedido.'
     : 'SOLO DEMO · Todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.';
@@ -60,9 +67,12 @@ function render(m) {
   const chat = $('#chat');
   if (m.fromComment) chat.insertAdjacentHTML('beforeend', `<div class="from">Respuesta privada a tu comentario “${esc(m.fromComment)}”</div>`);
   const btns = (m.buttons || []).map((b) => `<button data-p="${esc(b.payload)}" data-t="${esc(b.title)}">${esc(b.title)}</button>`).join('');
-  chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir}">${esc(m.text)}${btns ? `<div class="btns">${btns}</div>` : ''}</div>`);
+  const paid = m.dir === 'bot' && /¡Ya quedó!/.test(m.text || '');
+  const text = paid ? esc(m.text.replace(/^\S*\s*¡Ya quedó!/, '¡Ya quedó!')) : esc(m.text);
+  const body = paid ? `<span class="ck yq-burst"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f0f10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>${text}${btns ? `<div class="btns">${btns}</div>` : ''}</span>` : `${text}${btns ? `<div class="btns">${btns}</div>` : ''}`;
+  chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir} yq-in${paid ? ' ok' : ''}">${body}</div>`);
   if (m.bankAccept && mock) {
-    chat.insertAdjacentHTML('beforeend', `<div class="bank"><span class="demo">SOLO DEMO</span> 🏦 <b>Tu app bancaria (simulada)</b><br>Cobro CoDi pendiente de “Ya Quedo”.<br><button class="small" data-bank="${m.bankAccept}" style="margin-top:.5em">Aceptar pago</button></div>`);
+    chat.insertAdjacentHTML('beforeend', `<div class="bankc yq-in"><b>SOLO DEMO · banco simulado.</b> pey está en modo simulado, así que el cobro no llega a un banco real. En la demo con pey real, aquí pagas en la app de tu banco.<br><button class="small" data-bank="${m.bankAccept}">Simular que pagué</button></div>`);
   }
   if (m.dir === 'bot') lastQuick = m.quick || [];
   $('#quick').innerHTML = lastQuick.map((q) => `<button data-p="${esc(q.payload)}" data-t="${esc(q.title)}">${esc(q.title)}</button>`).join('');
@@ -80,7 +90,7 @@ document.addEventListener('click', async (e) => {
     b.disabled = true;
     try {
       await api('bank-accept', { chargeId: +b.dataset.bank });
-      b.textContent = 'Pago enviado ✓';
+      b.textContent = 'Pago simulado';
     } catch (err) {
       b.textContent = err.message;
     }
@@ -121,8 +131,9 @@ async function start() {
   es.addEventListener('comments', (ev) => {
     const c = JSON.parse(ev.data);
     const box = $('#comments');
-    box.insertAdjacentHTML('beforeend', `<div><b>${esc(c.name)}</b>${esc(c.text)}</div>`);
-    box.scrollTop = box.scrollHeight;
+    const me = c.name === myName;
+    box.insertAdjacentHTML('beforeend', `<p class="cm yq-in${me ? ' me' : ''}"><span class="ini">${esc((c.name || '?')[0].toUpperCase())}</span><b>${esc(c.name)}</b> ${esc(c.text)}</p>`);
+    while (box.children.length > 4) box.firstElementChild.remove();
   });
 }
 

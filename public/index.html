@@ -3,99 +3,211 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ya Quedó · Del comentario en el live al pago confirmado</title>
+<title>Ya Quedó · Del comentario al pago confirmado</title>
 <meta name="description" content="Ya Quedó convierte los comentarios de un live de Facebook en pedidos apartados y los cobra con CoDi.">
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 1.2em; }
-  .hero { padding: 3.5em 0 2.5em; }
-  .hero h1 { font-size: clamp(2em, 5vw, 3.2em); letter-spacing: -.03em; }
-  .hero h1 em { font-style: normal; background: linear-gradient(transparent 58%, var(--lima) 58%); padding: 0 .08em; }
-  .hero p { font-size: 1.15em; max-width: 640px; }
-  .cta { display: flex; gap: .7em; flex-wrap: wrap; margin-top: 1.5em; }
-  .cta a { text-decoration: none; }
-  .cta .btn { display: inline-block; background: var(--brand); color: #fff; padding: .75em 1.3em; border-radius: 12px; font-weight: 700; }
-  .cta .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-  section { padding: 2em 0; border-top: 1px solid var(--line); }
-  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8em; }
-  .step { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1em; }
-  .step::before { counter-increment: s; content: counter(s); place-items: center; width: 1.8em; height: 1.8em; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; margin-bottom: .5em; display: grid; }
-  .chat { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1em; display: flex; flex-direction: column; gap: .5em; max-width: 460px; }
-  .b { padding: .5em .8em; border-radius: 16px; max-width: 90%; white-space: pre-line; font-size: .92em; }
-  .b.u { background: #0a7cff; color: #fff; align-self: flex-end; }
-  .b.k { background: #eceff3; }
-  .b.c { background: #222; color: #fff; }
-  footer { padding: 2em 0 3em; color: var(--muted); font-size: .9em; }
+  body { background: #fff; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 1.5em; }
+  .top { border-bottom: 0; position: static; }
+  .nav { display: flex; gap: .3em; align-items: center; flex-wrap: wrap; }
+  .nav a { padding: .7em .8em; text-decoration: none; font-weight: 500; }
+  .nav a.box { border: 1px solid var(--line); border-radius: 12px; font-weight: 600; }
+  .hero { display: flex; flex-wrap: wrap; gap: 3.5em; align-items: center; padding: 3em 0 2.5em; }
+  .hero-text { flex: 1 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 1.4em; }
+  .tag { align-self: flex-start; display: inline-flex; gap: .5em; align-items: center; padding: .35em .8em; border-radius: 99px; background: var(--soft); font-size: .9em; font-weight: 500; }
+  .hero h1 { font-size: clamp(2.6em, 6vw, 4.5em); line-height: 1; letter-spacing: -.04em; margin: 0; }
+  .hero h1 em { font-style: normal; background: linear-gradient(transparent 60%, var(--lima) 60%); }
+  .hero-text p { margin: 0; font-size: 1.25em; color: #4b5563; max-width: 30ch; }
+  .cta { display: flex; flex-wrap: wrap; gap: .75em; }
+  .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 1.4em; border-radius: 14px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05em; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .demo-col { flex: 0 1 380px; display: flex; flex-direction: column; align-items: center; gap: 1em; margin: 0 auto; }
+  .phone { position: relative; width: 360px; max-width: 100%; height: 500px; border-radius: 32px; background: #0f0f10; color: #f4f4f5; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(15,15,16,.35); }
+  .vid { height: 180px; background: #1b1f14; position: relative; display: grid; place-items: center; }
+  .vid .badge { position: absolute; top: 14px; left: 14px; padding: 4px 10px; border-radius: 8px; background: #e11d48; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  .vid .cap { position: absolute; bottom: 12px; left: 16px; font-weight: 600; font-size: 15px; }
+  .feed { padding: 16px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; }
+  .feed p { margin: 0; }
+  .bub { align-self: flex-start; max-width: 88%; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: #27272a; font-size: 14px; line-height: 1.45; }
+  .bub .bt { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .bub .bt span { padding: 8px; border-radius: 10px; background: #3f3f46; text-align: center; font-weight: 600; }
+  .notif { position: absolute; top: 14px; left: 14px; right: 14px; padding: 14px; border-radius: 18px; background: #fff; color: var(--ink); display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 30px rgba(0,0,0,.3); font-size: 14px; line-height: 1.35; }
+  .coin { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--ink); color: var(--lima); display: grid; place-items: center; font-weight: 700; }
+  .done { position: absolute; inset: 0; background: rgba(15,15,16,.88); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .done .chk { width: 116px; height: 116px; border-radius: 50%; background: var(--lima); display: grid; place-items: center; }
+  .done b { font-family: var(--display); font-size: 34px; }
+  .dots { display: flex; }
+  .dots button { width: 44px; height: 44px; background: transparent; border: 0; padding: 0; display: grid; place-items: center; }
+  .dots button:hover { background: transparent; }
+  .dots span { display: block; height: 8px; width: 8px; border-radius: 99px; background: #d1d5db; transition: all .3s; }
+  .dots button.on span { width: 28px; background: var(--ink); }
+  .caption { margin: 0; min-height: 1.4em; font-size: .92em; color: var(--muted); text-align: center; }
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1em; padding-bottom: 3.5em; }
+  .chip { display: flex; gap: .9em; align-items: center; padding: 1.3em 1.4em; border-radius: 20px; background: var(--soft); font-weight: 600; }
+  .chip.lima { background: var(--lima); }
+  .how { padding: 3.5em 0; border-top: 1px solid var(--line); }
+  .how-head { display: flex; flex-wrap: wrap; gap: 1em; justify-content: space-between; align-items: flex-end; margin-bottom: 2em; }
+  .how-head h2 { font-size: clamp(2em, 4vw, 3.2em); margin: 0; }
+  .how-head p { margin: 0; color: #4b5563; font-size: 1.05em; }
+  .how-grid { display: flex; flex-wrap: wrap; gap: 2em; align-items: stretch; }
+  .steps { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
+  .step { position: relative; overflow: hidden; width: 100%; padding: 1em 1.1em; border-radius: 18px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-align: left; display: flex; gap: .9em; align-items: center; transition: background .25s, color .25s; }
+  .step:hover { background: var(--soft); }
+  .step .n { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-weight: 700; }
+  .step .t { display: flex; flex-direction: column; gap: 2px; }
+  .step .t b { font-size: 1.05em; }
+  .step .t small { font-size: .9em; font-weight: 400; color: #4b5563; }
+  .step.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .step.on .n { background: var(--lima); color: var(--ink); }
+  .step.on .t small { color: #d4d4d8; }
+  .step .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--lima); }
+  .step.on .bar { animation: yqFill 5s linear both; }
+  .stage { flex: 1.3 1 440px; min-width: 0; min-height: 480px; border-radius: 28px; background: var(--soft); padding: 1.8em; display: flex; flex-direction: column; gap: 1em; }
+  .stage .where { margin: 0; font-size: .8em; font-weight: 600; letter-spacing: .06em; color: #4b5563; }
+  .panel { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: .6em; }
+  .panel[hidden] { display: none; }
+  .mini-live { width: 100%; max-width: 420px; border-radius: 22px; background: #0f0f10; color: #f4f4f5; overflow: hidden; }
+  .mini-live .vid { height: 120px; }
+  .mini-live .feed { font-size: 15px; }
+  .hl { padding: 10px 12px; border-radius: 12px; background: #27272a; }
+  .msg { max-width: 86%; padding: 12px 14px; border-radius: 18px 18px 18px 6px; background: #fff; border: 1px solid var(--line); font-size: .95em; line-height: 1.45; align-self: flex-start; white-space: pre-line; }
+  .msg.me { align-self: flex-end; background: var(--ink); color: #fff; border-color: var(--ink); border-radius: 18px 18px 6px 18px; }
+  .col { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: .5em; }
+  .small-note { font-size: .78em; color: #6b7280; }
+  .twobtn { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; }
+  .twobtn span { padding: .75em; border-radius: 14px; background: #fff; border: 1px solid var(--line); text-align: center; font-weight: 600; }
+  .bank { width: 100%; max-width: 360px; border-radius: 22px; background: #fff; border: 1px solid var(--line); padding: 1.1em; display: grid; grid-template-columns: 1fr 1fr; gap: .8em 1em; font-size: .9em; color: #4b5563; }
+  .bank b { display: block; color: var(--ink); }
+  .bank .full { grid-column: 1 / -1; }
+  .bank .sep { padding-top: .7em; border-top: 1px solid var(--line); }
+  .paidrow { width: 100%; padding: .9em 1em; border-radius: 16px; background: var(--ink); color: #f4f4f5; display: flex; flex-wrap: wrap; gap: .5em; justify-content: space-between; align-items: center; font-size: .9em; }
+  .d1 { animation-delay: .5s; } .d2 { animation-delay: 1s; } .d3 { animation-delay: 1.5s; }
+  .faq { padding: 3em 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1em; }
+  .faq details { border: 1px solid var(--line); border-radius: 18px; padding: 1em 1.2em; }
+  .faq summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+  .faq p { margin: .7em 0 0; color: #4b5563; }
+  @media (max-width: 560px) { .nav a[href="#como"] { display: none; } .hero { padding-top: 1.5em; } }
+  footer { padding: 2em 0 3em; color: var(--muted); font-size: .85em; border-top: 1px solid var(--line); }
 </style>
 </head>
 <body>
-<div class="topbar"><a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a><a href="/panel">Panel del vendedor</a></div>
-<div class="wrap">
-  <div class="hero">
-    <h1>Del comentario en el live<br>al <em>pago confirmado</em>.</h1>
-    <p>Ya Quedó convierte los comentarios de un live de Facebook en pedidos apartados, los cobra con CoDi y le entrega al vendedor solo los pedidos ya pagados. Sin anotar a mano. Sin capturas de pantalla.</p>
-    <div class="cta"><a class="btn" href="/simulador">Pruébalo en el simulador</a><a class="btn ghost" href="#como">Cómo funciona</a></div>
-  </div>
+<header class="wrap topbar top">
+  <a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a>
+  <nav class="nav" aria-label="Principal"><a href="#como">Cómo funciona</a><a href="/simulador">Simulador</a><a class="box" href="/panel">Panel</a></nav>
+</header>
 
-  <section>
-    <h2>El problema</h2>
-    <p>Quien vende en lives recibe decenas de "lo quiero" por comentarios y mensajes, los anota a mano y valida los pagos con capturas de pantalla que se pueden falsificar. Muchos apartados nunca se pagan y el vendedor pierde horas revisando conversación por conversación.</p>
-  </section>
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-text">
+      <span class="tag"><span class="live-dot yq-blink"></span>Para quien vende en lives</span>
+      <h1>Del comentario al <em>pago confirmado</em>.</h1>
+      <p>Tus clientes comentan, el bot aparta y cobra con CoDi. Tú solo envías.</p>
+      <div class="cta"><a class="btn" href="/simulador">Probar el simulador</a><a class="btn ghost" href="#como">Ver cómo funciona</a></div>
+    </div>
 
-  <section id="como">
-    <h2>Cómo funciona</h2>
-    <div class="steps">
-      <div class="step"><b>El vendedor vincula sus productos</b><br><span class="muted">Cada pieza recibe un código corto para el live.</span></div>
-      <div class="step"><b>El cliente comenta "QUIERO #3"</b><br><span class="muted">La pieza se aparta al instante. Si dos piden la última, solo una la obtiene.</span></div>
-      <div class="step"><b>El bot responde por Messenger</b><br><span class="muted">Con su pedido, su total y cuánto tiempo se le guarda.</span></div>
-      <div class="step"><b>Paga con un botón</b><br><span class="muted">Le llega un cobro CoDi a la app de su banco.</span></div>
-      <div class="step"><b>¡Ya quedó!</b><br><span class="muted">El pago se confirma con el webhook firmado de pey y el bot entrega la clave de rastreo.</span></div>
+    <div class="demo-col">
+      <div class="phone" aria-label="Animación: un comentario en el live se convierte en un pago confirmado">
+        <div class="vid">
+          <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="1.4" aria-hidden="true"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <span class="badge">EN VIVO</span><span class="cap">#1 Blusa de manta bordada $250</span>
+        </div>
+        <div class="feed">
+          <p class="yq-in" data-from="1" hidden><b style="color:var(--lima)">Ana</b> QUIERO 2 #1</p>
+          <p class="yq-in" data-from="2" hidden><b style="color:#9ca3af">Luis</b> ¡qué bonitas!</p>
+          <div class="bub yq-in" data-from="3" hidden>Apartado: Blusa de manta bordada (#1) x2 — $500.00<div class="bt"><span>Pagar</span><span>Mi pedido</span></div></div>
+        </div>
+        <div class="notif yq-drop" data-only="4" hidden><span class="coin">$</span><span><b>App de tu banco</b><br>Tienes una solicitud de pago CoDi por $500.00</span></div>
+        <div class="done" data-from="5" hidden>
+          <span class="chk yq-burst"><svg width="62" height="62" viewBox="0 0 24 24" fill="none" stroke="#0f0f10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <b class="yq-in">¡Ya quedó!</b><span class="yq-in" style="color:#d4d4d8">Pago confirmado por CoDi</span>
+        </div>
+      </div>
+      <div class="dots" role="group" aria-label="Pasos de la animación">
+        <button type="button" data-go="1" aria-label="Comentario"><span></span></button>
+        <button type="button" data-go="3" aria-label="Apartado"><span></span></button>
+        <button type="button" data-go="4" aria-label="Cobro CoDi"><span></span></button>
+        <button type="button" data-go="5" aria-label="Pagado"><span></span></button>
+      </div>
+      <p class="caption" id="caption" aria-live="polite"></p>
     </div>
   </section>
 
-  <section class="grid2">
-    <div>
-      <h2>Así lo vive el cliente</h2>
-      <div class="chat">
-        <div class="b c">Ana: QUIERO #5</div>
-        <div class="b k">✅ Apartado: Rebozo de algodón (#5) x1 — $450.00
-Te guardamos tu pedido hasta el final del live.</div>
-        <div class="b u">Pagar</div>
-        <div class="b k">📲 Te enviamos un cobro CoDi a la app de tu banco.</div>
-        <div class="b k">✅ ¡Ya quedó! Tu pago se confirmó.
-Clave de rastreo: 0192191042</div>
+  <section class="chips">
+    <div class="chip"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/></svg>Aparta al instante</div>
+    <div class="chip"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>Cobra con CoDi</div>
+    <div class="chip lima"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Confirma sin capturas</div>
+  </section>
+
+  <section class="how" id="como">
+    <div class="how-head">
+      <h2>Cómo funciona</h2>
+      <p>Facebook Live, Messenger y la app de tu banco. Nada que instalar.</p>
+    </div>
+    <div class="how-grid">
+      <div class="steps" id="steps">
+        <button type="button" class="step" data-step="0"><span class="n">1</span><span class="t"><b>Comenta en el live</b><small>Escribe QUIERO #código en Facebook Live.</small></span><span class="bar"></span></button>
+        <button type="button" class="step" data-step="1"><span class="n">2</span><span class="t"><b>El bot aparta y responde</b><small>Llega una respuesta privada por Messenger.</small></span><span class="bar"></span></button>
+        <button type="button" class="step" data-step="2"><span class="n">3</span><span class="t"><b>Toca Pagar</b><small>La primera vez, el bot pide dirección y celular.</small></span><span class="bar"></span></button>
+        <button type="button" class="step" data-step="3"><span class="n">4</span><span class="t"><b>Confirma en tu banco</b><small>El cobro CoDi llega a la app de tu banco.</small></span><span class="bar"></span></button>
+        <button type="button" class="step" data-step="4"><span class="n">5</span><span class="t"><b>Ya quedó</b><small>pey confirma el pago y el vendedor lo ve pagado.</small></span><span class="bar"></span></button>
+      </div>
+      <div class="stage">
+        <p class="where" id="where"></p>
+        <div class="panel" data-panel="0" data-where="FACEBOOK LIVE" hidden>
+          <div class="mini-live yq-in">
+            <div class="vid"><span class="badge">EN VIVO</span><span class="cap">#1 Blusa de manta bordada $250</span></div>
+            <div class="feed"><p><b style="color:#a1a1aa">Luis</b> ¡qué bonitas!</p><p class="hl yq-in d1"><b style="color:var(--lima)">Ana</b> QUIERO 2 #1</p></div>
+          </div>
+        </div>
+        <div class="panel" data-panel="1" data-where="MESSENGER" hidden>
+          <div class="col">
+            <span class="small-note yq-in">Respuesta privada a tu comentario «QUIERO 2 #1»</span>
+            <div class="msg yq-in">Apartado: Blusa de manta bordada (#1) x2 — $500.00
+Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
+            <div class="twobtn yq-in d1"><span>Pagar</span><span>Mi pedido</span></div>
+          </div>
+        </div>
+        <div class="panel" data-panel="2" data-where="MESSENGER" hidden>
+          <div class="col">
+            <div class="msg yq-in">¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".</div>
+            <div class="msg me yq-in d1">Calle Juárez 12, Ixtepec</div>
+            <div class="msg yq-in d2">Escribe tu celular de 10 dígitos. Ahí te llega el cobro CoDi, en la app de tu banco.</div>
+            <div class="msg yq-in d3">Te enviamos un cobro CoDi por $500.00 a la app de tu banco (celular ••• ••• 7606). Acéptalo antes de las 12:40 am.</div>
+          </div>
+        </div>
+        <div class="panel" data-panel="3" data-where="APP DE TU BANCO" hidden>
+          <div class="notif yq-drop" style="position:static;max-width:360px;width:100%"><span class="coin">$</span><span><b>App de tu banco</b><br>Tienes una solicitud de pago CoDi</span></div>
+          <div class="bank yq-in d1">
+            <span class="full"><b style="font-size:.85em;letter-spacing:.06em">INFORMACIÓN DE LA SOLICITUD</b></span>
+            <span>Destinatario<b>Tienda de demostración</b></span><span>Importe<b>$500.00</b></span>
+            <span>Concepto<b>Ya Quedo pedido 9</b></span><span>Vencimiento<b>12:40 a.m.</b></span>
+            <span class="full sep">Cuenta de origen<b>Débito ••• 4821</b></span>
+          </div>
+          <p class="yq-in d2" style="margin:0;font-size:.9em;color:#4b5563;text-align:center">Eliges tu cuenta y confirmas como cualquier transferencia de tu banco.</p>
+        </div>
+        <div class="panel" data-panel="4" data-where="MESSENGER Y PANEL DEL VENDEDOR" hidden>
+          <div class="col">
+            <div class="msg" style="display:flex;gap:12px;align-items:flex-start;white-space:normal">
+              <span class="yq-burst" style="width:36px;height:36px;flex:none;border-radius:50%;background:var(--lima);display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f0f10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+              <span class="yq-in"><b>¡Ya quedó! Tu pago se confirmó.</b><br>#1 Blusa de manta bordada x2 — $500.00<br><span style="color:#4b5563">Clave de rastreo: 5417327083. Puedes verificarlo en el CEP de Banxico.</span></span>
+            </div>
+            <div class="paidrow yq-in d1"><span><b>Panel del vendedor</b> · Ana · $500.00</span><span class="pill ok">Pagado</span></div>
+          </div>
+        </div>
       </div>
     </div>
-    <div>
-      <h2>Lo que controla el vendedor</h2>
-      <ul>
-        <li>Cuánto tiempo se guarda cada apartado y qué pedidos tienen prioridad (por piezas, productos o monto).</li>
-        <li>Prioridad opcional para clientes frecuentes, sin eximirlos de las reglas.</li>
-        <li>Cancelar apartados sin pagar y bloquear a quien abuse. Nunca se cancela mientras el cliente está pagando.</li>
-        <li>Lista de espera automática: lo que no se paga se ofrece al siguiente.</li>
-        <li>Un panel con solo los pedidos pagados: quién, a dónde, qué y cuánto enviar.</li>
-      </ul>
-    </div>
   </section>
 
-  <section>
-    <h2>Seguridad</h2>
-    <ul>
-      <li>Un pago solo se confirma con el webhook de pey verificado con Standard Webhooks; los avisos duplicados se ignoran.</li>
-      <li>Un solo cobro activo por cliente, de 10 minutos, y máximo 3 por pedido; quien los deja vencer pasa a sospechoso.</li>
-      <li>Solo notificación push a la app del banco: sin QR ni enlaces que se puedan reenviar.</li>
-      <li>Si la respuesta de pey no llega, el cobro queda "incierto" y no se reintenta a ciegas.</li>
-      <li>El dinero va directo a la cuenta del vendedor: Ya Quedó no custodia fondos ni cobra comisión.</li>
-    </ul>
+  <section class="faq">
+    <details><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel web.</p></details>
+    <details><summary>¿A dónde va el dinero?</summary><p>Directo a la cuenta del vendedor por CoDi. Ya Quedó no guarda fondos ni cobra comisión.</p></details>
+    <details><summary>¿Cómo sé que el pago es real?</summary><p>Solo cuenta como pagado cuando pey lo confirma con un aviso firmado. Cada pago trae su clave de rastreo para consultarlo en el CEP de Banxico.</p></details>
   </section>
+</main>
 
-  <section>
-    <h2>Lo que sigue</h2>
-    <p>Funciona con la API oficial de Messenger y con un simulador web que usa el mismo servidor. Para abrirlo al público falta la verificación de negocio y la revisión de la app en Meta. El núcleo es independiente del canal, así que WhatsApp, Instagram Live y TikTok son los siguientes conectores.</p>
-  </section>
-
-  <footer>Ya Quedó · Proyecto para el Hackatón México 2026 · Usa CoDi mediante la API de pey. Ya Quedó no es un producto oficial de pey ni de Banco de México, ni está respaldado por los organizadores del hackatón. · <a href="/privacidad">Aviso de privacidad</a></footer>
-</div>
+<footer class="wrap">Ya Quedó · Proyecto para el Hackatón México 2026 · Usa CoDi mediante la API de pey. Ya Quedó no es un producto oficial de pey ni de Banco de México, ni está respaldado por los organizadores del hackatón. · <a href="/privacidad">Aviso de privacidad</a></footer>
+<script src="/home.js"></script>
 </body>
 </html>

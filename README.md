@@ -79,6 +79,7 @@ Estos elementos existen para que el jurado pueda probar el proyecto y no forman 
 
 - Node.js 22, Express y SQLite (`better-sqlite3`, transacciones síncronas para el apartado atómico).
 - Páginas en HTML, CSS y JavaScript sin frameworks; actualización en vivo con Server-Sent Events.
+- Tipografías Inter y Space Grotesk (SIL Open Font License 1.1), servidas desde el mismo sitio en `public/fonts` junto con sus licencias. No se carga nada de terceros en el navegador.
 - El núcleo (catálogo, lives, apartados, lista de espera, cobros, clientes) es independiente del canal. Los canales son adaptadores: `src/channels/messenger.js` y el simulador.
 
 | Pieza | Archivo |
