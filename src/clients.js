@@ -63,4 +63,6 @@ function list() {
   return db.prepare('SELECT * FROM clients ORDER BY id DESC').all().map((c) => ({ ...c, score: score(c) }));
 }
 
-module.exports = { LEVELS, levelRank, get, byExt, upsert, score, stats, setStatus, markSuspect, setVip, setConv, list };
+const simulated = (c) => require('./config').pey.mock || (c && c.channel === 'sim' && c.sim_mode !== 'jurado');
+
+module.exports = { simulated, LEVELS, levelRank, get, byExt, upsert, score, stats, setStatus, markSuspect, setVip, setConv, list };

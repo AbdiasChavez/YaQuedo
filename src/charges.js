@@ -46,21 +46,24 @@ const reserve = tx((orderId, phone, address) => {
   if (o.charges_count >= cfg.charge.maxPerOrder) return { error: 'limit' };
   if (!setting('charges_enabled', true)) return { error: 'disabled' };
   const today = startOfDay();
-  if (db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed'").get(today).n >= cfg.charge.dailyCap) return { error: 'cap' };
-  if (db.prepare("SELECT COUNT(*) n FROM charges WHERE phone=? AND created_at>=? AND status!='failed'").get(phone, today).n >= cfg.charge.phoneDaily) return { error: 'phone_limit' };
+  const sim = clients.simulated(clients.get(o.client_id));
+  if (!sim) {
+    if (db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed' AND simulated=0").get(today).n >= cfg.charge.dailyCap) return { error: 'cap' };
+    if (db.prepare("SELECT COUNT(*) n FROM charges WHERE phone=? AND created_at>=? AND status!='failed' AND simulated=0").get(phone, today).n >= cfg.charge.phoneDaily) return { error: 'phone_limit' };
+  }
   if (db.prepare("SELECT COUNT(*) n FROM charges c JOIN orders x ON x.id=c.order_id WHERE x.client_id=? AND c.created_at>=? AND c.status!='failed'").get(o.client_id, today).n >= cfg.charge.clientDaily) return { error: 'client_limit' };
   const total = orders.total(o.id);
   if (total <= 0) return { error: 'empty' };
-  const amount = Math.round((cfg.pey.maxAmount > 0 ? Math.min(total, cfg.pey.maxAmount) : total) * 100) / 100;
+  const amount = Math.round((!sim && cfg.pey.maxAmount > 0 ? Math.min(total, cfg.pey.maxAmount) : total) * 100) / 100;
   const t = now();
   const ttl = cfg.charge.ttlSec * 1000;
-  const r = db.prepare("INSERT INTO charges(order_id,amount,status,phone,expires_at,created_at) VALUES(?,?,'creating',?,?,?)").run(o.id, amount, phone, t + ttl, t);
+  const r = db.prepare("INSERT INTO charges(order_id,amount,status,phone,expires_at,created_at,simulated) VALUES(?,?,'creating',?,?,?,?)").run(o.id, amount, phone, t + ttl, t, sim ? 1 : 0);
   const numRef = String(r.lastInsertRowid % 10000000);
   db.prepare('UPDATE charges SET num_ref=? WHERE id=?').run(numRef, r.lastInsertRowid);
   const graceNeeded = orders.deadline({ ...o, intent_until: 0 }) - t < ttl;
   db.prepare('UPDATE orders SET charges_count=charges_count+1, phone=?, address=?, grace_until=?, updated_at=? WHERE id=?')
     .run(phone, address, graceNeeded ? t + ttl + MIN : o.grace_until, t, o.id);
-  return { ok: true, chargeId: r.lastInsertRowid, amount, total, numRef, grace: graceNeeded };
+  return { ok: true, chargeId: r.lastInsertRowid, amount, total, numRef, grace: graceNeeded, simulated: sim };
 });
 
 async function create(orderId, phone, address) {
@@ -74,10 +77,11 @@ async function create(orderId, phone, address) {
     numRef: r.numRef,
     expiration: cfg.charge.ttlSec,
     metadata: { chargeId: String(r.chargeId), orderId: String(o.id) },
+    simulate: r.simulated,
   });
   if (res.ok) {
     db.prepare("UPDATE charges SET status='pending', pey_tx=?, codi_id=? WHERE id=?").run(res.transactionId, res.codiId, r.chargeId);
-    console.log(`pey cobro ${r.chargeId} enviado por $${r.amount}; vence en ${Math.round(cfg.charge.ttlSec / 60)} min`);
+    console.log(`${r.simulated ? 'cobro simulado' : 'pey cobro'} ${r.chargeId} enviado por $${r.amount}; vence en ${Math.round(cfg.charge.ttlSec / 60)} min`);
     audit('cobro_enviado', { live_id: o.live_id, client_id: o.client_id, order_id: o.id, detail: `Cobro ${r.chargeId} por $${r.amount}` });
   } else if (res.uncertain) {
     console.error(`pey cobro ${r.chargeId} incierto:`, res.error);
@@ -92,7 +96,7 @@ async function create(orderId, phone, address) {
     return { error: res.status === 429 ? 'busy' : 'pey', detail: res.error };
   }
   bus.emit('panel', { type: 'orders' });
-  return { ok: true, charge: db.prepare('SELECT * FROM charges WHERE id=?').get(r.chargeId), total: r.total, grace: r.grace, uncertain: !!res.uncertain };
+  return { ok: true, charge: db.prepare('SELECT * FROM charges WHERE id=?').get(r.chargeId), total: r.total, grace: r.grace, uncertain: !!res.uncertain, simulated: r.simulated };
 }
 
 const settle = tx((charge, p) => {

@@ -7,6 +7,34 @@ let started = false;
 const qs = new URLSearchParams(location.search);
 if (qs.get('code')) S.yqCode = qs.get('code');
 $('#code').value = S.yqCode || '';
+let pick = qs.get('modo') === 'jurado' || qs.get('code') ? 'jurado' : (S.yqMode || 'general');
+
+const HINT = {
+  general: 'Cualquiera puede probarlo. El cobro CoDi se simula con un banco de prueba.',
+  jurado: 'Con clave. El cobro CoDi llega de verdad a la app de tu banco por $0.01.',
+};
+const GATE = {
+  general: 'Comenta, aparta y paga como lo haría un cliente. El pago se hace en un banco simulado, sin dinero real.',
+  jurado: 'Demo privada para el jurado: mismo flujo, pero el cobro CoDi llega a la app de tu banco. Necesitas la clave que viene en las instrucciones de la entrega.',
+};
+function setPick(m) {
+  pick = m;
+  document.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-checked', b.dataset.mode === m ? 'true' : 'false'));
+  $('#modehint').textContent = HINT[m];
+  $('#gatetext').textContent = GATE[m];
+  $('#codebox').classList.toggle('hide', m !== 'jurado');
+}
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+  const m = b.dataset.mode;
+  if (S.yqToken && S.yqMode !== m) {
+    if (!confirm(m === 'jurado' ? '¿Cambiar al modo jurado? Saldrás de tu sesión actual del simulador.' : '¿Cambiar al modo general? Saldrás de tu sesión actual del simulador.')) return;
+    S.removeItem('yqToken');
+    location.href = '/simulador' + (m === 'jurado' ? '?modo=jurado' : '');
+    return;
+  }
+  setPick(m);
+}));
+setPick(S.yqToken && S.yqMode ? S.yqMode : pick);
 
 const headers = () => ({ 'Content-Type': 'application/json', 'x-demo-code': S.yqCode || '', 'x-sim-token': S.yqToken || '' });
 async function api(path, body) {
@@ -17,14 +45,16 @@ async function api(path, body) {
 }
 
 $('#enter').onclick = async () => {
-  S.yqCode = $('#code').value.trim();
+  S.yqCode = pick === 'jurado' ? $('#code').value.trim() : '';
+  if (pick === 'jurado' && !S.yqCode) return ($('#gerr').textContent = 'Escribe la clave del jurado');
   if (!$('#consent').checked) return ($('#gerr').textContent = 'Acepta el aviso de privacidad para continuar');
   try {
-    const r = await api('join', { name: $('#name').value.trim(), persona: $('#persona').value, consent: true });
+    const r = await api('join', { name: $('#name').value.trim(), persona: $('#persona').value, consent: true, mode: pick });
     S.yqToken = r.token;
+    S.yqMode = pick;
     start();
   } catch (e) {
-    $('#gerr').textContent = e.status === 401 ? 'Código incorrecto' : e.status === 429 ? 'Demasiados intentos, espera un momento' : e.message;
+    $('#gerr').textContent = e.status === 401 ? 'Clave incorrecta' : e.status === 429 ? 'Demasiados intentos, espera un momento' : e.message;
   }
 };
 
@@ -58,9 +88,13 @@ async function loadState() {
     const tag = out ? 'agotado' : 'quedan ' + i.available;
     return `<span class="row-i ${out ? 'out' : ''}"><b>#${i.code}</b><span class="nm">${esc(i.name)} · $${i.price}</span><span class="tg ${i.available === 1 ? 'last' : ''}">${tag}</span></span>`;
   }).join('');
+  const jur = s.me.mode === 'jurado';
+  S.yqMode = s.me.mode;
+  setPick(s.me.mode);
+  $('#modehint').textContent = jur ? 'Estás en modo jurado.' : 'Estás en modo general.';
   $('#modenote').textContent = mock
-    ? 'SOLO DEMO · pey en modo simulado: el cobro CoDi se representa con una tarjeta de “app bancaria”. En la implementación real, el cobro llega como notificación a la app del banco del cliente por el monto real del pedido.'
-    : 'SOLO DEMO · Todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.';
+    ? 'SOLO DEMO · Modo general: el cobro CoDi se simula con una tarjeta de “banco simulado”, por el monto real del pedido y sin dinero real. En la implementación real, el cobro llega como notificación a la app del banco del cliente.'
+    : 'SOLO DEMO · Modo jurado: todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.';
 }
 
 let lastQuick = [];
@@ -73,7 +107,7 @@ function render(m) {
   const body = paid ? `<span class="ck yq-burst"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f0f10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>${text}${btns ? `<div class="btns">${btns}</div>` : ''}</span>` : `${text}${btns ? `<div class="btns">${btns}</div>` : ''}`;
   chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir} yq-in${paid ? ' ok' : ''}">${body}</div>`);
   if (m.bankAccept && mock) {
-    chat.insertAdjacentHTML('beforeend', `<div class="bankc yq-in"><b>SOLO DEMO · banco simulado.</b> pey está en modo simulado, así que el cobro no llega a un banco real. En la demo con pey real, aquí pagas en la app de tu banco.<br><button class="small" data-bank="${m.bankAccept}">Simular que pagué</button></div>`);
+    chat.insertAdjacentHTML('beforeend', `<div class="bankc yq-in"><b>SOLO DEMO · banco simulado.</b> En el modo general el cobro no llega a un banco real. En el modo jurado, y en la implementación real, este paso se hace en la app del banco.<br><button class="small" data-bank="${m.bankAccept}">Simular que pagué</button></div>`);
   }
   if (m.dir === 'bot') lastQuick = m.quick || [];
   $('#quick').innerHTML = lastQuick.map((q) => `<button data-p="${esc(q.payload)}" data-t="${esc(q.title)}">${esc(q.title)}</button>`).join('');

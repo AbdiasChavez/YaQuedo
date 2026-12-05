@@ -22,7 +22,7 @@ module.exports = {
   dataDir: env.DATA_DIR || require('path').join(__dirname, '..', 'data'),
   adminPassword,
   sessionSecret: env.SESSION_SECRET || random(),
-  demoCode: env.DEMO_CODE || 'yaquedo',
+  demoCode: env.DEMO_CODE || (prod ? '' : 'yaquedo'),
   demoMode: env.DEMO_MODE !== '0',
   tz: env.TZ_DISPLAY || 'America/Mexico_City',
   pey: {

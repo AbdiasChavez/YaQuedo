@@ -75,4 +75,7 @@ function audit(type, { live_id = null, client_id = null, order_id = null, detail
     .run(live_id, client_id, order_id, type, detail, now());
 }
 
+try { db.exec('ALTER TABLE clients ADD COLUMN sim_mode TEXT'); } catch { /* ya existe */ }
+try { db.exec('ALTER TABLE charges ADD COLUMN simulated INTEGER NOT NULL DEFAULT 0'); } catch { /* ya existe */ }
+
 module.exports = { db, tx, now, setting, setSetting, audit };

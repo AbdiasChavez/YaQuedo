@@ -107,11 +107,12 @@ async function proceedPay(client, data) {
   const lines = [];
   if (r.grace) lines.push(`⏱️ Extendimos tu tiempo: tienes ${Math.round(cfg.charge.ttlSec / 60)} minutos para aceptar el cobro en tu banco.`);
   if (r.uncertain) lines.push('Estamos confirmando tu cobro con el banco. Si te llega la notificación, acéptala; no hace falta generar otro.');
+  else if (r.simulated) lines.push(`📲 Modo general de la demo: simulamos un cobro CoDi por ${money(ch.amount)} (celular ${maskPhone(ch.phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(ch.expires_at)}.`);
   else lines.push(`📲 Te enviamos un cobro CoDi por ${money(ch.amount)} a la app de tu banco (celular ${maskPhone(ch.phone)}). Acéptalo antes de las ${hour(ch.expires_at)}.`);
   if (ch.amount < r.total) lines.push(`(Demo: se cobra ${money(ch.amount)} en lugar de ${money(r.total)}.)`);
   lines.push('En cuanto se confirme, te aviso aquí con la evidencia del pago.');
   const msg = { text: lines.join('\n') };
-  if (cfg.pey.mock && client.channel === 'sim') msg.bankAccept = ch.id;
+  if (r.simulated && client.channel === 'sim') msg.bankAccept = ch.id;
   return msg;
 }
 
@@ -140,7 +141,7 @@ async function handleConv(client, text, payload) {
   if (st === 'pay_phone' && text) {
     const digits = text.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
     if (!/^\d{10}$/.test(digits)) return { text: 'El celular debe tener 10 dígitos, sin lada internacional. Intenta de nuevo.' };
-    const other = require('./db').db.prepare('SELECT id FROM clients WHERE phone=? AND id!=?').get(digits, client.id);
+    const other = !clients.simulated(client) && require('./db').db.prepare("SELECT id FROM clients WHERE phone=? AND id!=? AND (channel!='sim' OR sim_mode='jurado')").get(digits, client.id);
     if (other) return { text: 'Ese número ya está registrado en otra cuenta. Usa tu propio celular.' };
     require('./db').db.prepare('UPDATE clients SET phone=? WHERE id=?').run(digits, client.id);
     return proceedPay(clients.get(client.id), { ...data, phoneOk: true });

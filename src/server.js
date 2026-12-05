@@ -53,10 +53,9 @@ function isAdmin(req) {
 }
 const admin = (req, res, next) => (isAdmin(req) ? next() : fail(res, 401, 'auth'));
 
-const demoOk = (req) => safeEqual(String(req.get('x-demo-code') || req.query.code || '').trim().toLowerCase(), cfg.demoCode.toLowerCase());
+const demoOk = (req) => !!cfg.demoCode && safeEqual(String(req.get('x-demo-code') || req.query.code || '').trim().toLowerCase(), cfg.demoCode.toLowerCase());
 const tokenOf = (req) => String(req.get('x-sim-token') || req.query.token || '');
 const sim = (req, res, next) => {
-  if (!demoOk(req)) return fail(res, 401, 'code');
   const token = tokenOf(req);
   const c = /^[a-f0-9]{32}$/.test(token) ? clients.byExt('sim', token) : null;
   if (!c) return fail(res, 401, 'token');
@@ -68,11 +67,14 @@ const simAction = sec.limit('sim', 40, 60000, (req) => tokenOf(req) || req.ip);
 app.get('/api/public/info', (_req, res) => res.json({ mock: cfg.pey.mock, messenger: messenger.enabled() }));
 
 app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
-  if (!demoOk(req)) return fail(res, 401, 'code');
+  const jurado = req.body.mode === 'jurado';
+  if (jurado && !cfg.demoCode) return fail(res, 503, 'El modo jurado no está disponible');
+  if (jurado && !demoOk(req)) return fail(res, 401, 'code');
   if (req.body.consent !== true) return fail(res, 400, 'Debes aceptar el aviso de privacidad');
   const name = sec.str(req.body.name, 40) || 'Cliente';
   const token = crypto.randomBytes(16).toString('hex');
   const c = clients.upsert('sim', token, name);
+  db.prepare('UPDATE clients SET sim_mode=? WHERE id=?').run(jurado ? 'jurado' : 'general', c.id);
   if (req.body.persona === 'frecuente') seed.seedHistory(c.id, 3);
   simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en el live: QUIERO #código, o QUIERO 2 #código para dos piezas.` });
   res.json({ token });
@@ -89,7 +91,7 @@ function liveState() {
 
 app.get('/api/sim/state', sim, (req, res) => {
   const sc = clients.score(req.client);
-  res.json({ ...liveState(), me: { name: req.client.name, level: sc.level, status: req.client.status }, mock: cfg.pey.mock });
+  res.json({ ...liveState(), me: { name: req.client.name, level: sc.level, status: req.client.status, mode: req.client.sim_mode === 'jurado' ? 'jurado' : 'general' }, mock: clients.simulated(req.client), peyMock: cfg.pey.mock });
 });
 app.get('/api/sim/messages', sim, (req, res) => {
   res.json(db.prepare('SELECT * FROM sim_messages WHERE client_id=? ORDER BY id DESC LIMIT 200').all(req.client.id).reverse()
@@ -121,9 +123,9 @@ app.post('/api/sim/postback', sim, simAction, wrap(async (req, res) => {
   res.json({ ok: true });
 }, true));
 app.post('/api/sim/bank-accept', sim, simAction, wrap(async (req, res) => {
-  if (!cfg.pey.mock) return fail(res, 404, 'No disponible');
+  if (!clients.simulated(req.client)) return fail(res, 404, 'No disponible');
   const ch = db.prepare('SELECT c.* FROM charges c JOIN orders o ON o.id=c.order_id WHERE c.id=? AND o.client_id=?').get(Number(req.body.chargeId), req.client.id);
-  if (!ch) return fail(res, 404, 'Cobro no encontrado');
+  if (!ch || !(ch.simulated || cfg.pey.mock) || !String(ch.pey_tx || '').startsWith('mock_')) return fail(res, 404, 'Cobro no encontrado');
   if (!['pending', 'uncertain'].includes(ch.status)) return fail(res, 400, 'El cobro ya no está vigente');
   const body = JSON.stringify({
     amount: ch.amount, apiKeyId: 'mock', concept: `Ya Quedo pedido ${ch.order_id}`, datePaid: Math.floor(now() / 1000),
@@ -212,7 +214,7 @@ const p = express.Router();
 p.use(sec.sameOrigin, admin);
 p.get('/overview', (_req, res) => {
   const live = lives.current();
-  const chargesToday = db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed'").get(startOfDay()).n;
+  const chargesToday = db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed' AND simulated=0").get(startOfDay()).n;
   const warnings = [...cfg.warnings];
   if (chargesToday >= cfg.charge.dailyCap * 0.8) warnings.push(`La demo lleva ${chargesToday} de ${cfg.charge.dailyCap} cobros de hoy.`);
   if (db.prepare("SELECT COUNT(*) n FROM audit WHERE type='pago_inconsistente' AND created_at>=?").get(startOfDay()).n) warnings.push('Hoy llegó al menos un aviso de pago inconsistente. Revisa el historial.');
@@ -297,7 +299,7 @@ p.post('/order-items/:id/cancel', wrap((req, res) => {
   res.json(r.error ? { error: r.error } : { ok: true });
 }));
 p.get('/clients', (_req, res) => res.json(clients.list().map((c) => ({
-  id: c.id, name: c.name, channel: c.channel, status: c.status, vip: c.vip, score: c.score,
+  id: c.id, name: c.name, channel: c.channel, mode: c.channel === 'sim' ? (c.sim_mode === 'jurado' ? 'jurado' : 'general') : null, status: c.status, vip: c.vip, score: c.score,
   phone: isSim(c.channel) ? sec.maskPhone(c.phone) : c.phone,
 }))));
 const ACTIONS = new Set(['block', 'unblock', 'unsuspect', 'vip', 'unvip']);

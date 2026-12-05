@@ -26,7 +26,13 @@
 <style>
   body { background: #fff; }
   .wrap { max-width: 1320px; margin: 0 auto; padding: 1.2em 1.5em 2em; }
-  .gate { max-width: 440px; margin: 2.5em auto; }
+  .gate { max-width: 440px; margin: 1.5em auto 2.5em; }
+  .modebar { display: flex; flex-wrap: wrap; gap: .6em 1em; align-items: center; margin-bottom: 1em; }
+  .seg { display: inline-flex; padding: 4px; border-radius: 14px; background: var(--soft); }
+  .seg button { min-height: 40px; padding: 0 1.1em; border-radius: 10px; background: transparent; color: #4b5563; font-weight: 600; }
+  .seg button:hover { background: #e5e7eb; }
+  .seg button[aria-checked="true"] { background: var(--ink); color: #fff; }
+  .modehint { font-size: .9em; color: var(--muted); }
   .stage { display: flex; flex-wrap: wrap; gap: 1.5em; }
   .live { flex: 1.5 1 560px; min-width: 0; border-radius: 28px; background: #0f0f10; color: #fff; overflow: hidden; display: flex; flex-direction: column; min-height: 640px; }
   .screen { position: relative; flex: 1; min-height: 540px; background: #1a1d16; overflow: hidden; }
@@ -89,19 +95,26 @@
 </style>
 </head>
 <body>
-<div class="topbar"><a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a><span class="muted">Simulador para el jurado <span class="demo">SOLO DEMO</span></span></div>
+<div class="topbar"><a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a><span class="muted">Simulador <span class="demo">SOLO DEMO</span></span></div>
 <div class="demo-banner"><b>Simulador de demostración.</b> Esta página no existe en la implementación real: ahí el cliente comenta en Facebook Live y paga desde Messenger. Aquí se usan el mismo servidor, la misma lógica y los mismos cobros CoDi.</div>
 
 <div class="wrap">
+  <div class="modebar">
+    <div class="seg" role="radiogroup" aria-label="Modo de la demo">
+      <button type="button" role="radio" data-mode="general" aria-checked="true">General</button>
+      <button type="button" role="radio" data-mode="jurado" aria-checked="false">Jurado</button>
+    </div>
+    <span class="modehint" id="modehint"></span>
+  </div>
   <div id="gate" class="gate card">
     <h2>Entra al live de prueba</h2>
-    <p class="muted">Usa el mismo servidor y la misma lógica que el bot de Messenger. Abre otra pestaña para simular a un segundo cliente.</p>
-    <label>Código de acceso <span class="demo">SOLO DEMO</span></label><input id="code" autocomplete="off">
-    <label>Tu nombre</label><input id="name" maxlength="40" placeholder="Ej. Ana López">
+    <p class="muted" id="gatetext"></p>
+    <div id="codebox" class="hide"><label for="code">Clave del jurado</label><input id="code" type="password" autocomplete="off" spellcheck="false"></div>
+    <label for="name">Tu nombre</label><input id="name" maxlength="40" placeholder="Ej. Ana López">
     <label>Modo demo: simular un cliente con compras anteriores <span class="demo">SOLO DEMO</span></label>
     <select id="persona"><option value="nuevo">No, entrar como cliente nuevo</option><option value="frecuente">Sí, crear 3 compras anteriores (cliente frecuente)</option></select>
     <p class="muted" style="font-size:.85em;margin:.4em 0 0">En Messenger el cliente no elige nada: su nivel se calcula solo con su historial de compras, y el vendedor puede marcarlo como VIP desde el panel.</p>
-    <label style="display:flex;gap:.5em;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="consent" style="width:auto;margin-top:.2em"> <span>Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>. Usa datos ficticios si lo prefieres; solo el celular debe ser real para recibir el cobro.</span></label>
+    <label style="display:flex;gap:.5em;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="consent" style="width:auto;margin-top:.2em"> <span>Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>. Usa datos ficticios si lo prefieres; en el modo jurado, el celular debe ser real para recibir el cobro.</span></label>
     <div class="row" style="margin-top:1em"><button id="enter">Entrar</button><span id="gerr" class="muted"></span></div>
   </div>
 

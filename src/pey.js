@@ -22,8 +22,8 @@ function enqueue(fn) {
   return run;
 }
 
-async function request({ amount, phone, concept, numRef, expiration, metadata }) {
-  if (pey.mock) {
+async function request({ amount, phone, concept, numRef, expiration, metadata, simulate }) {
+  if (pey.mock || simulate) {
     return { ok: true, transactionId: 'mock_' + crypto.randomBytes(8).toString('hex'), codiId: String(Date.now()).padStart(20, '0') };
   }
   let res;

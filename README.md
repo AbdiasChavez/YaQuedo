@@ -29,7 +29,7 @@ Además, puede cancelar apartados sin pagar, quitar piezas, bloquear clientes y 
 
 ## Pruébalo
 
-- **Simulador del cliente:** `/simulador` · código de acceso: el que aparece en las instrucciones de prueba. Abre dos pestañas para simular a dos clientes compitiendo por la última pieza (#5 tiene una sola).
+- **Simulador del cliente:** `/simulador`. Modo **General** para cualquiera, con banco simulado; modo **Jurado** con la clave de las instrucciones de prueba, donde el cobro CoDi llega de verdad a la app del banco por $0.01. Abre dos pestañas para simular a dos clientes compitiendo por la última pieza (#5 tiene una sola).
 - **Panel del vendedor:** `/panel` · contraseña en las instrucciones de prueba.
 
 El simulador usa el mismo servidor, la misma lógica y los mismos cobros CoDi que el bot de Messenger. En modo real, el cobro de $0.01 llega a la app bancaria de quien prueba.
@@ -40,7 +40,7 @@ Estos elementos existen para que el jurado pueda probar el proyecto y no forman 
 
 | Elemento | En la implementación real |
 |---|---|
-| Simulador web (`/simulador`) y su código de acceso | El cliente comenta en Facebook Live y paga desde Messenger |
+| Simulador web (`/simulador`), sus modos General y Jurado y la clave del jurado | El cliente comenta en Facebook Live y paga desde Messenger |
 | Opción "simular un cliente con compras anteriores" | El nivel se calcula solo con el historial; el vendedor puede marcar VIP |
 | Clientes de ejemplo precargados y el "Live de demostración" automático | El vendedor crea sus lives y los clientes llegan solos |
 | Cobros limitados a $0.01 (`PEY_MAX_AMOUNT`) | Se cobra el monto real del pedido |
@@ -121,7 +121,7 @@ Sin `PEY_API_KEY`, pey funciona en **modo simulado**: el simulador muestra una "
 |---|---|
 | `ADMIN_PASSWORD` | Contraseña del panel del vendedor |
 | `SESSION_SECRET` | Firma de la sesión del panel |
-| `DEMO_CODE` | Código de acceso del simulador |
+| `DEMO_CODE` | Clave del modo jurado del simulador (cobros CoDi reales). Sin ella, en producción solo funciona el modo general |
 | `PEY_API_KEY` | API key de pey (sin ella, modo simulado) |
 | `PEY_WEBHOOK_SECRET` | Secreto del webhook de pey |
 | `PEY_MAX_AMOUNT` | Monto máximo por cobro (0.01 en la demo; 0 = sin tope) |
