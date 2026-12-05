@@ -102,9 +102,10 @@
   .bank .sep { padding-top: .7em; border-top: 1px solid var(--line); }
   .paidrow { width: 100%; padding: .9em 1em; border-radius: 16px; background: var(--ink); color: #f4f4f5; display: flex; flex-wrap: wrap; gap: .5em; justify-content: space-between; align-items: center; font-size: .9em; }
   .d1 { animation-delay: .5s; } .d2 { animation-delay: 1s; } .d3 { animation-delay: 1.5s; } .d4 { animation-delay: 2s; }
-  .vid { height: 120px; background: #1b1f14; position: relative; }
+  .vid { height: 120px; background: #1b1f14 url(/live-escena.svg) center / cover no-repeat; position: relative; }
   .vid .badge { position: absolute; top: 12px; left: 12px; padding: 4px 10px; border-radius: 8px; background: #e11d48; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
-  .vid .cap { position: absolute; bottom: 10px; left: 14px; font-weight: 600; font-size: 14px; }
+  .vid .cap { position: absolute; bottom: 10px; left: 14px; font-weight: 600; font-size: 14px; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  .mask { font-feature-settings: "calt" 0; font-variant-ligatures: none; }
   .feed { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .feed p { margin: 0; }
   .notif { padding: 12px 14px; border-radius: 16px; background: #fff; color: var(--ink); display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 24px rgba(15,15,16,.12); font-size: 14px; line-height: 1.35; }
@@ -333,8 +334,8 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
             <div class="msg yq-in">¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".</div>
             <div class="msg me yq-in d1">Calle Juárez 12, Ixtepec</div>
             <div class="msg yq-in d2">Escribe tu celular de 10 dígitos. Ahí te llega el cobro CoDi, en la app de tu banco.</div>
-            <div class="msg me yq-in d3">*** *** **06</div>
-            <div class="msg yq-in d4">Te enviamos un cobro CoDi por $500.00 a la app de tu banco (celular *** *** **06). Acéptalo antes de las 12:40 am.</div>
+            <div class="msg me yq-in d3"><span class="mask">*** *** **06</span></div>
+            <div class="msg yq-in d4">Te enviamos un cobro CoDi por $500.00 a la app de tu banco (celular <span class="mask">*** *** **06</span>). Acéptalo antes de las 12:40 am.</div>
           </div>
         </div>
         <div class="panel" data-panel="3" data-where="APP DE TU BANCO" hidden>
