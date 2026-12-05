@@ -1,15 +1,15 @@
 :root {
-  --ink: #1b1b1f;
-  --muted: #6b4a2e;
-  --bg: #fff4e6;
+  --ink: #0f0f10;
+  --muted: #6b7280;
+  --bg: #ffffff;
   --card: #ffffff;
-  --line: #ead9c4;
-  --mandarina: #f26b1d;
-  --brand: #c2410c;
-  --brand-dark: #a93c0a;
-  --soft: #fde6d6;
-  --menta: #12a877;
-  --ok: #0b7a55;
+  --line: #e5e7eb;
+  --lima: #b8f23a;
+  --lima-soft: #effcd3;
+  --brand: #0f0f10;
+  --brand-dark: #2b2b30;
+  --soft: #f3f4f6;
+  --ok: #15803d;
   --warn: #b26a00;
   --bad: #b3261e;
   --chat: #0a7cff;
@@ -20,7 +20,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; line-height: 1.45; }
-a { color: var(--brand-dark); }
+a { color: var(--ink); text-underline-offset: 2px; }
 h1, h2, h3 { line-height: 1.15; margin: 0 0 .5em; }
 button, input, select, textarea { font: inherit; }
 button { cursor: pointer; border: 0; border-radius: 10px; padding: .6em 1em; background: var(--brand); color: #fff; font-weight: 600; }
@@ -36,15 +36,15 @@ label { display: block; font-size: .85em; color: var(--muted); margin: .6em 0 .2
 .muted { color: var(--muted); }
 .row { display: flex; gap: .6em; align-items: center; flex-wrap: wrap; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
-.pill { display: inline-block; padding: .1em .55em; border-radius: 99px; font-size: .78em; font-weight: 600; background: #f6e9da; color: var(--muted); }
-.pill.ok { background: #dcf3ea; color: var(--ok); }
+.pill { display: inline-block; padding: .1em .55em; border-radius: 99px; font-size: .78em; font-weight: 600; background: var(--soft); color: #4b5563; }
+.pill.ok { background: var(--lima); color: var(--ink); }
 .pill.warn { background: #fff1db; color: var(--warn); }
 .pill.bad { background: #fde7e5; color: var(--bad); }
-.pill.brand { background: var(--soft); color: var(--brand-dark); }
+.pill.brand { background: var(--lima-soft); color: var(--ink); }
 .topbar { display: flex; align-items: center; justify-content: space-between; padding: .8em 1.2em; border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 5; }
 .logo { display: inline-flex; align-items: center; gap: .4em; font-weight: 800; font-size: 1.25em; letter-spacing: -.04em; text-decoration: none; color: var(--ink); }
 .logo img { width: 1.6em; height: 1.6em; }
-.logo b { color: var(--mandarina); font-weight: 800; }
+.logo b { font-weight: 800; }
 table { width: 100%; border-collapse: collapse; font-size: .92em; }
 th, td { text-align: left; padding: .5em .4em; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; font-size: .85em; }
