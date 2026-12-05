@@ -74,7 +74,7 @@ app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
   const token = crypto.randomBytes(16).toString('hex');
   const c = clients.upsert('sim', token, name);
   if (req.body.persona === 'frecuente') seed.seedHistory(c.id, 3);
-  simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en el live: QUIERO #código` });
+  simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en el live: QUIERO #código, o QUIERO 2 #código para dos piezas.` });
   res.json({ token });
 }, true));
 

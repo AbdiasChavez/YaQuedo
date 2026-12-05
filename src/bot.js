@@ -10,13 +10,10 @@ const cfg = require('./config');
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 function parseWant(text) {
-  const t = norm(text);
-  if (!/\b(quiero|kiero|qiero|kero|quero|quiro|lo quiero)\b/.test(t)) return null;
-  const out = [];
-  const re = /(?:(\d+)\s*(?:del?|x)?\s*)?#\s*(\d+)(?:\s*(?:x|\*|por)\s*(\d+))?/g;
-  let m;
-  while ((m = re.exec(t))) out.push({ code: +m[2], qty: +(m[3] || m[1] || 1) });
-  return out;
+  const m = norm(text).match(/^quiero\s+(?:(\d{1,3})\s+)?#(\d{1,4})$/);
+  if (!m) return null;
+  const qty = +(m[1] || 1);
+  return qty >= 1 ? [{ code: +m[2], qty }] : [];
 }
 
 const parsePrice = (text) => {
@@ -27,7 +24,7 @@ const parsePrice = (text) => {
   return null;
 };
 
-const HELP = 'Para pedir, comenta en el live o escríbeme aquí: QUIERO #código (por ejemplo, QUIERO #3 o QUIERO #3 x2).';
+const HELP = 'Para pedir, comenta en el live o escríbeme aquí: QUIERO #código y, si quieres varias, la cantidad (por ejemplo, QUIERO #3 o QUIERO 2 #3).';
 
 function wantMessage(client, wants, live) {
   if (!live) return { text: 'Ahorita no hay un live activo. ' + HELP };
@@ -44,7 +41,7 @@ function priceMessage(q, live) {
   if (q.all) return { text: 'Productos de este live:\n' + items.map((i) => `#${i.code} ${i.name} — ${money(i.price)}${i.available > 0 ? '' : ' (agotado)'}`).join('\n') + '\n\n' + HELP };
   const it = items.find((i) => i.code === q.code);
   if (!it) return { text: `No encontré el #${q.code} en este live.` };
-  return { text: `#${it.code} ${it.name}: ${money(it.price)}. ${it.available > 0 ? `Quedan ${it.available}.` : 'Agotado, pero puedo anotarte en lista de espera.'}\nPara apartarlo escribe QUIERO #${it.code}` };
+  return { text: `#${it.code} ${it.name}: ${money(it.price)}. ${it.available > 0 ? `Quedan ${it.available}.` : 'Agotado, pero puedo anotarte en lista de espera.'}\nPara apartarlo escribe QUIERO #${it.code} (o QUIERO 2 #${it.code} para dos).` };
 }
 
 async function handleComment(client, text) {

@@ -13,7 +13,7 @@ _Pendiente: capturas fechadas del comentario en el live, la conversación en Mes
 ## Qué hace
 
 1. El vendedor vincula sus productos a un live desde el panel y cada pieza recibe un código corto (#1, #2, #3…).
-2. El cliente comenta `QUIERO #3` (también `kiero #3`, `QUIERO #3 x2`, `quiero 2 del #3`). La pieza se aparta de forma atómica: si dos personas piden la última, solo una la obtiene y la otra pasa a la lista de espera.
+2. El cliente comenta `QUIERO #3` o, para varias piezas, `QUIERO 2 #3` (la palabra quiero acepta mayúsculas y minúsculas). La pieza se aparta de forma atómica: si dos personas piden la última, solo una la obtiene y la otra pasa a la lista de espera.
 3. El bot responde en privado y abre la conversación en Messenger con el pedido, el total y cuánto tiempo se le guarda.
 4. El cliente toca **Pagar**, confirma su dirección y su celular, y recibe un cobro CoDi por notificación push en la app de su banco.
 5. Cuando llega el webhook firmado de pey, la venta se confirma y el bot responde **"¡Ya quedó!"** con la evidencia: monto, fecha y clave de rastreo, verificable en el CEP de Banxico.

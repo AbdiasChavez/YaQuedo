@@ -53,7 +53,7 @@ function summaryMessage(clientId) {
       }
     }
   }
-  if (!parts.length) return { text: 'Aún no tienes piezas apartadas. Para pedir, comenta en el live: QUIERO #código' };
+  if (!parts.length) return { text: 'Aún no tienes piezas apartadas. Para pedir, comenta en el live: QUIERO #código, o QUIERO 2 #código para dos piezas.' };
   if (client.status === 'suspect') parts.push('No pudimos generar más cobros para este pedido; contacta a la tienda.');
   return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: payable && canPay(clientId) ? [PAY, SUMMARY] : [SUMMARY] };
 }
