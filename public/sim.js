@@ -120,17 +120,27 @@ function render(m) {
   if (m.dir === 'bot') lastQuick = m.quick || [];
   $('#quick').innerHTML = lastQuick.map((q) => `<button data-p="${esc(q.payload)}" data-t="${esc(q.title)}">${esc(q.title)}</button>`).join('');
   chat.scrollTop = chat.scrollHeight;
-  if (m.dir === 'bot' && started && window.innerWidth < 860) {
+  if (m.dir === 'bot' && started && window.innerWidth < 860 && !$('.stage').classList.contains('hide')) {
     const r = $('.msgr').getBoundingClientRect();
-    if (r.top > window.innerHeight - 120) $('#jump').classList.remove('hide');
+    if (r.top > window.innerHeight * 0.55 || r.bottom < 80) {
+      $('#jumptext').textContent = String(m.text || '').replace(/\s+/g, ' ').slice(0, 90);
+      const j = $('#jump');
+      j.classList.add('hide');
+      void j.offsetWidth;
+      j.classList.remove('hide');
+      clearTimeout(jumpTimer);
+      jumpTimer = setTimeout(() => j.classList.add('hide'), 7000);
+    }
   }
 }
+let jumpTimer;
 $('#jump').onclick = () => {
   $('#jump').classList.add('hide');
   $('.msgr').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 window.addEventListener('scroll', () => {
-  if ($('.msgr').getBoundingClientRect().top < window.innerHeight - 120) $('#jump').classList.add('hide');
+  const r = $('.msgr').getBoundingClientRect();
+  if (r.top < window.innerHeight * 0.45 && r.bottom > 120) $('#jump').classList.add('hide');
 }, { passive: true });
 
 document.addEventListener('click', async (e) => {

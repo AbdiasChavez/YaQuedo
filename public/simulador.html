@@ -137,7 +137,13 @@
   .slog b { color: var(--muted); font-weight: 500; margin-right: .5em; }
   .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .4em 1em; }
   .empty { color: var(--muted); padding: 1em 0; }
-  .jump { white-space: nowrap; font-size: .95em; position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 20; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--ink); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
+  .jump { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 40; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--ink); color: #fff; text-align: left; font-weight: 400; box-shadow: 0 16px 36px -10px rgba(0,0,0,.45); animation: yqDrop .35s cubic-bezier(.2,.8,.2,1) both; }
+  .jump:hover { background: #1f1f23; }
+  .jump .ji { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--lima); color: var(--ink); display: grid; place-items: center; }
+  .jump .jt { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+  .jump .jt b { font-size: .95em; }
+  .jump .jt small { color: #d4d4d8; font-size: .85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .jump .ja { margin-left: auto; flex: none; font-weight: 600; color: var(--lima); white-space: nowrap; }
   @media (max-width: 600px) { .wrap { padding: .75em .75em 2em; } .live, .msgr { border-radius: 22px; } .board { top: 64px; width: auto; left: 12px; right: 12px; } .cfeed { left: 12px; } .topbar { flex-wrap: wrap; gap: .3em; } }
   @media (max-width: 860px) { .live { min-height: 0; } .screen { min-height: 700px; } .cfeed { width: calc(100% - 32px); } .msgr { height: 75vh; } }
 </style>
@@ -198,7 +204,7 @@
     </div>
     <section id="seller" class="seller hide" aria-label="Panel del vendedor simulado">
       <p class="snote"><span class="demo">SOLO DEMO</span> Panel del vendedor simulado en tu navegador. Lo que hagas aquí no afecta a la tienda real ni se guarda. Los demás clientes son ficticios.</p>
-      <nav class="stabs" id="stabs">
+      <nav class="stabs" id="stabs" data-scrolltabs>
         <button type="button" data-st="live" class="on">Live</button>
         <button type="button" data-st="pagados">Pagados <span class="cnt" id="sc-pagados"></span></button>
         <button type="button" data-st="pendientes">Apartados pendientes <span class="cnt" id="sc-pendientes"></span></button>
@@ -211,7 +217,8 @@
     <p class="note muted" id="modenote"></p>
   </div>
 </div>
-<button type="button" class="jump hide" id="jump">Te respondimos en Messenger ↓</button>
+<button type="button" class="jump hide" id="jump" aria-live="polite"><span class="ji"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4V5Z"/></svg></span><span class="jt"><b>La tienda te respondió en Messenger</b><small id="jumptext"></small></span><span class="ja">Ver ↓</span></button>
+<script src="/tabscroll.js"></script>
 <script src="/select.js"></script>
 <script src="/sim-local.js"></script>
 <script src="/sim.js"></script>

@@ -31,17 +31,35 @@
     document.getElementById('stepText').textContent = st.querySelector('.t small').textContent;
     document.getElementById('where').textContent = panels[i].dataset.where;
   }
+  const grid = document.querySelector('.how-grid');
+  let inView = false;
   function run() {
     clearInterval(timer);
+    if (!inView || document.hidden) return;
     timer = setInterval(() => showStep((current + 1) % steps.length), 5000);
+  }
+  function setActive(v) {
+    if (v === inView) return;
+    inView = v;
+    grid.classList.toggle('paused', !v);
+    if (v) showStep(current);
+    run();
   }
   steps.forEach((s, k) => s.setAttribute('aria-label', 'Paso ' + (k + 1) + ': ' + s.querySelector('.t b').textContent));
   steps.forEach((s, k) => s.addEventListener('click', () => {
     showStep(k);
     run();
   }));
+  grid.classList.add('paused');
   showStep(0);
-  run();
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((es) => es.forEach((e) => setActive(e.isIntersecting)), { threshold: 0.4 }).observe(grid);
+  } else setActive(true);
+  document.addEventListener('visibilitychange', () => {
+    grid.classList.toggle('paused', document.hidden || !inView);
+    if (!document.hidden && inView) showStep(current);
+    run();
+  });
 
   const dlg = document.getElementById('featDlg');
   const body = document.getElementById('featBody');

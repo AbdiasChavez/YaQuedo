@@ -25,7 +25,9 @@
 <meta name="twitter:image" content="https://yaquedo.onrender.com/og-etiqueta.png">
 <style>
   .wrap { max-width: 1100px; margin: 0 auto; padding: 1em; }
-  nav.tabs { display: flex; gap: .3em; overflow-x: auto; padding: .6em 1em; background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 57px; z-index: 4; }
+  .tscroll:has(> nav.tabs) { position: sticky; top: 57px; z-index: 4; background: #fff; }
+  nav.tabs { display: flex; gap: .3em; overflow-x: auto; padding: .6em 1em; background: #fff; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+  nav.tabs::-webkit-scrollbar { display: none; }
   nav.tabs button { background: transparent; color: var(--muted); white-space: nowrap; }
   nav.tabs button.on { background: var(--lima); color: var(--ink); }
   nav.tabs .count { background: var(--brand); color: #fff; border-radius: 99px; padding: 0 .45em; font-size: .8em; margin-left: .3em; }
@@ -52,7 +54,7 @@
     table { display: block; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
     td, th { white-space: nowrap; }
     .topbar { flex-wrap: wrap; gap: .4em; }
-    nav.tabs { top: 0; position: relative; }
+    .tscroll:has(> nav.tabs) { top: 0; position: relative; }
     .card { padding: .9em; }
   }
 </style>
@@ -68,7 +70,7 @@
 </div></div>
 
 <div id="main" class="hide">
-  <nav class="tabs">
+  <nav class="tabs" data-scrolltabs>
     <button data-tab="live" class="on">Live</button>
     <button data-tab="pagados">Pagados<span class="count hide" id="cpaid"></span></button>
     <button data-tab="pendientes">Apartados pendientes<span class="count hide" id="cpend"></span></button>
@@ -88,6 +90,7 @@
     <section id="t-ajustes" class="stack"></section>
   </div>
 </div>
+<script src="/tabscroll.js"></script>
 <script src="/select.js"></script>
 <script src="/panel.js"></script>
 </body>
