@@ -193,6 +193,24 @@ function block(clientId) {
   afterChange();
 }
 
+function forget(clientId) {
+  const c = clients.get(clientId);
+  if (!c || c.status === 'deleted') return { error: 'No existe ese cliente' };
+  const busy = db.prepare("SELECT 1 FROM charges ch JOIN orders o ON o.id=ch.order_id WHERE o.client_id=? AND ch.status IN ('creating','pending','uncertain')").get(clientId);
+  if (busy) return { error: 'Tiene un cobro en curso. Espera a que se pague o venza para eliminarlo.' };
+  db.prepare("UPDATE waitlist SET status='dropped' WHERE client_id=? AND status='waiting'").run(clientId);
+  for (const o of db.prepare("SELECT id FROM orders WHERE client_id=? AND status='open'").all(clientId)) cancel(o.id, { notifyClient: false, by: 'cliente eliminado' });
+  db.transaction(() => {
+    db.prepare("UPDATE clients SET name='Cliente eliminado', phone=NULL, address=NULL, fb_user_id=NULL, conv_state=NULL, conv_data=NULL, ext_id=?, status='deleted', vip=0 WHERE id=?").run('eliminado-' + clientId, clientId);
+    db.prepare('UPDATE orders SET phone=NULL, address=NULL WHERE client_id=?').run(clientId);
+    db.prepare("UPDATE charges SET phone='' WHERE order_id IN (SELECT id FROM orders WHERE client_id=?)").run(clientId);
+    db.prepare('DELETE FROM sim_messages WHERE client_id=?').run(clientId);
+  })();
+  audit('cliente_eliminado', { client_id: clientId, detail: 'Datos personales borrados a petición; pagos conservados sin datos de contacto' });
+  afterChange();
+  return { ok: true };
+}
+
 function summaryData(clientId, liveId) {
   const live = lives.get(liveId);
   const os = openOrders(clientId, liveId).map((o) => ({ ...o, lines: lines(o.id), total: total(o.id), deadline: deadline(o, live), charge: activeCharge(o.id) }));
@@ -245,4 +263,4 @@ function listPaid() {
     .map((o) => ({ ...o, lines: lines(o.id), total: total(o.id), charge: db.prepare("SELECT * FROM charges WHERE order_id=? AND status='paid' ORDER BY id DESC LIMIT 1").get(o.id) }));
 }
 
-module.exports = { get, lines, total, metrics, deadline, retier, activeCharge, openOrders, hold, release, processWaitlist, cancel, cancelLine, block, summaryData, close, sweep, listPending, listPaid, priorityReason };
+module.exports = { get, lines, total, metrics, deadline, retier, activeCharge, openOrders, hold, release, processWaitlist, cancel, cancelLine, block, forget, summaryData, close, sweep, listPending, listPaid, priorityReason };

@@ -335,6 +335,12 @@ p.post('/clients/:id/:action', wrap((req, res) => {
   bus.emit('panel', { type: 'clients' });
   res.json({ ok: true });
 }));
+p.delete('/clients/:id', wrap((req, res) => {
+  const r = orders.forget(idParam(req));
+  if (r.error) return fail(res, 409, r.error);
+  bus.emit('panel', { type: 'clients' });
+  res.json({ ok: true });
+}));
 p.get('/audit', (_req, res) => res.json(db.prepare(`SELECT a.id, a.type, a.detail, a.created_at, c.name cname FROM audit a
   LEFT JOIN clients c ON c.id=a.client_id ORDER BY a.id DESC LIMIT 300`).all()));
 p.post('/settings', wrap((req, res) => {

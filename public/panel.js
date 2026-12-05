@@ -191,6 +191,7 @@ function counts(paid, pending) {
 async function renderClients() {
   const cs = await api('GET', 'clients');
   $('#t-clientes').innerHTML = `<div class="card"><p class="muted">El score sube con pedidos pagados y baja con pedidos vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.</p>
+    <p class="muted">Si un cliente pide que borres sus datos, usa "Eliminar datos": se borran su nombre, celular y dirección, y sus pagos quedan en el historial sin datos de contacto.</p>
     <table><tr><th>Cliente</th><th>Canal</th><th>Nivel</th><th>Score</th><th>Pagados</th><th>Vencidos</th><th>Estado</th><th>Acciones</th></tr>
     ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${(c.channel === 'sim' ? `Simulador · ${c.mode === 'jurado' ? 'jurado' : 'general'} <span class="demo">DEMO</span>` : { messenger: 'Messenger', seed: 'Ejemplo precargado <span class="demo">DEMO</span>' }[c.channel] || esc(c.channel))}</td>
       <td>${pill(LEVEL[c.score.level])}${c.vip ? ' <span class="muted">(manual)</span>' : ''}</td><td>${c.score.value}</td><td>${c.score.paid}</td><td>${c.score.expired}</td>
@@ -198,6 +199,7 @@ async function renderClients() {
         <button class="ghost small" data-cact="${c.vip ? 'unvip' : 'vip'}" data-id="${c.id}">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>
         ${c.status === 'suspect' ? `<button class="ghost small" data-cact="unsuspect" data-id="${c.id}">Quitar de sospechosos</button>` : ''}
         ${c.status === 'blocked' ? `<button class="ghost small" data-cact="unblock" data-id="${c.id}">Desbloquear</button>` : `<button class="danger small" data-block="${c.id}">Bloquear</button>`}
+        <button class="ghost small" data-forget="${c.id}" data-name="${esc(c.name || 'este cliente')}">Eliminar datos</button>
       </td></tr>`).join('')}</table></div>`;
 }
 
@@ -256,6 +258,10 @@ document.addEventListener('click', async (e) => {
       if (!confirm('¿Cancelar todos sus apartados y bloquear a este cliente?')) return;
       await api('POST', `clients/${b.dataset.block}/block`);
       toast('Cliente bloqueado');
+    } else if (b.dataset.forget) {
+      if (!confirm(`¿Eliminar los datos de ${b.dataset.name}? Se cancelan sus apartados y se borran su nombre, celular y dirección. Sus pagos quedan en el historial sin datos de contacto. No se puede deshacer.`)) return;
+      await api('DELETE', `clients/${b.dataset.forget}`);
+      toast('Datos del cliente eliminados');
     } else if (b.dataset.cact) {
       await api('POST', `clients/${b.dataset.id}/${b.dataset.cact}`);
       toast('Listo');

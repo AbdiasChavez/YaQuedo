@@ -326,7 +326,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     luis.addr = 'Av. Hidalgo 45, Col. Centro, C.P. 70000, Juchitán de Zaragoza, Oaxaca';
     coco.addr = 'Calle 5 de Mayo 8, Col. Guichivere, C.P. 70760, Santo Domingo Tehuantepec, Oaxaca';
     const say = (p, text, act) => {
-      if (status() !== 'live') return;
+      if (status() !== 'live' || p.status === 'deleted') return;
       onComment({ name: p.name, text });
       if (act) act();
     };
@@ -393,7 +393,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       for (const p of people) for (const x of p.paid) paid.push({ name: p.name, me: p.me, addr: p.addr || '—', phone: p.phone ? maskPhone(p.phone) : '—', lines: x.lines, amount: x.amount, at: hour(x.at), tracking: x.tracking, ts: x.at });
       paid.sort((a, b) => b.ts - a.ts);
       const waits = waitlist.filter((w) => w.qty > 0).map((w) => ({ name: (people.find((p) => p.id === w.pid) || {}).name, code: w.code, qty: w.qty }));
-      const clients = people.map((p) => ({ id: p.id, name: p.name, me: p.me, level: p.vip ? 'vip' : p.level, vip: p.vip, status: p.status, paid: p.paid.length + p.prior }));
+      const clients = people.filter((p) => p.status !== 'deleted').map((p) => ({ id: p.id, name: p.name, me: p.me, level: p.vip ? 'vip' : p.level, vip: p.vip, status: p.status, paid: p.paid.length + p.prior }));
       return {
         status: status(),
         title: live ? live.title : 'Live de demostración',
@@ -436,6 +436,24 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       note(p.status === 'blocked' ? 'bloqueado' : 'desbloqueado', `${p.name} ${p.status === 'blocked' ? 'fue bloqueado' : 'fue desbloqueado'}`);
       if (p.status === 'blocked' && piecesOf(p) && !p.charge) release(p, 'cancelado');
       changed();
+    },
+    forget(id) {
+      const p = people.find((x) => x.id === id);
+      if (!p || p.status === 'deleted') return '';
+      if (p.charge) return 'Tiene un cobro en curso. Espera a que se pague o venza para eliminarlo.';
+      if (piecesOf(p)) release(p, 'cancelado');
+      for (const w of waitlist) if (w.pid === p.id) w.qty = 0;
+      const name = p.name;
+      Object.assign(p, { name: 'Cliente eliminado', addr: '', phone: '', vip: false, status: 'deleted' });
+      note('eliminado', 'Se eliminaron los datos personales de un cliente; sus pagos quedan sin datos de contacto');
+      if (p.me) {
+        me = person(name, { me: true });
+        payStep = {};
+        conv = null;
+        bot({ text: 'La tienda eliminó tus datos. Si vuelves a pedir, empezamos de cero como cliente nuevo.' });
+      }
+      changed();
+      return '';
     },
     toggleVip(id) {
       const p = people.find((x) => x.id === id);

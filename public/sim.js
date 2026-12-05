@@ -265,7 +265,7 @@ function renderSeller() {
     h += d.pending.length ? d.pending.map((x) => `<div class="ord${x.me ? ' mine' : ''}"><div class="top"><b>${who(x)}</b><span>${x.tier === 'priority' ? pill('Prioridad', 'brand') : pill('Apartado rápido')} ${x.paying ? pill('Pagando', 'warn') : ''}</span></div>${lineList(x.lines)}<span><b>Total $${x.total.toFixed(2)}</b> <span class="muted">· ${esc(x.deadline)}</span></span><div class="acts"><button data-sact="cancel" data-id="${x.id}" class="ghost">Cancelar pedido</button></div></div>`).join('') : '<p class="empty">No hay apartados pendientes.</p>';
     if (d.waits.length) h += `<div class="card"><h3 style="margin:0 0 .5em">Lista de espera</h3>${d.waits.map((w) => `<div>${esc(w.name)} · #${w.code} x${w.qty}</div>`).join('')}</div>`;
   } else if (stab === 'clientes') {
-    h += `<div class="card tbl"><table><thead><tr><th>Cliente</th><th>Nivel</th><th>Estado</th><th>Compras</th><th></th></tr></thead><tbody>${d.clients.map((c) => `<tr><td>${who(c)}</td><td>${pill(LEVEL[c.level] || c.level, c.level === 'nuevo' ? '' : 'brand')}</td><td>${pill(...STATUS[c.status])}</td><td>${c.paid}</td><td><span class="acts"><button data-sact="vip" data-id="${c.id}" class="ghost">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>${c.status === 'suspect' ? `<button data-sact="restore" data-id="${c.id}" class="ghost">Restaurar</button>` : `<button data-sact="block" data-id="${c.id}" class="ghost">${c.status === 'blocked' ? 'Desbloquear' : 'Bloquear'}</button>`}</span></td></tr>`).join('')}</tbody></table></div>`;
+    h += `<div class="card tbl"><table><thead><tr><th>Cliente</th><th>Nivel</th><th>Estado</th><th>Compras</th><th></th></tr></thead><tbody>${d.clients.map((c) => `<tr><td>${who(c)}</td><td>${pill(LEVEL[c.level] || c.level, c.level === 'nuevo' ? '' : 'brand')}</td><td>${pill(...STATUS[c.status])}</td><td>${c.paid}</td><td><span class="acts"><button data-sact="vip" data-id="${c.id}" class="ghost">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>${c.status === 'suspect' ? `<button data-sact="restore" data-id="${c.id}" class="ghost">Restaurar</button>` : `<button data-sact="block" data-id="${c.id}" class="ghost">${c.status === 'blocked' ? 'Desbloquear' : 'Bloquear'}</button>`}<button data-sact="forget" data-id="${c.id}" class="ghost">Eliminar datos</button></span></td></tr>`).join('')}</tbody></table></div>`;
   } else if (stab === 'historial') {
     h += `<div class="card slog">${d.log.map((l) => `<div><b>${esc(l.at)}</b>${esc(l.text)}</div>`).join('') || '<p class="empty">Sin movimientos todavía.</p>'}</div>`;
   } else if (stab === 'reglas') {
@@ -291,6 +291,10 @@ $('#sbody').addEventListener('click', (e) => {
   else if (a === 'stock') local.addStock(+b.dataset.code, +b.dataset.d);
   else if (a === 'cancel') {
     const msg = local.cancel(id);
+    if (msg) alert(msg);
+  } else if (a === 'forget') {
+    if (!confirm('¿Eliminar los datos de este cliente? Se cancelan sus apartados y se borran su nombre, celular y dirección. Sus pagos quedan sin datos de contacto.')) return;
+    const msg = local.forget(id);
     if (msg) alert(msg);
   } else if (a === 'vip') local.toggleVip(id);
   else if (a === 'block') local.toggleBlock(id);

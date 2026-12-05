@@ -60,7 +60,7 @@ function setConv(id, state, data) {
 }
 
 function list() {
-  return db.prepare('SELECT * FROM clients ORDER BY id DESC').all().map((c) => ({ ...c, score: score(c) }));
+  return db.prepare("SELECT * FROM clients WHERE status!='deleted' ORDER BY id DESC").all().map((c) => ({ ...c, score: score(c) }));
 }
 
 const simulated = (c) => require('./config').pey.mock || (c && c.channel === 'sim' && c.sim_mode !== 'jurado');
