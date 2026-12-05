@@ -37,8 +37,8 @@ async function loadState() {
   $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0] : '';
   $('#items').innerHTML = s.items.map((i) => `<div class="item ${i.available > 0 ? '' : 'out'}"><b>#${i.code}</b> ${esc(i.name)} · $${i.price} · ${i.available > 0 ? 'quedan ' + i.available : 'agotado'}</div>`).join('');
   $('#modenote').textContent = mock
-    ? 'Modo simulado: el cobro CoDi se representa con una tarjeta de “app bancaria”. En modo real, el cobro llega como notificación a la app de tu banco por $0.01.'
-    : 'Modo real: el cobro CoDi de $0.01 llega como notificación a la app de tu banco. Lo pagas tú y se deposita en la cuenta de pruebas de pey.';
+    ? 'SOLO DEMO · pey en modo simulado: el cobro CoDi se representa con una tarjeta de “app bancaria”. En la implementación real, el cobro llega como notificación a la app del banco del cliente por el monto real del pedido.'
+    : 'SOLO DEMO · Todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.';
 }
 
 let lastQuick = [];
@@ -48,7 +48,7 @@ function render(m) {
   const btns = (m.buttons || []).map((b) => `<button data-p="${esc(b.payload)}" data-t="${esc(b.title)}">${esc(b.title)}</button>`).join('');
   chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir}">${esc(m.text)}${btns ? `<div class="btns">${btns}</div>` : ''}</div>`);
   if (m.bankAccept && mock) {
-    chat.insertAdjacentHTML('beforeend', `<div class="bank">🏦 <b>Tu app bancaria (simulada)</b><br>Cobro CoDi pendiente de “Ya Quedo”.<br><button class="small" data-bank="${m.bankAccept}" style="margin-top:.5em">Aceptar pago</button></div>`);
+    chat.insertAdjacentHTML('beforeend', `<div class="bank"><span class="demo">SOLO DEMO</span> 🏦 <b>Tu app bancaria (simulada)</b><br>Cobro CoDi pendiente de “Ya Quedo”.<br><button class="small" data-bank="${m.bankAccept}" style="margin-top:.5em">Aceptar pago</button></div>`);
   }
   if (m.dir === 'bot') lastQuick = m.quick || [];
   $('#quick').innerHTML = lastQuick.map((q) => `<button data-p="${esc(q.payload)}" data-t="${esc(q.title)}">${esc(q.title)}</button>`).join('');

@@ -43,16 +43,18 @@
 </style>
 </head>
 <body>
-<div class="topbar"><a class="logo" href="/">Ya <b>Quedó</b></a><span class="muted">Simulador para el jurado</span></div>
+<div class="topbar"><a class="logo" href="/">Ya <b>Quedó</b></a><span class="muted">Simulador para el jurado <span class="demo">SOLO DEMO</span></span></div>
+<div class="demo-banner"><b>Simulador de demostración.</b> Esta página no existe en la implementación real: ahí el cliente comenta en Facebook Live y paga desde Messenger. Aquí se usan el mismo servidor, la misma lógica y los mismos cobros CoDi.</div>
 
 <div class="wrap">
   <div id="gate" class="gate card">
     <h2>Entra al live de prueba</h2>
     <p class="muted">Usa el mismo servidor y la misma lógica que el bot de Messenger. Abre otra pestaña para simular a un segundo cliente.</p>
-    <label>Código de acceso</label><input id="code" autocomplete="off">
+    <label>Código de acceso <span class="demo">SOLO DEMO</span></label><input id="code" autocomplete="off">
     <label>Tu nombre</label><input id="name" maxlength="40" placeholder="Ej. Ana López">
-    <label>Tipo de cliente</label>
-    <select id="persona"><option value="nuevo">Cliente nuevo</option><option value="frecuente">Cliente frecuente (con compras anteriores)</option></select>
+    <label>Modo demo: simular un cliente con compras anteriores <span class="demo">SOLO DEMO</span></label>
+    <select id="persona"><option value="nuevo">No, entrar como cliente nuevo</option><option value="frecuente">Sí, crear 3 compras anteriores (cliente frecuente)</option></select>
+    <p class="muted" style="font-size:.85em;margin:.4em 0 0">En Messenger el cliente no elige nada: su nivel se calcula solo con su historial de compras, y el vendedor puede marcarlo como VIP desde el panel.</p>
     <div class="row" style="margin-top:1em"><button id="enter">Entrar</button><span id="gerr" class="muted"></span></div>
   </div>
 

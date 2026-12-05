@@ -34,6 +34,20 @@ Además, puede cancelar apartados sin pagar, quitar piezas, bloquear clientes y 
 
 El simulador usa el mismo servidor, la misma lógica y los mismos cobros CoDi que el bot de Messenger. En modo real, el cobro de $0.01 llega a la app bancaria de quien prueba.
 
+## Qué es solo de la demo
+
+Estos elementos existen para que el jurado pueda probar el proyecto y no forman parte de la implementación real. En la interfaz llevan la etiqueta **SOLO DEMO**.
+
+| Elemento | En la implementación real |
+|---|---|
+| Simulador web (`/simulador`) y su código de acceso | El cliente comenta en Facebook Live y paga desde Messenger |
+| Opción "simular un cliente con compras anteriores" | El nivel se calcula solo con el historial; el vendedor puede marcar VIP |
+| Clientes de ejemplo precargados y el "Live de demostración" automático | El vendedor crea sus lives y los clientes llegan solos |
+| Cobros limitados a $0.01 (`PEY_MAX_AMOUNT`) | Se cobra el monto real del pedido |
+| Cuenta de pruebas de pey como destino del dinero | El dinero llega a la CLABE del vendedor |
+| Tope diario de cobros y límite por número | Sin topes artificiales |
+| "App bancaria" simulada (solo sin API key) | La notificación llega a la app real del banco |
+
 ## Seguridad
 
 - Un pago solo se confirma con el webhook de pey verificado con [Standard Webhooks](https://www.standardwebhooks.com/) (HMAC-SHA256, tolerancia de 5 minutos). Los avisos repetidos se ignoran por `webhook-id`.

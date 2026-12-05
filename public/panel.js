@@ -159,7 +159,7 @@ async function renderPaid() {
   const html = Object.values(groups).map((g) => `<div class="order"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><span class="muted">${g.phone ? '📱 ' + esc(g.phone) : ''}</span></div>
     ${g.orders.map((o) => `<div style="margin-top:.5em"><div class="muted">📦 ${esc(o.address || 'Sin dirección')} · pagado ${dt(o.paid_at)} ${o.flagged ? pill(['Revisar: pieza no disponible', 'bad']) : ''}</div>
       <ul>${o.lines.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — ${money(l.qty * l.price)}</li>`).join('')}</ul>
-      <div><b>Total ${money(o.total)}</b> <span class="muted">· cobro CoDi ${money(o.charge && o.charge.amount)} · rastreo ${esc((o.charge && o.charge.tracking_key) || '—')}</span></div></div>`).join('')}</div>`).join('');
+      <div><b>Total ${money(o.total)}</b> <span class="muted">· cobro CoDi ${money(o.charge && o.charge.amount)} · rastreo ${esc((o.charge && o.charge.tracking_key) || '—')}</span>${o.charge && o.charge.amount < o.total ? ' <span class="demo">DEMO: cobro limitado</span>' : ''}</div></div>`).join('')}</div>`).join('');
   $('#t-pagados').innerHTML = `<p class="muted">Solo pedidos con pago confirmado por el webhook firmado de pey. Esto es lo que hay que enviar.</p>` + (html || '<div class="card muted">Aún no hay pedidos pagados.</div>');
 }
 
@@ -188,7 +188,7 @@ async function renderClients() {
   const cs = await api('GET', 'clients');
   $('#t-clientes').innerHTML = `<div class="card"><p class="muted">El score sube con pedidos pagados y baja con pedidos vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.</p>
     <table><tr><th>Cliente</th><th>Canal</th><th>Nivel</th><th>Score</th><th>Pagados</th><th>Vencidos</th><th>Estado</th><th>Acciones</th></tr>
-    ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${{ sim: 'Simulador', messenger: 'Messenger', seed: 'Histórico' }[c.channel] || c.channel}</td>
+    ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${{ sim: 'Simulador <span class="demo">DEMO</span>', messenger: 'Messenger', seed: 'Ejemplo precargado <span class="demo">DEMO</span>' }[c.channel] || esc(c.channel)}</td>
       <td>${pill(LEVEL[c.score.level])}${c.vip ? ' <span class="muted">(manual)</span>' : ''}</td><td>${c.score.value}</td><td>${c.score.paid}</td><td>${c.score.expired}</td>
       <td>${pill(CSTATUS[c.status])}</td><td class="row">
         <button class="ghost small" data-cact="${c.vip ? 'unvip' : 'vip'}" data-id="${c.id}">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>
@@ -225,11 +225,16 @@ function renderSettings() {
   $('#t-ajustes').innerHTML = `<div class="card"><h3>Cobros</h3>
     <p>${ov.settings.charges_enabled ? pill(['Cobros activos', 'ok']) : pill(['Cobros pausados', 'bad'])}</p>
     <button class="${ov.settings.charges_enabled ? 'danger' : ''}" id="kill">${ov.settings.charges_enabled ? 'Pausar todos los cobros (emergencia)' : 'Reactivar cobros'}</button>
-    <p class="muted">Cobros generados hoy: ${ov.counters.chargesToday} de ${ov.counters.dailyCap}.</p></div>
+    </div>
+    <div class="card"><h3>Límites de la demo <span class="demo">SOLO DEMO</span></h3>
+      <p class="muted">Protegen la demostración pública contra abuso. En la implementación real, el vendedor no tendría estos topes.</p>
+      <ul><li>Cobros generados hoy: ${ov.counters.chargesToday} de ${ov.counters.dailyCap} (tope diario).</li>
+      <li>Máximo 3 cobros por número celular al día.</li>
+      <li>Monto máximo por cobro: ${m.maxAmount > 0 ? money(m.maxAmount) : 'sin tope'}.</li></ul></div>
     <div class="card"><h3>Conexiones</h3>
-      <p>pey: ${m.mock ? pill(['Simulado', 'warn']) : pill(['Producción', 'ok'])} ${m.maxAmount > 0 ? `· monto máximo por cobro ${money(m.maxAmount)}` : ''}</p>
+      <p>pey: ${m.mock ? pill(['Simulado', 'warn']) + ' <span class="demo">SOLO DEMO</span>' : pill(['Producción', 'ok'])}</p>
       <p>Messenger: ${m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])}</p>
-      <p><a href="/simulador" target="_blank">Abrir simulador de cliente</a></p></div>`;
+      <p><a href="/simulador" target="_blank">Abrir simulador de cliente</a> <span class="demo">SOLO DEMO</span></p></div>`;
   $('#kill').onclick = async () => (await api('POST', 'settings', { charges_enabled: !ov.settings.charges_enabled }), refresh());
 }
 
@@ -263,7 +268,7 @@ async function refresh() {
   busy = true;
   try {
     ov = await api('GET', 'overview');
-    $('#modepill').innerHTML = ov.mode.mock ? pill(['pey simulado', 'warn']) : pill(['pey producción', 'ok']);
+    $('#modepill').innerHTML = (ov.mode.mock ? pill(['pey simulado', 'warn']) : pill(['pey producción', 'ok'])) + (ov.mode.maxAmount > 0 ? ' <span class="demo">DEMO: cobros de ' + money(ov.mode.maxAmount) + '</span>' : '');
     if (tab === 'live') renderLive();
     if (tab === 'pagados') await renderPaid();
     if (tab === 'pendientes') await renderPending();

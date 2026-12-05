@@ -45,5 +45,7 @@ table { width: 100%; border-collapse: collapse; font-size: .92em; }
 th, td { text-align: left; padding: .5em .4em; border-bottom: 1px solid var(--line); vertical-align: top; }
 th { color: var(--muted); font-weight: 600; font-size: .85em; }
 .hide { display: none !important; }
+.demo { display: inline-block; padding: .05em .5em; border: 1px dashed #8a6d00; border-radius: 6px; background: #fff8d6; color: #6b5400; font-size: .75em; font-weight: 700; letter-spacing: .02em; vertical-align: middle; }
+.demo-banner { background: #fff8d6; border-bottom: 1px dashed #8a6d00; color: #6b5400; padding: .55em 1.2em; font-size: .9em; }
 .toast { position: fixed; bottom: 1em; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: .6em 1em; border-radius: 10px; z-index: 50; }
 @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } }
