@@ -110,4 +110,11 @@
     }
   }), { threshold: 0.12 });
   items.forEach((el) => io.observe(el));
+
+  const btabs = [...document.querySelectorAll('.btabs button')];
+  const bpanes = [...document.querySelectorAll('.bpane')];
+  btabs.forEach((b) => b.addEventListener('click', () => {
+    btabs.forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    bpanes.forEach((p) => p.classList.toggle('on', p.dataset.b === b.dataset.b));
+  }));
 })();

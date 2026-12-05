@@ -1,6 +1,7 @@
 // Modo general del simulador: todo ocurre en este navegador, incluido el panel del vendedor.
 // No se envía ni se guarda nada en el servidor; solo se lee el catálogo del live.
 window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
+  const V = window.YQValidate;
   const PAY = { title: 'Pagar', payload: 'PAGAR' };
   const SUMMARY = { title: 'Mi pedido', payload: 'RESUMEN' };
   const MIN = 60000;
@@ -190,7 +191,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     }
     if (!me.addr) {
       conv = 'addr';
-      return { text: '📦 ¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".\n\nEn el modo general nada de esto se guarda: puedes inventar los datos.' };
+      return { text: `📦 ¿A dónde te enviamos tu pedido? Escríbela en este formato, separando con comas:\n${V.FORMAT}\n\nEjemplo: ${V.SAMPLE}\n\nO escribe "recojo en tienda".\n\nEn el modo general nada de esto se guarda: puedes inventar los datos.` };
     }
     if (!payStep.addrOk) {
       conv = 'addrConfirm';
@@ -198,7 +199,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     }
     if (!me.phone) {
       conv = 'phone';
-      return { text: '📱 Escribe tu celular de 10 dígitos. Ahí te llega el cobro CoDi, en la app de tu banco.' };
+      return { text: '📱 Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567. Ahí te llega el cobro CoDi, en la app de tu banco.' };
     }
     if (!payStep.phoneOk) {
       conv = 'phoneConfirm';
@@ -232,16 +233,16 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   function handleText(text) {
     if (me.status === 'blocked') return null;
     if (conv === 'addr') {
-      const a = text.trim().slice(0, 300);
-      if (a.length < 4) return { text: 'Escribe una dirección un poco más completa, o "recojo en tienda".' };
-      me.addr = a;
+      const a = V.address(text.slice(0, 300));
+      if (!a.ok) return { text: a.error };
+      me.addr = a.value;
       payStep.addrOk = true;
       return proceedPay();
     }
     if (conv === 'phone') {
-      const d = text.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
-      if (!/^\d{10}$/.test(d)) return { text: 'El celular debe tener 10 dígitos, sin lada internacional. Intenta de nuevo.' };
-      me.phone = d;
+      const ph = V.phone(text);
+      if (!ph.ok) return { text: ph.error };
+      me.phone = ph.value;
       payStep.phoneOk = true;
       return proceedPay();
     }
@@ -271,12 +272,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     if (p === 'ADDR_CHANGE') {
       conv = 'addr';
       me.addr = '';
-      return { text: 'Escribe la nueva dirección, o "recojo en tienda".' };
+      return { text: `Escribe la nueva dirección con el formato:\n${V.FORMAT}\n\nO escribe "recojo en tienda".` };
     }
     if (p === 'PHONE_CHANGE') {
       conv = 'phone';
       me.phone = '';
-      return { text: 'Escribe tu celular de 10 dígitos.' };
+      return { text: 'Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567.' };
     }
     return null;
   }
@@ -322,8 +323,8 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     const luis = person('Luis', { phone: '9710000000' });
     const coco = person('Coco', { phone: '9580000000' });
     mari.addr = 'Recojo en tienda';
-    luis.addr = 'Av. Hidalgo 45, Juchitán';
-    coco.addr = 'Calle 5 de Mayo 8, Tehuantepec';
+    luis.addr = 'Av. Hidalgo 45, Col. Centro, C.P. 70000, Juchitán de Zaragoza, Oaxaca';
+    coco.addr = 'Calle 5 de Mayo 8, Col. Guichivere, C.P. 70760, Santo Domingo Tehuantepec, Oaxaca';
     const say = (p, text, act) => {
       if (status() !== 'live') return;
       onComment({ name: p.name, text });

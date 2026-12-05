@@ -6,6 +6,7 @@ const orders = require('./orders');
 const charges = require('./charges');
 const notify = require('./notify');
 const cfg = require('./config');
+const V = require('../public/validate');
 
 const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -86,7 +87,7 @@ async function proceedPay(client, data) {
   }
   if (!client.address) {
     clients.setConv(client.id, 'pay_address', data);
-    return { text: `📦 ¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".\n\nTus datos se usan solo para tu pedido y tu pago. Al continuar aceptas el aviso de privacidad: ${cfg.publicUrl}/privacidad` };
+    return { text: `📦 ¿A dónde te enviamos tu pedido? Escríbela en este formato, separando con comas:\n${V.FORMAT}\n\nEjemplo: ${V.SAMPLE}\n\nO escribe "recojo en tienda".\n\nTus datos se usan solo para tu pedido y tu pago. Al continuar aceptas el aviso de privacidad: ${cfg.publicUrl}/privacidad` };
   }
   if (!data.addrOk) {
     clients.setConv(client.id, 'pay_address_confirm', data);
@@ -94,7 +95,7 @@ async function proceedPay(client, data) {
   }
   if (!client.phone) {
     clients.setConv(client.id, 'pay_phone', data);
-    return { text: '📱 Escribe tu celular de 10 dígitos. Ahí te llega el cobro CoDi, en la app de tu banco.' };
+    return { text: '📱 Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567. Ahí te llega el cobro CoDi, en la app de tu banco.' };
   }
   if (!data.phoneOk) {
     clients.setConv(client.id, 'pay_phone_confirm', data);
@@ -126,21 +127,22 @@ async function handleConv(client, text, payload) {
   const data = client.conv_data ? JSON.parse(client.conv_data) : {};
   const st = client.conv_state;
   if (st === 'pay_address' && text) {
-    const addr = text.trim().slice(0, 300);
-    if (addr.length < 4) return { text: 'Escribe una dirección un poco más completa, o "recojo en tienda".' };
-    require('./db').db.prepare('UPDATE clients SET address=? WHERE id=?').run(addr, client.id);
+    const a = V.address(text.slice(0, 300));
+    if (!a.ok) return { text: a.error };
+    require('./db').db.prepare('UPDATE clients SET address=? WHERE id=?').run(a.value, client.id);
     return proceedPay(clients.get(client.id), { ...data, addrOk: true });
   }
   if (st === 'pay_address_confirm') {
     if (payload === 'ADDR_OK' || /^(si|sí|ok|va|correcto)\b/i.test(norm(text))) return proceedPay(client, { ...data, addrOk: true });
     if (payload === 'ADDR_CHANGE' || /cambiar/.test(norm(text))) {
       clients.setConv(client.id, 'pay_address', data);
-      return { text: 'Escribe la nueva dirección, o "recojo en tienda".' };
+      return { text: `Escribe la nueva dirección con el formato:\n${V.FORMAT}\n\nO escribe "recojo en tienda".` };
     }
   }
   if (st === 'pay_phone' && text) {
-    const digits = text.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
-    if (!/^\d{10}$/.test(digits)) return { text: 'El celular debe tener 10 dígitos, sin lada internacional. Intenta de nuevo.' };
+    const ph = V.phone(text);
+    if (!ph.ok) return { text: ph.error };
+    const digits = ph.value;
     const other = !clients.simulated(client) && require('./db').db.prepare("SELECT id FROM clients WHERE phone=? AND id!=? AND (channel!='sim' OR sim_mode='jurado')").get(digits, client.id);
     if (other) return { text: 'Ese número ya está registrado en otra cuenta. Usa tu propio celular.' };
     require('./db').db.prepare('UPDATE clients SET phone=? WHERE id=?').run(digits, client.id);
@@ -150,7 +152,7 @@ async function handleConv(client, text, payload) {
     if (payload === 'PHONE_OK' || /^(si|sí|ok|va|correcto)\b/i.test(norm(text))) return proceedPay(client, { ...data, phoneOk: true });
     if (payload === 'PHONE_CHANGE' || /cambiar/.test(norm(text))) {
       clients.setConv(client.id, 'pay_phone', data);
-      return { text: 'Escribe tu celular de 10 dígitos.' };
+      return { text: 'Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567.' };
     }
   }
   return undefined;
