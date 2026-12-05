@@ -139,6 +139,17 @@
   .road span { line-height: 1.45; color: #374151; }
   .faqs { display: flex; flex-wrap: wrap; gap: 2.5em; }
   .faqs .left { flex: 1 1 260px; }
+  .faq-art { position: sticky; top: 90px; height: 340px; margin-top: 2.5em; }
+  .faq-art > span { position: absolute; will-change: transform; }
+  .fa-q { left: 8%; top: 10px; width: 150px; height: 150px; border-radius: 50%; background: var(--lima); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 92px; line-height: 1; }
+  .fa-b { padding: .75em 1em; border-radius: 18px; font-size: .95em; font-weight: 500; box-shadow: 0 12px 28px -14px rgba(15,15,16,.35); white-space: nowrap; }
+  .fa-b small { display: block; font-size: .85em; color: #6b7280; font-weight: 500; }
+  .fa-b1 { left: 34%; top: 70px; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .fa-b2 { left: 4%; top: 190px; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .fa-b3 { left: 46%; top: 262px; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; font-family: var(--display); font-weight: 700; }
+  .fa-tag { right: 6%; top: 0; width: 64px; height: 64px; transform: rotate(-12deg); }
+  .fa-tag svg { width: 100%; height: 100%; display: block; }
+  @media (max-width: 860px) { .faq-art { display: none; } }
   .faqs .list { flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
   .faqs details { border: 1px solid var(--line); border-radius: 18px; padding: 0 1.25em; }
   .faqs summary { cursor: pointer; list-style: none; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1em; font-weight: 600; font-size: 1.05em; }
@@ -146,9 +157,12 @@
   .faqs summary::after { content: "+"; font-size: 1.5em; font-weight: 400; transition: transform .2s; }
   .faqs details[open] summary::after { transform: rotate(45deg); }
   .faqs details p { margin: 0 0 1.1em; line-height: 1.55; color: #4b5563; }
-  .final { margin: 0 auto 4em; padding: 3.8em 2.5em; border-radius: 32px; background: var(--lima); display: flex; flex-direction: column; text-align: center; gap: 1.5em; align-items: center; justify-content: center; }
-  .final h2 { margin: 0; font-size: clamp(1.8em, 4vw, 2.75em); }
-  .final p { margin: .5em 0 0; font-size: 1.1em; }
+  .final { margin: 0 auto 4em; padding: 1.4em 1.6em 1.4em 1.4em; border-radius: 24px; background: var(--lima); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1em 2em; }
+  .final .fl { display: flex; align-items: center; gap: 1.1em; min-width: 0; }
+  .final .fic { width: 64px; height: 64px; flex: none; border-radius: 18px; background: var(--ink); display: grid; place-items: center; }
+  .final .fic svg { width: 40px; height: 40px; }
+  .final h2 { margin: 0; font-size: clamp(1.35em, 2.4vw, 1.75em); }
+  .final p { margin: .25em 0 0; font-size: 1em; }
   footer { border-top: 1px solid var(--line); }
   footer .wrap { padding: 1.8em 1.5em 2.5em; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .8em; font-size: .88em; color: var(--muted); }
   footer .links { display: flex; gap: 1em; }
@@ -169,7 +183,7 @@
     .band .inner { padding: 3.5em 1.5em; }
     .vs > div, .feat { padding: 1.4em; }
     .stage { padding: 1.1em; min-height: 0; }
-    .final { padding: 2.2em 1.5em; border-radius: 24px; }
+    .final { padding: 1.3em; }
     .final .btn { width: 100%; justify-content: center; }
     .cta .btn { width: 100%; justify-content: center; }
     .cta { width: 100%; }
@@ -333,7 +347,15 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
   </section>
 
   <section class="sec reveal faqs">
-    <div class="left"><p class="eyebrow">PREGUNTAS</p><h2 class="h2" style="margin-bottom:0">Antes de tu primer live.</h2></div>
+    <div class="left"><p class="eyebrow">PREGUNTAS</p><h2 class="h2" style="margin-bottom:0">Antes de tu primer live.</h2>
+      <div class="faq-art" aria-hidden="true">
+        <span class="fa-q" data-speed="0.12">?</span>
+        <span class="fa-b fa-b1" data-speed="-0.08">¿Cuánto cuesta el #3?</span>
+        <span class="fa-b fa-b2" data-speed="0.06">#3 Bolsa tejida · $320<small>Quedan 4</small></span>
+        <span class="fa-b fa-b3" data-speed="-0.14">QUIERO #3</span>
+        <span class="fa-tag" data-speed="0.2"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 16H98a12 12 0 0 1 12 12V92a12 12 0 0 1-12 12H38L8 60Z" fill="#b8f23a" stroke="#0f0f10" stroke-width="6" stroke-linejoin="round"/><circle cx="32" cy="60" r="7" fill="#0f0f10"/><path d="M50 62L64 76L92 44" fill="none" stroke="#0f0f10" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </div>
     <div class="list">
       <details><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel desde el navegador.</p></details>
       <details><summary>¿Qué es CoDi?</summary><p>Es el sistema de cobros digitales de Banco de México. El cobro llega como notificación a la app del banco del cliente y el dinero se transfiere por SPEI.</p></details>
@@ -346,7 +368,7 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
   </section>
 
   <section class="final reveal">
-    <div><h2>Pruébalo como cliente.</h2><p>Comenta, aparta y paga en el simulador. Tarda dos minutos.</p></div>
+    <div class="fl"><span class="fic"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 16H98a12 12 0 0 1 12 12V92a12 12 0 0 1-12 12H38L8 60Z" fill="#b8f23a" stroke="#0f0f10" stroke-width="6" stroke-linejoin="round"/><circle cx="32" cy="60" r="7" fill="#0f0f10"/><path d="M50 62L64 76L92 44" fill="none" stroke="#0f0f10" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><h2>Pruébalo como cliente.</h2><p>Comenta, aparta y paga en el simulador. Tarda dos minutos.</p></div></div>
     <a class="btn" href="/simulador">Abrir el simulador</a>
   </section>
   </div>

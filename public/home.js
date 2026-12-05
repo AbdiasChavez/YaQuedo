@@ -56,6 +56,26 @@
   dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
   dlg.addEventListener('close', () => lastFeat && lastFeat.focus());
 
+  const art = [...document.querySelectorAll('.faq-art [data-speed]')];
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (art.length && !still) {
+    const box = document.querySelector('.faq-art');
+    let ticking = false;
+    const move = () => {
+      ticking = false;
+      const r = box.getBoundingClientRect();
+      const d = r.top + r.height / 2 - window.innerHeight / 2;
+      art.forEach((el) => {
+        const rot = el.classList.contains('fa-tag') ? ' rotate(' + (-12 + d * 0.03) + 'deg)' : '';
+        el.style.transform = 'translateY(' + (d * +el.dataset.speed).toFixed(1) + 'px)' + rot;
+      });
+    };
+    window.addEventListener('scroll', () => {
+      if (!ticking) { ticking = true; requestAnimationFrame(move); }
+    }, { passive: true });
+    move();
+  }
+
   const items = document.querySelectorAll('.reveal');
   if (!('IntersectionObserver' in window)) return items.forEach((el) => el.classList.add('seen'));
   const io = new IntersectionObserver((entries) => entries.forEach((e) => {
