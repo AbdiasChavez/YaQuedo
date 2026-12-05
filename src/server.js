@@ -68,7 +68,7 @@ app.get('/api/public/info', (_req, res) => res.json({ mock: cfg.pey.mock, messen
 app.get('/api/public/live', sec.limit('public-live', 120, 60000), (_req, res) => {
   const st = liveState();
   const live = lives.active() || lives.current();
-  const rules = live ? { quick_hold_min: live.quick_hold_min, threshold_type: live.threshold_type, threshold_value: live.threshold_value, max_unpaid: live.max_unpaid, score_priority: live.score_priority, score_min_level: live.score_min_level } : null;
+  const rules = live ? { quick_hold_min: live.quick_hold_min, threshold_type: live.threshold_type, threshold_value: live.threshold_value, max_unpaid: live.max_unpaid, score_priority: live.score_priority, score_min_level: live.score_min_level, pay_window_min: live.pay_window_min } : null;
   res.json({ live: st.live, items: st.items.map(({ code, name, price, available }) => ({ code, name, price, available })), rules });
 });
 
@@ -199,12 +199,15 @@ app.post('/api/panel/login', sec.sameOrigin, sec.limit('login', 20, 15 * 60000),
     res.setHeader('Retry-After', String(wait));
     return fail(res, 429, `Demasiados intentos. Espera ${Math.ceil(wait / 60)} min.`);
   }
-  if (!safeEqual(String(req.body.password || ''), cfg.adminPassword)) {
+  const given = String(req.body.password || '');
+  const isJury = !!cfg.demoCode && safeEqual(given.trim().toLowerCase(), cfg.demoCode.toLowerCase());
+  if (!safeEqual(given, cfg.adminPassword) && !isJury) {
     sec.loginFailed(req.ip);
     audit('login_fallido', { detail: 'Intento fallido de acceso al panel' });
     return fail(res, 401, 'Contraseña incorrecta');
   }
   sec.loginOk(req.ip);
+  if (isJury) audit('login_jurado', { detail: 'Acceso al panel con la clave del jurado' });
   const exp = String(now() + 12 * 3600000);
   res.setHeader('Set-Cookie', `yq=${exp}.${sig(exp)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200${req.secure ? '; Secure' : ''}`);
   res.json({ ok: true });

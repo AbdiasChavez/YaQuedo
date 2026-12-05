@@ -108,6 +108,35 @@
   .mbox { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
   .mbox input { min-height: 44px; }
   .note { font-size: .85em; margin-top: 1em; }
+  #viewseg { margin-left: auto; }
+  .seller { display: flex; flex-direction: column; gap: 1em; }
+  .snote { margin: 0; font-size: .9em; color: var(--muted); }
+  .stabs { display: flex; gap: .3em; overflow-x: auto; padding: 4px; border-radius: 14px; background: var(--soft); scrollbar-width: none; }
+  .stabs button { flex: none; min-height: 42px; padding: 0 1em; border-radius: 10px; background: transparent; color: #4b5563; font-weight: 600; white-space: nowrap; }
+  .stabs button:hover { background: #e5e7eb; }
+  .stabs button.on { background: var(--ink); color: #fff; }
+  .stabs .cnt:not(:empty) { margin-left: .3em; padding: 0 .45em; border-radius: 99px; background: var(--lima); color: var(--ink); font-size: .8em; }
+  .sbody { display: flex; flex-direction: column; gap: 1em; }
+  .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7em; }
+  .kp div { padding: .8em 1em; border-radius: 14px; border: 1px solid var(--line); }
+  .kp b { display: block; font-family: var(--display); font-size: 1.6em; }
+  .shead { display: flex; flex-wrap: wrap; gap: .8em; align-items: center; justify-content: space-between; }
+  .shead h3 { margin: 0; font-size: 1.3em; }
+  .tbl { overflow-x: auto; }
+  .tbl td, .tbl th { white-space: nowrap; }
+  .stp { display: inline-flex; gap: .3em; align-items: center; }
+  .stp button { width: 32px; height: 32px; padding: 0; border-radius: 8px; background: var(--soft); color: var(--ink); }
+  .ord { padding: 1em; border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: .5em; }
+  .ord.mine { border-color: var(--ink); }
+  .ord .top { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; justify-content: space-between; }
+  .ord ul { margin: 0; padding-left: 1.1em; }
+  .acts { display: flex; flex-wrap: wrap; gap: .4em; }
+  .acts button { min-height: 36px; padding: 0 .9em; border-radius: 10px; font-size: .88em; }
+  .acts .ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .slog div { padding: .55em 0; border-bottom: 1px solid var(--line); font-size: .92em; }
+  .slog b { color: var(--muted); font-weight: 500; margin-right: .5em; }
+  .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .4em 1em; }
+  .empty { color: var(--muted); padding: 1em 0; }
   .jump { white-space: nowrap; font-size: .95em; position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 20; min-height: 44px; padding: 0 18px; border-radius: 99px; background: var(--ink); color: #fff; box-shadow: 0 10px 24px rgba(0,0,0,.25); }
   @media (max-width: 600px) { .wrap { padding: .75em .75em 2em; } .live, .msgr { border-radius: 22px; } .board { top: 64px; width: auto; left: 12px; right: 12px; } .cfeed { left: 12px; } .topbar { flex-wrap: wrap; gap: .3em; } }
   @media (max-width: 860px) { .live { min-height: 0; } .screen { min-height: 700px; } .cfeed { width: calc(100% - 32px); } .msgr { height: 75vh; } }
@@ -119,11 +148,15 @@
 
 <div class="wrap">
   <div class="modebar">
-    <div class="seg" role="radiogroup" aria-label="Modo de la demo">
+    <div class="seg" id="modeseg" role="radiogroup" aria-label="Modo de la demo">
       <button type="button" role="radio" data-mode="general" aria-checked="true">General</button>
       <button type="button" role="radio" data-mode="jurado" aria-checked="false">Jurado</button>
     </div>
     <span class="modehint" id="modehint"></span>
+    <div class="seg hide" id="viewseg" role="radiogroup" aria-label="Vista">
+      <button type="button" role="radio" data-view="cliente" aria-checked="true">Vista del cliente</button>
+      <button type="button" role="radio" data-view="vendedor" aria-checked="false">Panel del vendedor</button>
+    </div>
   </div>
   <div id="gate" class="gate card">
     <h2>Entra al live de prueba</h2>
@@ -163,10 +196,23 @@
         <form class="mbox" id="mform"><label class="sr" for="mtext">Mensaje para la tienda</label><input id="mtext" placeholder="Escribe un mensaje…" autocomplete="off"><button>Enviar</button></form>
       </section>
     </div>
+    <section id="seller" class="seller hide" aria-label="Panel del vendedor simulado">
+      <p class="snote"><span class="demo">SOLO DEMO</span> Panel del vendedor simulado en tu navegador. Lo que hagas aquí no afecta a la tienda real ni se guarda. Los demás clientes son ficticios.</p>
+      <nav class="stabs" id="stabs">
+        <button type="button" data-st="live" class="on">Live</button>
+        <button type="button" data-st="pagados">Pagados <span class="cnt" id="sc-pagados"></span></button>
+        <button type="button" data-st="pendientes">Apartados pendientes <span class="cnt" id="sc-pendientes"></span></button>
+        <button type="button" data-st="clientes">Clientes</button>
+        <button type="button" data-st="historial">Historial</button>
+        <button type="button" data-st="reglas">Reglas</button>
+      </nav>
+      <div id="sbody" class="sbody"></div>
+    </section>
     <p class="note muted" id="modenote"></p>
   </div>
 </div>
 <button type="button" class="jump hide" id="jump">Te respondimos en Messenger ↓</button>
+<script src="/select.js"></script>
 <script src="/sim-local.js"></script>
 <script src="/sim.js"></script>
 </body>

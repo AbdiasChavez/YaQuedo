@@ -1,5 +1,6 @@
-// Modo general del simulador: todo ocurre en este navegador. No se envía ni se guarda nada en el servidor.
-window.YQLocal = function YQLocal({ onMsg, onLive, onComment }) {
+// Modo general del simulador: todo ocurre en este navegador, incluido el panel del vendedor.
+// No se envía ni se guarda nada en el servidor; solo se lee el catálogo del live.
+window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   const PAY = { title: 'Pagar', payload: 'PAGAR' };
   const SUMMARY = { title: 'Mi pedido', payload: 'RESUMEN' };
   const MIN = 60000;
@@ -16,43 +17,68 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment }) {
   const OFF = 'Solo tomo pedidos durante el live. Fuera del live no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
 
   let live = null;
-  let rules = { quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente' };
+  let statusOverride = null;
+  let closedAt = 0;
+  let rules = { quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', pay_window_min: 120 };
   let base = [];
-  let me = { name: 'Cliente', persona: 'nuevo' };
-  const held = {};
-  const sold = {};
-  const waiting = {};
-  let tier = 'quick';
-  let quickUntil = 0;
-  let addr = '';
-  let phone = '';
-  let conv = null;
-  let charge = null;
+  const extra = {};
+  const people = [];
+  const waitlist = [];
+  const log = [];
+  const timers = [];
   let seq = 0;
+  let me = null;
 
+  const status = () => statusOverride || (live ? live.status : 'none');
   const item = (code) => base.find((i) => i.code === code);
-  const lines = () => base.filter((i) => held[i.code]).map((i) => ({ code: i.code, name: i.name, price: i.price, qty: held[i.code] }));
-  const total = () => lines().reduce((s, l) => s + l.qty * l.price, 0);
-  const pieces = () => lines().reduce((s, l) => s + l.qty, 0);
+  const count = (field, code) => people.reduce((s, p) => s + (p[field][code] || 0), 0);
+  const avail = (code) => {
+    const it = item(code);
+    return it ? Math.max(0, it.available + (extra[code] || 0) - count('held', code) - count('sold', code)) : 0;
+  };
+  const linesOf = (p, field = 'held') => base.filter((i) => p[field][i.code]).map((i) => ({ code: i.code, name: i.name, price: i.price, qty: p[field][i.code] }));
+  const totalOf = (p) => linesOf(p).reduce((s, l) => s + l.qty * l.price, 0);
+  const piecesOf = (p) => linesOf(p).reduce((s, l) => s + l.qty, 0);
   const linesText = (ls) => ls.map((l) => `• #${l.code} ${l.name} x${l.qty} — ${money(l.qty * l.price)}`).join('\n');
-  const frequent = () => me.persona === 'frecuente' && rules.score_priority && rules.score_min_level !== 'vip';
   const thresholdText = () => {
     const v = rules.threshold_value;
     if (rules.threshold_type === 'amount') return `${money(v)} o más en total`;
     if (rules.threshold_type === 'items') return `${v} productos distintos o más`;
     return `${v} piezas o más`;
   };
-  const metric = () => (rules.threshold_type === 'amount' ? total() : rules.threshold_type === 'items' ? lines().length : pieces());
-  const isPriority = () => frequent() || Number(rules.quick_hold_min) === 0 || metric() >= rules.threshold_value;
-  const ruleLine = () => {
-    if (live && live.status === 'closed') return 'Tienes hasta el cierre del plazo de pago para pagar.';
-    if (tier === 'priority') return frequent() ? 'Por ser cliente frecuente, te guardamos tu pedido hasta el final del live.' : 'Te guardamos tu pedido hasta el final del live.';
-    return `Apartado hasta las ${hour(quickUntil)}. Si llevas ${thresholdText()}, te lo guardamos hasta el final del live.`;
+  const metric = (p) => (rules.threshold_type === 'amount' ? totalOf(p) : rules.threshold_type === 'items' ? linesOf(p).length : piecesOf(p));
+  const frequent = (p) => p.vip || (!!rules.score_priority && (rules.score_min_level === 'vip' ? p.vip : p.level !== 'nuevo'));
+  const isPriority = (p) => frequent(p) || Number(rules.quick_hold_min) === 0 || metric(p) >= rules.threshold_value;
+  const closeAt = () => closedAt + rules.pay_window_min * MIN;
+  const deadline = (p) => {
+    let d = p.tier === 'quick' ? p.quickUntil : Infinity;
+    if (status() === 'closed') d = Math.min(d, closeAt());
+    return d;
   };
-  const canPay = () => !charge && total() > 0;
-  const btns = () => (canPay() ? [PAY, SUMMARY] : [SUMMARY]);
+  const ruleLine = (p) => {
+    if (status() === 'closed') return `Tienes hasta las ${hour(deadline(p))} para pagar.`;
+    if (p.tier === 'priority') return frequent(p) ? 'Por ser cliente frecuente, te guardamos tu pedido hasta el final del live.' : 'Te guardamos tu pedido hasta el final del live.';
+    return `Apartado hasta las ${hour(p.quickUntil)}. Si llevas ${thresholdText()}, te lo guardamos hasta el final del live.`;
+  };
+  const canPay = (p) => !p.charge && totalOf(p) > 0 && p.status === 'normal';
+  const btns = (p) => (canPay(p) ? [PAY, SUMMARY] : [SUMMARY]);
   const bot = (m) => onMsg({ dir: 'bot', ...m });
   const user = (text) => onMsg({ dir: 'user', text });
+  const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+  function note(type, text) {
+    log.unshift({ t: Date.now(), type, text });
+    if (log.length > 80) log.pop();
+  }
+  const changed = () => {
+    onLive();
+    if (onSeller) onSeller();
+  };
+
+  function person(name, opts = {}) {
+    const p = { id: ++seq, name, me: !!opts.me, level: opts.level || 'nuevo', vip: false, status: 'normal', held: {}, sold: {}, tier: 'quick', quickUntil: 0, charge: null, charges: 0, addr: '', phone: opts.phone || '', paid: [], prior: opts.prior || 0 };
+    people.push(p);
+    return p;
+  }
 
   async function refresh() {
     try {
@@ -60,226 +86,387 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment }) {
       const s = await r.json();
       live = s.live;
       base = s.items || [];
-      if (s.rules) rules = s.rules;
+      if (s.rules) rules = { ...rules, ...s.rules };
     } catch {
       /* sin conexión: se conserva lo último */
     }
-    onLive();
+    changed();
   }
 
-  function summary() {
-    if (!total()) return { text: 'Aún no tienes piezas apartadas. ' + HELP };
-    const parts = [`${linesText(lines())}\nTotal: ${money(total())}`];
-    parts.push(charge ? `Tienes un cobro activo hasta las ${hour(charge.expires)}. Revisa la app de tu banco.` : ruleLine());
-    return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: btns() };
-  }
-
-  function want(qty, code) {
-    if (!live || live.status !== 'live') return { text: 'Ahorita no hay un live activo. ' + OFF };
+  function hold(p, code, qty) {
     const it = item(code);
-    if (!it) return { text: `No encontré el #${code}. En este live van: ${base.map((i) => '#' + i.code).join(', ') || 'ninguno todavía'}.`, buttons: [SUMMARY] };
-    const out = [];
-    let mine = held[code] || 0;
+    const room = Math.max(0, rules.max_unpaid - piecesOf(p));
+    if (!room) return { error: 'max' };
     let ask = qty;
-    const room = Math.max(0, rules.max_unpaid - pieces());
-    if (!room) return { text: `Llegaste al máximo de ${rules.max_unpaid} piezas apartadas sin pagar. Paga tu pedido para seguir apartando.`, buttons: [SUMMARY] };
     let capped = false;
     if (ask > room) {
       ask = room;
       capped = true;
     }
-    const avail = Math.max(0, it.available - mine - (sold[code] || 0));
-    const got = Math.min(ask, avail);
+    const got = Math.min(ask, avail(code));
     const wait = ask - got;
     if (got > 0) {
-      if (!pieces()) {
-        tier = 'quick';
-        quickUntil = Date.now() + rules.quick_hold_min * MIN;
+      if (!piecesOf(p)) {
+        p.tier = 'quick';
+        p.quickUntil = Date.now() + rules.quick_hold_min * MIN;
       }
-      held[code] = mine + got;
-      out.push(`✅ Apartado: ${it.name} (#${code}) x${got} — ${money(got * it.price)}`);
-      if (wait > 0) out.push(`Del #${code} ya no quedaban más; te anoté ${wait} en lista de espera.`);
-    } else {
-      out.push(`😕 Se agotó el #${code} (${it.name}). Te anoté en la lista de espera; si se libera, te aviso.`);
+      p.held[code] = (p.held[code] || 0) + got;
+      note('apartado', `${p.name} apartó #${code} ${it.name} x${got}`);
     }
-    if (wait > 0) waiting[code] = (waiting[code] || 0) + wait;
-    if (capped) out.push('Ajustamos la cantidad al máximo de piezas sin pagar.');
+    if (wait > 0) {
+      waitlist.push({ pid: p.id, code, qty: wait, at: Date.now() });
+      note('espera', `${p.name} quedó en espera de #${code} x${wait}`);
+    }
     let upgraded = false;
-    if (got > 0 && tier === 'quick' && isPriority()) {
-      tier = 'priority';
+    if (got > 0 && p.tier === 'quick' && isPriority(p)) {
+      p.tier = 'priority';
       upgraded = true;
-      out.push('🎉 Con eso, te guardamos tu pedido hasta el final del live.');
     }
-    onLive();
-    if (got > 0) {
-      out.push(`Llevas ${money(total())} en este pedido.${upgraded ? '' : ' ' + ruleLine()}`);
-      return { text: out.join('\n'), buttons: btns() };
+    return { it, got, wait, capped, upgraded };
+  }
+
+  function holdReply(p, code, qty) {
+    if (status() !== 'live') return { text: 'Ahorita no hay un live activo. ' + OFF };
+    const it = item(code);
+    if (!it) return { text: `No encontré el #${code}. En este live van: ${base.map((i) => '#' + i.code).join(', ') || 'ninguno todavía'}.`, buttons: [SUMMARY] };
+    const r = hold(p, code, qty);
+    if (r.error === 'max') return { text: `Llegaste al máximo de ${rules.max_unpaid} piezas apartadas sin pagar. Paga tu pedido para seguir apartando.`, buttons: [SUMMARY] };
+    const out = [];
+    if (r.got > 0) {
+      out.push(`✅ Apartado: ${it.name} (#${code}) x${r.got} — ${money(r.got * it.price)}`);
+      if (r.wait > 0) out.push(`Del #${code} ya no quedaban más; te anoté ${r.wait} en lista de espera.`);
+    } else out.push(`😕 Se agotó el #${code} (${it.name}). Te anoté en la lista de espera; si se libera, te aviso.`);
+    if (r.capped) out.push('Ajustamos la cantidad al máximo de piezas sin pagar.');
+    if (r.upgraded) out.push('🎉 Con eso, te guardamos tu pedido hasta el final del live.');
+    changed();
+    if (r.got > 0) {
+      out.push(`Llevas ${money(totalOf(p))} en este pedido.${r.upgraded ? '' : ' ' + ruleLine(p)}`);
+      return { text: out.join('\n'), buttons: btns(p) };
     }
     return { text: out.join('\n'), buttons: [SUMMARY] };
   }
 
-  function parseWant(text) {
-    const m = norm(text).match(/^quiero\s+(?:(\d{1,3})\s+)?#(\d{1,4})$/);
-    if (!m) return null;
-    return { qty: +(m[1] || 1), code: +m[2] };
+  function release(p, why) {
+    const codes = Object.keys(p.held).map(Number);
+    for (const k of codes) delete p.held[k];
+    p.tier = 'quick';
+    note(why === 'vencido' ? 'vencido' : 'cancelado', `${why === 'vencido' ? 'Venció el apartado de' : 'La tienda canceló el pedido de'} ${p.name}`);
+    for (const c of codes) processWaitlist(c);
+    changed();
   }
 
-  function proceedPay(step = {}) {
-    if (!total()) {
+  function processWaitlist(code) {
+    for (const w of waitlist) {
+      if (w.code !== code || w.qty <= 0) continue;
+      const p = people.find((x) => x.id === w.pid);
+      if (!p || p.status === 'blocked') continue;
+      const n = Math.min(w.qty, avail(code));
+      if (!n) break;
+      if (!piecesOf(p)) {
+        p.tier = 'quick';
+        p.quickUntil = Date.now() + rules.quick_hold_min * MIN;
+      }
+      p.held[code] = (p.held[code] || 0) + n;
+      w.qty -= n;
+      if (p.tier === 'quick' && isPriority(p)) p.tier = 'priority';
+      note('espera', `Se liberó #${code} y pasó a ${p.name} (x${n})`);
+      if (p.me) bot({ text: `🎉 Se liberó el #${code} (${item(code).name}) y ya es tuyo: x${n}. ${ruleLine(p)}`, buttons: btns(p) });
+    }
+  }
+
+  function summary(p) {
+    if (!totalOf(p)) return { text: 'Aún no tienes piezas apartadas. ' + HELP };
+    const parts = [`${linesText(linesOf(p))}\nTotal: ${money(totalOf(p))}`];
+    parts.push(p.charge ? `Tienes un cobro activo hasta las ${hour(p.charge.expires)}. Revisa la app de tu banco.` : ruleLine(p));
+    return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: btns(p) };
+  }
+
+  let payStep = {};
+  let conv = null;
+  function proceedPay() {
+    if (!totalOf(me)) {
       conv = null;
       return { text: 'No tienes piezas apartadas por pagar. ' + HELP };
     }
-    if (!addr) {
+    if (!me.addr) {
       conv = 'addr';
       return { text: '📦 ¿A dónde te enviamos tu pedido? Escribe tu dirección, o "recojo en tienda".\n\nEn el modo general nada de esto se guarda: puedes inventar los datos.' };
     }
-    if (!step.addrOk) {
+    if (!payStep.addrOk) {
       conv = 'addrConfirm';
-      return { text: `¿Te lo enviamos a: ${addr}?`, quick: [{ title: 'Sí', payload: 'ADDR_OK' }, { title: 'Cambiar', payload: 'ADDR_CHANGE' }] };
+      return { text: `¿Te lo enviamos a: ${me.addr}?`, quick: [{ title: 'Sí', payload: 'ADDR_OK' }, { title: 'Cambiar', payload: 'ADDR_CHANGE' }] };
     }
-    if (!phone) {
+    if (!me.phone) {
       conv = 'phone';
       return { text: '📱 Escribe tu celular de 10 dígitos. Ahí te llega el cobro CoDi, en la app de tu banco.' };
     }
-    if (!step.phoneOk) {
+    if (!payStep.phoneOk) {
       conv = 'phoneConfirm';
-      return { text: `¿Te enviamos el cobro al celular ${maskPhone(phone)}?`, quick: [{ title: 'Sí', payload: 'PHONE_OK' }, { title: 'Cambiar', payload: 'PHONE_CHANGE' }] };
+      return { text: `¿Te enviamos el cobro al celular ${maskPhone(me.phone)}?`, quick: [{ title: 'Sí', payload: 'PHONE_OK' }, { title: 'Cambiar', payload: 'PHONE_CHANGE' }] };
     }
     conv = null;
-    charge = { id: ++seq, amount: total(), expires: Date.now() + 10 * MIN };
+    me.charges += 1;
+    me.charge = { id: ++seq, amount: totalOf(me), expires: Date.now() + 10 * MIN };
+    note('cobro', `Cobro CoDi simulado a ${me.name} por ${money(me.charge.amount)}`);
+    changed();
     return {
-      text: `📲 Modo general de la demo: simulamos un cobro CoDi por ${money(charge.amount)} (celular ${maskPhone(phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(charge.expires)}.\nEn cuanto se confirme, te aviso aquí con la evidencia del pago.`,
-      bankAccept: charge.id,
+      text: `📲 Modo general de la demo: simulamos un cobro CoDi por ${money(me.charge.amount)} (celular ${maskPhone(me.phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(me.charge.expires)}.\nEn cuanto se confirme, te aviso aquí con la evidencia del pago.`,
+      bankAccept: me.charge.id,
     };
   }
-  let payStep = {};
 
   function startPay() {
-    if (charge) return { text: `Ya tienes un cobro activo hasta las ${hour(charge.expires)}. Revisa la app de tu banco y acéptalo ahí.` };
+    if (me.status === 'blocked') return null;
+    if (me.status === 'suspect') return { text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' };
+    if (me.charge) return { text: `Ya tienes un cobro activo hasta las ${hour(me.charge.expires)}. Revisa la app de tu banco y acéptalo ahí.` };
+    if (totalOf(me) && me.charges >= 3) return { text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' };
     payStep = {};
-    return proceedPay(payStep);
+    return proceedPay();
+  }
+
+  function parseWant(text) {
+    const m = norm(text).match(/^quiero\s+(?:(\d{1,3})\s+)?#(\d{1,4})$/);
+    return m ? { qty: +(m[1] || 1), code: +m[2] } : null;
   }
 
   function handleText(text) {
+    if (me.status === 'blocked') return null;
     if (conv === 'addr') {
       const a = text.trim().slice(0, 300);
       if (a.length < 4) return { text: 'Escribe una dirección un poco más completa, o "recojo en tienda".' };
-      addr = a;
+      me.addr = a;
       payStep.addrOk = true;
-      return proceedPay(payStep);
+      return proceedPay();
     }
     if (conv === 'phone') {
       const d = text.replace(/\D/g, '').replace(/^52(?=\d{10}$)/, '');
       if (!/^\d{10}$/.test(d)) return { text: 'El celular debe tener 10 dígitos, sin lada internacional. Intenta de nuevo.' };
-      phone = d;
+      me.phone = d;
       payStep.phoneOk = true;
-      return proceedPay(payStep);
+      return proceedPay();
     }
     if ((conv === 'addrConfirm' || conv === 'phoneConfirm') && /^(si|ok|va|correcto)\b/.test(norm(text))) return postbackReply(conv === 'addrConfirm' ? 'ADDR_OK' : 'PHONE_OK');
     const w = parseWant(text);
-    if (w) return want(w.qty, w.code);
+    if (w) return holdReply(me, w.code, w.qty);
     const t = norm(text);
-    if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return summary();
+    if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return summary(me);
     if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return startPay();
     const hi = `¡Hola ${me.name.split(' ')[0]}!`;
-    if (!live || live.status !== 'live') return { text: `${hi} Ahorita no hay un live activo. ${OFF}`, buttons: [SUMMARY] };
+    if (status() !== 'live') return { text: `${hi} Ahorita no hay un live activo. ${OFF}`, buttons: [SUMMARY] };
     return { text: `${hi} ${HELP}`, buttons: [SUMMARY] };
   }
 
   function postbackReply(p) {
+    if (me.status === 'blocked') return null;
     if (p === 'PAGAR') return startPay();
-    if (p === 'RESUMEN') return summary();
+    if (p === 'RESUMEN') return summary(me);
     if (p === 'ADDR_OK') {
       payStep.addrOk = true;
-      return proceedPay(payStep);
+      return proceedPay();
     }
     if (p === 'PHONE_OK') {
       payStep.phoneOk = true;
-      return proceedPay(payStep);
+      return proceedPay();
     }
     if (p === 'ADDR_CHANGE') {
       conv = 'addr';
-      addr = '';
+      me.addr = '';
       return { text: 'Escribe la nueva dirección, o "recojo en tienda".' };
     }
     if (p === 'PHONE_CHANGE') {
       conv = 'phone';
-      phone = '';
+      me.phone = '';
       return { text: 'Escribe tu celular de 10 dígitos.' };
     }
     return null;
   }
 
+  function settle(p, amount) {
+    const ls = linesOf(p);
+    for (const [k, v] of Object.entries(p.held)) p.sold[k] = (p.sold[k] || 0) + v;
+    for (const k of Object.keys(p.held)) delete p.held[k];
+    const t = Date.now();
+    const pay = { lines: ls, amount, at: t, tracking: 'SIM' + String(t).slice(-7) };
+    p.paid.unshift(pay);
+    p.charge = null;
+    p.charges = 0;
+    p.tier = 'quick';
+    note('pagado', `${p.name} pagó ${money(amount)} · rastreo ${pay.tracking}`);
+    changed();
+    return pay;
+  }
+
   function sweep() {
     const t = Date.now();
-    if (charge && t > charge.expires + MIN) {
-      charge = null;
-      bot({ text: 'Tu cobro venció sin pago. Si aún quieres tus piezas, toca Pagar para generar otro.', buttons: btns() });
-    }
-    if (!charge && tier === 'quick' && pieces() && t > quickUntil) {
-      for (const k of Object.keys(held)) delete held[k];
-      bot({ text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas en el live.' });
-      onLive();
+    for (const p of people) {
+      if (p.charge && t > p.charge.expires + MIN) {
+        p.charge = null;
+        note('vencido', `Venció el cobro de ${p.name}`);
+        if (p.charges >= 3) {
+          p.status = 'suspect';
+          note('sospechoso', `${p.name} pasó a sospechoso (3 cobros vencidos)`);
+          if (p.me) bot({ text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' });
+        } else if (p.me) bot({ text: `Tu cobro venció sin pago. Aún tienes tu pedido apartado ${Number.isFinite(deadline(p)) ? 'hasta las ' + hour(deadline(p)) : 'hasta el final del live'}. Toca Pagar para generar otro.`, buttons: btns(p) });
+        changed();
+      }
+      if (!p.charge && piecesOf(p) && t > deadline(p)) {
+        release(p, 'vencido');
+        if (p.me) bot({ text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas en el live.' });
+      }
     }
   }
 
-  const VIEWERS = [['Luis', '¡qué bonitas!'], ['Mari', '¿de qué tela es el rebozo?'], ['Coco', '¿hacen envíos a Juchitán?'], ['Pau', 'me encantan los aretes']];
-  let vi = 0;
-  function viewer() {
-    if (!live || live.status !== 'live') return;
-    const [n, t] = VIEWERS[vi++ % VIEWERS.length];
-    onComment({ name: n, text: t });
+  // Otros clientes del live, para ver competencia por las piezas y el panel con movimiento.
+  function crowd() {
+    const mari = person('Mari', { level: 'frecuente', phone: '9510000000', prior: 4 });
+    const luis = person('Luis', { phone: '9710000000' });
+    const coco = person('Coco', { phone: '9580000000' });
+    mari.addr = 'Recojo en tienda';
+    luis.addr = 'Av. Hidalgo 45, Juchitán';
+    coco.addr = 'Calle 5 de Mayo 8, Tehuantepec';
+    const say = (p, text, act) => {
+      if (status() !== 'live') return;
+      onComment({ name: p.name, text });
+      if (act) act();
+    };
+    later(() => say(luis, '¡qué bonitas!'), 1200);
+    later(() => say(mari, 'QUIERO #5', () => { hold(mari, 5, 1); changed(); }), 7000);
+    later(() => say(coco, '¿hacen envíos a Tehuantepec?'), 14000);
+    later(() => say(luis, 'QUIERO 2 #4', () => { hold(luis, 4, 2); changed(); }), 22000);
+    later(() => say(coco, 'QUIERO #6', () => { hold(coco, 6, 1); changed(); }), 40000);
+    later(() => say(mari, 'me encanta el rebozo'), 52000);
+    later(() => {
+      if (piecesOf(luis) && luis.status === 'normal') settle(luis, totalOf(luis));
+    }, 60000);
   }
 
   return {
     async join(name, persona) {
-      me = { name: name || 'Cliente', persona: persona === 'frecuente' ? 'frecuente' : 'nuevo' };
+      me = person(name || 'Cliente', { me: true, level: persona === 'frecuente' ? 'frecuente' : 'nuevo', prior: persona === 'frecuente' ? 3 : 0 });
       await refresh();
-      setInterval(refresh, 15000);
-      setInterval(sweep, 5000);
-      setTimeout(viewer, 1500);
-      setInterval(viewer, 25000);
+      note('live', 'Live de demostración en curso');
+      timers.push(setInterval(refresh, 15000));
+      timers.push(setInterval(sweep, 4000));
+      crowd();
       bot({ text: `¡Hola ${me.name.split(' ')[0]}! Soy el asistente de la tienda. ${HELP}` });
     },
     state() {
       return {
-        live,
-        items: base.map((i) => ({ ...i, available: Math.max(0, i.available - (held[i.code] || 0) - (sold[i.code] || 0)), mine: held[i.code] || 0, waiting: waiting[i.code] || 0 })),
-        me: { name: me.name, level: me.persona === 'frecuente' ? 'frecuente' : 'nuevo', status: 'normal', mode: 'general' },
+        live: live ? { ...live, status: status(), closedAt: closedAt ? hour(closedAt) : live.closedAt } : null,
+        items: base.map((i) => ({ ...i, available: avail(i.code), mine: me ? me.held[i.code] || 0 : 0, waiting: me ? waitlist.filter((w) => w.pid === me.id && w.code === i.code).reduce((s, w) => s + w.qty, 0) : 0 })),
+        me: { name: me ? me.name : '', level: me ? (me.vip ? 'vip' : me.level) : 'nuevo', status: me ? me.status : 'normal', mode: 'general' },
         mock: true,
       };
     },
     comment(text) {
       onComment({ name: me.name, text });
+      if (me.status === 'blocked') return;
       const w = parseWant(text);
       if (!w) return;
-      const reply = want(w.qty, w.code);
-      setTimeout(() => bot({ ...reply, fromComment: text }), 350);
+      const reply = holdReply(me, w.code, w.qty);
+      later(() => bot({ ...reply, fromComment: text }), 350);
     },
     message(text) {
       user(text);
       const reply = handleText(text);
-      if (reply) setTimeout(() => bot(reply), 300);
+      if (reply) later(() => bot(reply), 300);
     },
     postback(payload, title) {
       user(title || payload);
       const reply = postbackReply(payload);
-      if (reply) setTimeout(() => bot(reply), 300);
+      if (reply) later(() => bot(reply), 300);
     },
     bankAccept(id) {
-      if (!charge || charge.id !== id) throw new Error('El cobro ya no está vigente');
-      const ls = lines();
-      const amount = charge.amount;
-      charge = null;
-      for (const k of Object.keys(held)) {
-        sold[k] = (sold[k] || 0) + held[k];
-        delete held[k];
+      if (!me.charge || me.charge.id !== id) throw new Error('El cobro ya no está vigente');
+      const amount = me.charge.amount;
+      const pay = settle(me, amount);
+      const ev = [`Monto: ${money(amount)}`, `Fecha: ${dateTime(pay.at)}`, `Clave de rastreo: ${pay.tracking}`, `Operación: simulada-${id}`];
+      later(() => bot({ text: `✅ ¡Ya quedó! Tu pago se confirmó.\n\n${linesText(pay.lines)}\n\nEvidencia del pago (simulada):\n${ev.join('\n')}\n\nEn el modo general este pago es simulado: no se movió dinero ni se guardó ningún dato.`, buttons: [SUMMARY] }), 500);
+    },
+
+    // Panel del vendedor simulado
+    seller() {
+      const items = base.map((i) => ({ code: i.code, name: i.name, price: i.price, stock: i.available + (extra[i.code] || 0), held: count('held', i.code), sold: count('sold', i.code), available: avail(i.code) }));
+      const pending = people.filter((p) => piecesOf(p)).map((p) => ({ id: p.id, name: p.name, me: p.me, lines: linesOf(p), total: totalOf(p), tier: p.tier, deadline: Number.isFinite(deadline(p)) ? 'hasta las ' + hour(deadline(p)) : 'hasta el cierre del live', paying: !!p.charge, status: p.status }));
+      const paid = [];
+      for (const p of people) for (const x of p.paid) paid.push({ name: p.name, me: p.me, addr: p.addr || '—', phone: p.phone ? maskPhone(p.phone) : '—', lines: x.lines, amount: x.amount, at: hour(x.at), tracking: x.tracking, ts: x.at });
+      paid.sort((a, b) => b.ts - a.ts);
+      const waits = waitlist.filter((w) => w.qty > 0).map((w) => ({ name: (people.find((p) => p.id === w.pid) || {}).name, code: w.code, qty: w.qty }));
+      const clients = people.map((p) => ({ id: p.id, name: p.name, me: p.me, level: p.vip ? 'vip' : p.level, vip: p.vip, status: p.status, paid: p.paid.length + p.prior }));
+      return {
+        status: status(),
+        title: live ? live.title : 'Live de demostración',
+        kpis: { held: items.reduce((s, i) => s + i.held, 0), sold: items.reduce((s, i) => s + i.sold, 0), money: money(paid.reduce((s, x) => s + x.amount, 0)) },
+        items, pending, paid, clients, waits,
+        log: log.map((l) => ({ ...l, at: hour(l.t) })),
+        rules: { ...rules },
+        closeAt: closedAt ? hour(closeAt()) : '',
+      };
+    },
+    closeLive() {
+      if (status() !== 'live') return;
+      statusOverride = 'closed';
+      closedAt = Date.now();
+      note('live', `Live cerrado; plazo de pago hasta las ${hour(closeAt())}`);
+      if (piecesOf(me)) {
+        const s = summary(me);
+        bot({ ...s, text: '📺 Terminó el live. ' + s.text + '\n\nYa no tomo pedidos nuevos: solo te ayudo a pagar lo que apartaste. Para otros pedidos, escríbele directamente a la tienda.' });
       }
-      tier = 'quick';
-      onLive();
-      const t = Date.now();
-      const ev = [`Monto: ${money(amount)}`, `Fecha: ${dateTime(t)}`, `Clave de rastreo: SIM${String(t).slice(-7)}`, `Operación: simulada-${id}`];
-      setTimeout(() => bot({ text: `✅ ¡Ya quedó! Tu pago se confirmó.\n\n${linesText(ls)}\n\nEvidencia del pago (simulada):\n${ev.join('\n')}\n\nEn el modo general este pago es simulado: no se movió dinero ni se guardó ningún dato.`, buttons: [SUMMARY] }), 500);
+      changed();
+    },
+    reopenLive() {
+      statusOverride = 'live';
+      closedAt = 0;
+      note('live', 'Live reabierto (demo)');
+      changed();
+    },
+    cancel(id) {
+      const p = people.find((x) => x.id === id);
+      if (!p || !piecesOf(p)) return 'Ese pedido ya no tiene piezas apartadas.';
+      if (p.charge) return 'Este cliente está pagando en este momento. Se puede cancelar cuando venza su cobro.';
+      release(p, 'cancelado');
+      if (p.me) bot({ text: 'Tu apartado fue cancelado por la tienda.' });
+      return '';
+    },
+    toggleBlock(id) {
+      const p = people.find((x) => x.id === id);
+      if (!p) return;
+      p.status = p.status === 'blocked' ? 'normal' : 'blocked';
+      note(p.status === 'blocked' ? 'bloqueado' : 'desbloqueado', `${p.name} ${p.status === 'blocked' ? 'fue bloqueado' : 'fue desbloqueado'}`);
+      if (p.status === 'blocked' && piecesOf(p) && !p.charge) release(p, 'cancelado');
+      changed();
+    },
+    toggleVip(id) {
+      const p = people.find((x) => x.id === id);
+      if (!p) return;
+      p.vip = !p.vip;
+      if (p.vip && piecesOf(p)) p.tier = 'priority';
+      note('vip', `${p.name} ${p.vip ? 'ahora es VIP' : 'ya no es VIP'}`);
+      changed();
+    },
+    restore(id) {
+      const p = people.find((x) => x.id === id);
+      if (!p) return;
+      p.status = 'normal';
+      p.charges = 0;
+      note('desbloqueado', `${p.name} volvió a estado normal`);
+      changed();
+    },
+    addStock(code, delta) {
+      const it = item(code);
+      if (!it) return;
+      const next = (extra[code] || 0) + delta;
+      if (it.available + next < count('held', code) + count('sold', code)) return;
+      extra[code] = next;
+      note('stock', `Stock de #${code} ${delta > 0 ? '+' : ''}${delta}`);
+      if (delta > 0) processWaitlist(code);
+      changed();
+    },
+    setRules(r) {
+      rules = { ...rules, ...r };
+      for (const p of people) if (piecesOf(p) && p.tier === 'quick' && isPriority(p)) p.tier = 'priority';
+      note('reglas', 'Reglas del apartado actualizadas');
+      changed();
     },
   };
 };
