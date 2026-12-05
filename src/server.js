@@ -65,12 +65,20 @@ const sim = (req, res, next) => {
 const simAction = sec.limit('sim', 40, 60000, (req) => tokenOf(req) || req.ip);
 
 app.get('/api/public/info', (_req, res) => res.json({ mock: cfg.pey.mock, messenger: messenger.enabled() }));
+app.get('/api/public/live', sec.limit('public-live', 120, 60000), (_req, res) => {
+  const st = liveState();
+  const live = lives.active() || lives.current();
+  const rules = live ? { quick_hold_min: live.quick_hold_min, threshold_type: live.threshold_type, threshold_value: live.threshold_value, max_unpaid: live.max_unpaid, score_priority: live.score_priority, score_min_level: live.score_min_level } : null;
+  res.json({ live: st.live, items: st.items.map(({ code, name, price, available }) => ({ code, name, price, available })), rules });
+});
 
 app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
-  const jurado = req.body.mode === 'jurado';
-  if (jurado && !cfg.demoCode) return fail(res, 503, 'El modo jurado no está disponible');
-  if (jurado && !demoOk(req)) return fail(res, 401, 'code');
+  if (req.body.mode !== 'jurado') return fail(res, 400, 'El modo general funciona solo en tu navegador');
+  const jurado = true;
+  if (!cfg.demoCode) return fail(res, 503, 'El modo jurado no está disponible');
+  if (!demoOk(req)) return fail(res, 401, 'code');
   if (req.body.consent !== true) return fail(res, 400, 'Debes aceptar el aviso de privacidad');
+  if (req.body.phoneOwn !== true) return fail(res, 400, 'Debes confirmar que el celular es tuyo');
   const name = sec.str(req.body.name, 40) || 'Cliente';
   const token = crypto.randomBytes(16).toString('hex');
   const c = clients.upsert('sim', token, name);

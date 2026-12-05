@@ -33,6 +33,9 @@
   .seg button:hover { background: #e5e7eb; }
   .seg button[aria-checked="true"] { background: var(--ink); color: #fff; }
   .modehint { font-size: .9em; color: var(--muted); }
+  .gennote { margin: 1em 0 0; padding: .8em .9em; border-radius: 14px; background: var(--lima-soft); font-size: .9em; line-height: 1.45; }
+  .chk { display: flex; gap: .55em; align-items: flex-start; margin: .8em 0 0; color: var(--ink); font-size: .92em; line-height: 1.4; }
+  .chk input { width: 18px; height: 18px; flex: none; margin: .1em 0 0; accent-color: var(--ink); }
   .pick { border: 0; padding: 0; margin: .9em 0 0; min-width: 0; }
   .pick legend { padding: 0; margin-bottom: .4em; font-size: .85em; color: var(--muted); }
   .pick .opt { display: flex; gap: .7em; align-items: center; margin: 0 0 .5em; padding: .75em .9em; border: 1px solid var(--line); border-radius: 14px; cursor: pointer; color: var(--ink); font-size: 1em; transition: border-color .2s, background .2s; }
@@ -112,7 +115,7 @@
 </head>
 <body>
 <div class="topbar"><a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a><span class="muted">Simulador <span class="demo">SOLO DEMO</span></span></div>
-<div class="demo-banner"><b>Simulador de demostración.</b> Esta página no existe en la implementación real: ahí el cliente comenta en Facebook Live y paga desde Messenger. Aquí se usan el mismo servidor, la misma lógica y los mismos cobros CoDi.</div>
+<div class="demo-banner"><b>Simulador de demostración.</b> Esta página no existe en la implementación real: ahí el cliente comenta en Facebook Live y paga desde Messenger. El modo jurado usa el mismo servidor, la misma lógica y los mismos cobros CoDi; el modo general reproduce el flujo en tu navegador, sin guardar nada.</div>
 
 <div class="wrap">
   <div class="modebar">
@@ -133,7 +136,11 @@
       <label class="opt"><input type="radio" name="persona" value="frecuente"><span><b>Cliente frecuente</b><small>Con 3 compras anteriores</small></span></label>
     </fieldset>
     <p class="muted" style="font-size:.85em;margin:.4em 0 0">En Messenger el cliente no elige nada: su nivel se calcula solo con su historial de compras, y el vendedor puede marcarlo como VIP desde el panel.</p>
-    <label style="display:flex;gap:.5em;align-items:flex-start;color:var(--ink)"><input type="checkbox" id="consent" style="width:auto;margin-top:.2em"> <span>Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>. Usa datos ficticios si lo prefieres; en el modo jurado, el celular debe ser real para recibir el cobro.</span></label>
+    <p class="gennote" id="gennote"><b>Nada se guarda.</b> En el modo general todo ocurre en tu navegador: tu nombre, comentarios, dirección y celular no se envían ni se guardan en ningún servidor. Al recargar o cerrar la página, todo se borra.</p>
+    <div id="jurychecks" class="hide">
+      <label class="chk"><input type="checkbox" id="consent"> <span>Acepto el <a href="/privacidad" target="_blank">aviso de privacidad</a>.</span></label>
+      <label class="chk"><input type="checkbox" id="phoneown"> <span>Confirmo que el celular que daré es mío y acepto recibir un cobro de prueba de $0.01 en la app de mi banco.</span></label>
+    </div>
     <div class="row" style="margin-top:1em"><button id="enter">Entrar</button><span id="gerr" class="muted"></span></div>
   </div>
 
@@ -160,6 +167,7 @@
   </div>
 </div>
 <button type="button" class="jump hide" id="jump">Te respondimos en Messenger ↓</button>
+<script src="/sim-local.js"></script>
 <script src="/sim.js"></script>
 </body>
 </html>
