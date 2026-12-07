@@ -37,7 +37,9 @@ button.ghost:hover { background: var(--soft); }
 button.small { padding: .35em .7em; font-size: .85em; }
 button.danger { background: var(--bad); }
 button:disabled { opacity: .5; cursor: default; }
-input, select, textarea { border: 1px solid var(--line); border-radius: 10px; padding: .55em .75em; background: #fff; width: 100%; }
+input, select, textarea { border: 1px solid var(--line); border-radius: 10px; padding: .55em .75em; background: #fff; color: var(--ink); -webkit-text-fill-color: currentColor; width: 100%; }
+input::placeholder, textarea::placeholder { color: #9ca3af; -webkit-text-fill-color: #9ca3af; opacity: 1; }
+input:disabled, select:disabled, textarea:disabled { background: var(--soft); color: #6b7280; cursor: not-allowed; }
 label { display: block; font-size: .85em; color: var(--muted); margin: .6em 0 .25em; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.1em; }
 .muted { color: var(--muted); }
