@@ -201,7 +201,7 @@ app.post('/webhooks/pey', sec.limit('webhook', 120, 60000), (req, res) => {
     res.status(500).json({ ok: false });
   }
 });
-app.get('/api/bot-texts', sec.limit('bot-texts', 120, 60 * 60000), (_req, res) => res.json(Object.fromEntries(require('./texts').all().map((f) => [f.key, f.value]))));
+app.get('/api/bot-texts', sec.limit('bot-texts', 120, 60 * 60000), (_req, res) => res.json(require('./texts').all()));
 app.get('/webhooks/meta', sec.limit('meta', 60, 60000), messenger.verify);
 app.post('/webhooks/meta', sec.limit('meta', 600, 60000), messenger.webhook);
 

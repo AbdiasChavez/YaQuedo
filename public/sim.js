@@ -350,7 +350,7 @@ function reelSubs() {
 }
 
 async function startLocal(name, persona) {
-  local = window.YQLocal({ onMsg: render, onLive: () => loadState(), onComment: addComment, onSeller: () => view === 'vendedor' && renderSeller() });
+  local = window.YQLocal({ onMsg: render, onLive: () => loadState(), onComment: addComment, onSeller: () => panelSubs.forEach((fn) => fn()) });
   $('#gate').classList.add('hide');
   $('#app').classList.remove('hide');
   $('#viewseg').classList.remove('hide');
@@ -363,105 +363,32 @@ async function startLocal(name, persona) {
 }
 
 let view = 'cliente';
-let stab = 'live';
+const panelSubs = [];
+window.yqPanelApi = (method, path, body) => (local ? local.panelApi(method, path, body) : Promise.reject(new Error('Sin simulador')));
+window.yqPanelSubscribe = (fn) => panelSubs.push(fn);
 async function setView(v) {
-  if (v === 'vendedor' && !local) {
+  if (v === 'vendedor') {
     const f = $('#pframe');
     if (!f.src) {
-      const r = await fetch('/api/panel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: S.yqCode || '' }) }).catch(() => null);
-      if (!r || !r.ok) {
-        alert('No se pudo abrir el panel. Recarga la página e inténtalo de nuevo.');
-        return;
+      if (!local) {
+        const r = await fetch('/api/panel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: S.yqCode || '' }) }).catch(() => null);
+        if (!r || !r.ok) {
+          alert('No se pudo abrir el panel. Recarga la página e inténtalo de nuevo.');
+          return;
+        }
       }
-      f.src = '/panel?embed=1';
+      $('#snote').innerHTML = local
+        ? '<span class="demo">SOLO DEMO</span> Es el mismo panel que usaría la tienda, pero funciona solo en tu navegador: lo que hagas aquí no afecta a la tienda real ni se guarda. Los demás clientes son ficticios.'
+        : '<span class="demo">SOLO DEMO</span> Este es el panel real del servidor, el mismo que usaría la tienda. Ves los registros de todos los que prueban el modo jurado; los marcados SIMULADO son ficticios.';
+      f.src = local ? '/panel?embed=1&local=1' : '/panel?embed=1';
     }
-    ['#stabs', '#sbody', '#seller > .snote:not(#jnote)'].forEach((q) => document.querySelectorAll(q).forEach((e) => e.classList.add('hide')));
-    $('#jnote').classList.remove('hide');
-    f.classList.remove('hide');
   }
   view = v;
   document.querySelectorAll('#viewseg button').forEach((b) => b.setAttribute('aria-checked', b.dataset.view === v ? 'true' : 'false'));
   $('.stage').classList.toggle('hide', v === 'vendedor');
   $('#seller').classList.toggle('hide', v !== 'vendedor');
   $('#guide').classList.toggle('hide', v === 'vendedor');
-  if (v === 'vendedor') renderSeller();
 }
 document.querySelectorAll('#viewseg button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
-document.querySelectorAll('#stabs button').forEach((b) => b.addEventListener('click', () => {
-  stab = b.dataset.st;
-  document.querySelectorAll('#stabs button').forEach((x) => x.classList.toggle('on', x === b));
-  renderSeller();
-}));
-
-const LEVEL = { nuevo: 'Nuevo', frecuente: 'Frecuente', vip: 'VIP' };
-const STATUS = { normal: ['Normal', 'ok'], suspect: ['Sospechoso', 'warn'], blocked: ['Bloqueado', 'bad'] };
-const pill = (t, c = '') => `<span class="pill ${c}">${esc(t)}</span>`;
-const lineList = (ls) => `<ul>${ls.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — $${(l.qty * l.price).toFixed(2)}</li>`).join('')}</ul>`;
-function renderSeller() {
-  if (!local) return;
-  const d = local.seller();
-  $('#sc-pagados').textContent = d.paid.length || '';
-  $('#sc-pendientes').textContent = d.pending.length || '';
-  const who = (x) => esc(x.name) + (x.me ? ' <span class="muted">(tú)</span>' : '');
-  let h = '';
-  if (stab === 'live') {
-    const on = d.status === 'live';
-    h += `<div class="card"><div class="shead"><h3>${esc(d.title)} ${on ? pill('Abierta', 'bad') : pill('Cerrada')}</h3>${on ? '<button data-sact="close" class="danger">Cerrar venta y enviar resúmenes</button>' : '<button data-sact="reopen" class="ghost">Reabrir venta (demo)</button>'}</div>
-      ${on ? '' : `<p class="muted" style="margin:.6em 0 0">Los clientes tienen hasta las ${esc(d.closeAt)} para pagar.</p>`}
-      <div class="kp" style="margin-top:1em"><div>Piezas apartadas<b>${d.kpis.held}</b></div><div>Piezas pagadas<b>${d.kpis.sold}</b></div><div>Vendido (pagado)<b>${esc(d.kpis.money)}</b></div></div></div>
-      <div class="card"><h3 style="margin:0 0 .6em">Productos de la venta</h3><div class="tbl"><table><thead><tr><th>Código</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Apartadas</th><th>Pagadas</th><th>Disponibles</th></tr></thead><tbody>
-      ${d.items.map((i) => `<tr><td><b>#${i.code}</b></td><td>${esc(i.name)}</td><td>$${i.price.toFixed(2)}</td><td><span class="stp"><button data-sact="stock" data-code="${i.code}" data-d="-1" aria-label="Quitar una pieza de #${i.code}">−</button>${i.stock}<button data-sact="stock" data-code="${i.code}" data-d="1" aria-label="Agregar una pieza a #${i.code}">+</button></span></td><td>${i.held}</td><td>${i.sold}</td><td>${i.available}</td></tr>`).join('')}
-      </tbody></table></div></div>`;
-  } else if (stab === 'pagados') {
-    h += '<p class="muted" style="margin:0">Solo pedidos con pago confirmado. Estos son los pedidos que hay que enviar.</p>';
-    h += d.paid.length ? d.paid.map((x) => `<div class="ord${x.me ? ' mine' : ''}"><div class="top"><b>${who(x)}</b><span class="muted">${esc(x.phone)}</span></div><span>📦 ${esc(x.addr)} · pagado ${esc(x.at)}</span>${lineList(x.lines)}<span><b>Total $${x.amount.toFixed(2)}</b> <span class="muted">· rastreo ${esc(x.tracking)}</span> <span class="demo">DEMO: banco simulado</span></span></div>`).join('') : '<p class="empty">Aún no hay pedidos pagados.</p>';
-  } else if (stab === 'pendientes') {
-    h += d.pending.length ? d.pending.map((x) => `<div class="ord${x.me ? ' mine' : ''}"><div class="top"><b>${who(x)}</b><span>${x.tier === 'priority' ? pill('Prioridad', 'brand') : pill('Apartado rápido')} ${x.paying ? pill('Pagando', 'warn') : ''}</span></div>${lineList(x.lines)}<span><b>Total $${x.total.toFixed(2)}</b> <span class="muted">· ${esc(x.deadline)}</span></span><div class="acts"><button data-sact="cancel" data-id="${x.id}" class="ghost">Cancelar pedido</button></div></div>`).join('') : '<p class="empty">No hay apartados pendientes.</p>';
-    if (d.waits.length) h += `<div class="card"><h3 style="margin:0 0 .5em">Lista de espera</h3>${d.waits.map((w) => `<div>${esc(w.name)} · #${w.code} x${w.qty}</div>`).join('')}</div>`;
-  } else if (stab === 'clientes') {
-    h += `<div class="card tbl"><table><thead><tr><th>Cliente</th><th>Nivel</th><th>Estado</th><th>Compras</th><th></th></tr></thead><tbody>${d.clients.map((c) => `<tr><td>${who(c)}</td><td>${pill(LEVEL[c.level] || c.level, c.level === 'nuevo' ? '' : 'brand')}</td><td>${pill(...STATUS[c.status])}</td><td>${c.paid}</td><td><span class="acts"><button data-sact="vip" data-id="${c.id}" class="ghost">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>${c.status === 'suspect' ? `<button data-sact="restore" data-id="${c.id}" class="ghost">Restaurar</button>` : `<button data-sact="block" data-id="${c.id}" class="ghost">${c.status === 'blocked' ? 'Desbloquear' : 'Bloquear'}</button>`}<button data-sact="forget" data-id="${c.id}" class="ghost">Eliminar datos</button></span></td></tr>`).join('')}</tbody></table></div>`;
-  } else if (stab === 'historial') {
-    h += `<div class="card slog">${d.log.map((l) => `<div><b>${esc(l.at)}</b>${esc(l.text)}</div>`).join('') || '<p class="empty">Sin movimientos todavía.</p>'}</div>`;
-  } else if (stab === 'reglas') {
-    const r = d.rules;
-    h += `<div class="card"><h3 style="margin:0 0 .4em">Reglas de apartado</h3><div class="rgrid">
-      <div><label for="r-q">Apartado rápido (minutos, 0 = sin límite)</label><input id="r-q" type="number" min="0" max="1380" value="${r.quick_hold_min}"></div>
-      <div><label for="r-t">Prioridad por</label><select id="r-t"><option value="pieces"${r.threshold_type === 'pieces' ? ' selected' : ''}>Número de piezas</option><option value="items"${r.threshold_type === 'items' ? ' selected' : ''}>Productos distintos</option><option value="amount"${r.threshold_type === 'amount' ? ' selected' : ''}>Monto total ($)</option></select></div>
-      <div><label for="r-v">Umbral de prioridad</label><input id="r-v" type="number" min="0" value="${r.threshold_value}"></div>
-      <div><label for="r-w">Plazo de pago al cerrar (minutos: mín. 10, máx. 1380)</label><input id="r-w" type="number" min="10" max="1380" value="${r.pay_window_min}"></div>
-      <div><label for="r-m">Máx. piezas sin pagar por cliente</label><input id="r-m" type="number" min="1" value="${r.max_unpaid}"></div>
-      </div><button data-sact="rules" style="margin-top:1em">Guardar reglas</button></div>
-      <div class="card"><h3 style="margin:0 0 .4em">Cobros</h3><p style="margin:0 0 .7em">${d.paused ? pill('Cobros pausados', 'bad') : pill('Cobros activos', 'ok')}</p>
-      <button data-sact="pause" class="${d.paused ? '' : 'danger'}">${d.paused ? 'Reactivar cobros' : 'Pausar todos los cobros (emergencia)'}</button>
-      <p class="muted" style="margin:.8em 0 0;font-size:.9em;line-height:1.5">Detiene al instante la creación de cobros CoDi nuevos para todos los clientes; quien toque Pagar recibe un aviso de que los cobros están pausados. Los apartados se conservan, aunque su plazo sigue corriendo, y los cobros ya enviados siguen vigentes hasta que venzan. Úsalo si detectas algo raro, como un precio equivocado, una falla con pey o con la cuenta que recibe el dinero, o actividad sospechosa, y reactívalo cuando esté resuelto.</p></div>`;
-  }
-  $('#sbody').innerHTML = h;
-}
-$('#sbody').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-sact]');
-  if (!b || !local) return;
-  const a = b.dataset.sact;
-  const id = +b.dataset.id;
-  if (a === 'close') {
-    if (confirm('¿Cerrar la venta? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) local.closeLive();
-  } else if (a === 'reopen') local.reopenLive();
-  else if (a === 'pause') local.togglePause();
-  else if (a === 'stock') local.addStock(+b.dataset.code, +b.dataset.d);
-  else if (a === 'cancel') {
-    const msg = local.cancel(id);
-    if (msg) alert(msg);
-  } else if (a === 'forget') {
-    if (!confirm('¿Eliminar los datos de este cliente? Se cancelan sus apartados y se borran su nombre, celular y dirección. Sus pagos quedan sin datos de contacto.')) return;
-    const msg = local.forget(id);
-    if (msg) alert(msg);
-  } else if (a === 'vip') local.toggleVip(id);
-  else if (a === 'block') local.toggleBlock(id);
-  else if (a === 'restore') local.restore(id);
-  else if (a === 'rules') {
-    const n = (sel, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+$(sel).value || 0)));
-    local.setRules({ quick_hold_min: n('#r-q', 0, 1380), threshold_type: $('#r-t').value, threshold_value: n('#r-v', 0, 1e9), pay_window_min: n('#r-w', 10, 1380), max_unpaid: n('#r-m', 1, 1000) });
-    b.textContent = 'Guardado';
-  }
-});
 
 if (S.yqToken) start();

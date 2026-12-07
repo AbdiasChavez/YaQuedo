@@ -82,7 +82,7 @@
   .guide li { display: flex; align-items: center; gap: .4em; }
   .guide li + li::before { content: ""; width: 26px; height: 2px; margin: 0 .4em; border-radius: 2px; background: #e5e7eb; }
   .guide b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .82em; border: 1.5px solid #d1d5db; color: #9ca3af; }
-  .guide code { font-weight: 700; }
+  code { font-family: inherit; font-weight: 700; padding: .05em .45em; border-radius: 6px; background: var(--soft); }
   .guide li.on { color: var(--ink); font-weight: 600; }
   .guide li.on b { background: var(--ink); border-color: var(--ink); color: var(--lima); }
   .guide li.done { color: #4b5563; }
@@ -214,32 +214,6 @@
   #viewseg { margin-left: auto; }
   .seller { display: flex; flex-direction: column; gap: 1em; }
   .snote { margin: 0; font-size: .9em; color: var(--muted); }
-  .stabs { display: flex; gap: .3em; overflow-x: auto; padding: 4px; border-radius: 14px; background: var(--soft); scrollbar-width: none; }
-  .stabs button { flex: none; min-height: 42px; padding: 0 1em; border-radius: 10px; background: transparent; color: #4b5563; font-weight: 600; white-space: nowrap; }
-  .stabs button:hover { background: #e5e7eb; }
-  .stabs button.on { background: var(--ink); color: #fff; }
-  .stabs .cnt:not(:empty) { margin-left: .3em; padding: 0 .45em; border-radius: 99px; background: var(--lima); color: var(--ink); font-size: .8em; }
-  .sbody { display: flex; flex-direction: column; gap: 1em; }
-  .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7em; }
-  .kp div { padding: .8em 1em; border-radius: 14px; border: 1px solid var(--line); }
-  .kp b { display: block; font-family: var(--display); font-size: 1.6em; }
-  .shead { display: flex; flex-wrap: wrap; gap: .8em; align-items: center; justify-content: space-between; }
-  .shead h3 { margin: 0; font-size: 1.3em; }
-  .tbl { overflow-x: auto; }
-  .tbl td, .tbl th { white-space: nowrap; }
-  .stp { display: inline-flex; gap: .3em; align-items: center; }
-  .stp button { width: 32px; height: 32px; padding: 0; border-radius: 8px; background: var(--soft); color: var(--ink); }
-  .ord { padding: 1em; border: 1px solid var(--line); border-radius: 16px; display: flex; flex-direction: column; gap: .5em; }
-  .ord.mine { border-color: var(--ink); }
-  .ord .top { display: flex; flex-wrap: wrap; gap: .5em; align-items: center; justify-content: space-between; }
-  .ord ul { margin: 0; padding-left: 1.1em; }
-  .acts { display: flex; flex-wrap: wrap; gap: .4em; }
-  .acts button { min-height: 36px; padding: 0 .9em; border-radius: 10px; font-size: .88em; }
-  .acts .ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-  .slog div { padding: .55em 0; border-bottom: 1px solid var(--line); font-size: .92em; }
-  .slog b { color: var(--muted); font-weight: 500; margin-right: .5em; }
-  .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .4em 1em; align-items: end; }
-  .empty { color: var(--muted); padding: 1em 0; }
   .jump { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 40; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--ink); color: #fff; text-align: left; font-weight: 400; box-shadow: 0 16px 36px -10px rgba(0,0,0,.45); animation: yqDrop .35s cubic-bezier(.2,.8,.2,1) both; }
   .jump:hover { background: #1f1f23; }
   .jump .ji { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--lima); color: var(--ink); display: grid; place-items: center; }
@@ -333,19 +307,9 @@
         <form class="mbox" id="mform"><label class="sr" for="mtext">Mensaje para la tienda</label><input id="mtext" placeholder="Escribe un mensaje…" autocomplete="off"><button>Enviar</button></form>
       </section>
     </div>
-    <section id="seller" class="seller hide" aria-label="Panel del vendedor simulado">
-      <p class="snote"><span class="demo">SOLO DEMO</span> Panel del vendedor simulado en tu navegador. Lo que hagas aquí no afecta a la tienda real ni se guarda. Los demás clientes son ficticios.</p>
-      <nav class="stabs" id="stabs" data-scrolltabs>
-        <button type="button" data-st="live" class="on">Venta</button>
-        <button type="button" data-st="pagados">Pagados <span class="cnt" id="sc-pagados"></span></button>
-        <button type="button" data-st="pendientes">Apartados pendientes <span class="cnt" id="sc-pendientes"></span></button>
-        <button type="button" data-st="clientes">Clientes</button>
-        <button type="button" data-st="historial">Historial</button>
-        <button type="button" data-st="reglas">Reglas</button>
-      </nav>
-      <div id="sbody" class="sbody"></div>
-      <p class="snote hide" id="jnote"><span class="demo">SOLO DEMO</span> Este es el panel real del servidor, el mismo que usaría la tienda. Ves los registros de todos los que prueban el modo jurado; los marcados SIMULADO son ficticios.</p>
-      <iframe class="pframe hide" id="pframe" title="Panel del vendedor"></iframe>
+    <section id="seller" class="seller hide" aria-label="Panel del vendedor">
+      <p class="snote" id="snote"></p>
+      <iframe class="pframe" id="pframe" title="Panel del vendedor"></iframe>
     </section>
     <p class="note muted" id="modenote"></p>
   </div>

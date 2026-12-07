@@ -5,8 +5,10 @@ const hm = (ms) => new Date(ms).toLocaleTimeString('es-MX', { hour: 'numeric', m
 const dt = (ms) => new Date(ms).toLocaleString('es-MX', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 let tab = 'live';
 let ov = null;
+const LOCAL = new URLSearchParams(location.search).has('local') && window.parent !== window && typeof window.parent.yqPanelApi === 'function';
 
 async function api(method, path, body) {
+  if (LOCAL) return JSON.parse(JSON.stringify(await window.parent.yqPanelApi(method, path, body)));
   const r = await fetch('/api/panel/' + path, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) return showLogin(), Promise.reject(new Error('auth'));
@@ -27,6 +29,7 @@ function showLogin() {
   $('#logout').classList.add('hide');
 }
 $('#loginbtn').onclick = async () => {
+  if (LOCAL) return;
   const r = await fetch('/api/panel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#pw').value }) });
   if (!r.ok) return ($('#lerr').textContent = (await r.json().catch(() => ({}))).error || 'No se pudo entrar');
   $('#pw').value = '';
@@ -36,6 +39,7 @@ $('#pw').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') $('#loginbtn').click();
 });
 $('#logout').onclick = async () => {
+  if (LOCAL) return;
   await fetch('/api/panel/logout', { method: 'POST' });
   showLogin();
 };
@@ -156,7 +160,8 @@ function bindItems() {
 }
 
 const BOT_NOTE = '<p class="muted" style="margin-top:-.4em"><span class="demo">DEMO</span> Los registros marcados SIMULADO son ficticios: clientes de ambiente que apartan y pagan con un banco simulado. Solo los del jurado son reales y generan un cobro CoDi de $0.01.</p>';
-const botNote = (list) => (list.some((o) => o.csim === 'bot') ? BOT_NOTE : '');
+const LOCAL_NOTE = '<p class="muted" style="margin-top:-.4em"><span class="demo">DEMO</span> Este panel funciona solo en tu navegador: los registros marcados SIMULADO son clientes ficticios, los pagos son de un banco simulado y nada se guarda.</p>';
+const botNote = (list) => (LOCAL ? LOCAL_NOTE : list.some((o) => o.csim === 'bot') ? BOT_NOTE : '');
 const simTag = (m) => (m === 'bot' ? ' <span class="demo">SIMULADO</span>' : m === 'jurado' ? ' ' + pill(['Jurado · real', 'ok']) : '');
 async function renderPaid() {
   const { paid, pending } = await api('GET', 'orders');
@@ -238,14 +243,14 @@ function renderSettings() {
     <p class="muted" style="margin:.8em 0 0;font-size:.9em;line-height:1.5">${KILL_HELP}</p>
     </div>
     <details class="card" id="bottexts"${btOpen ? ' open' : ''}><summary><h3>Mensajes del bot</h3><span class="muted">Personaliza lo que dice el bot en Messenger</span></summary>
-      <p class="muted">Cambia lo que el bot dice en Messenger. Las piezas, montos, horas y la evidencia del pago se agregan solos.</p>
+      <p class="muted">Cambia lo que el bot dice en Messenger. Las piezas, montos, horas y la evidencia del pago se agregan solos.${m.local ? ' En el modo general, los cambios solo aplican en tu navegador.' : ''}</p>
       ${ov.botTexts.map((f) => `<label for="bt-${f.key}">${esc(f.label)}</label><textarea id="bt-${f.key}" data-bt="${f.key}" maxlength="300" rows="2" placeholder="${esc(f.def)}">${esc(draft[f.key] ?? f.value)}</textarea><p class="muted bth">${esc(f.hint)}</p>`).join('')}
       <div class="row"><button id="btsave">Guardar mensajes</button><button class="ghost" id="btreset">Restaurar originales</button></div></details>
     <div class="minis">
       <div class="card mini"><h3>Límites de la demo <span class="demo">SOLO DEMO</span></h3>
-        <p>Hoy: ${ov.counters.chargesToday}/${ov.counters.dailyCap} cobros · 3 por celular al día · máximo ${m.maxAmount > 0 ? money(m.maxAmount) : 'sin tope'} por cobro</p></div>
+        <p>${m.local ? `Modo general: ${ov.counters.chargesToday} cobros simulados, sin dinero real` : `Hoy: ${ov.counters.chargesToday}/${ov.counters.dailyCap} cobros · 3 por celular al día · máximo ${m.maxAmount > 0 ? money(m.maxAmount) : 'sin tope'} por cobro`}</p></div>
       <div class="card mini"><h3>Conexiones</h3>
-        <p>pey ${m.mock ? pill(['Simulado', 'warn']) : pill(['Producción', 'ok'])} · Messenger ${m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])} · <a href="/simulador" target="_blank">Simulador</a></p></div>
+        <p>pey ${m.mock ? pill(['Simulado', 'warn']) : pill(['Producción', 'ok'])} · Messenger ${m.local ? pill(['Simulado', 'warn']) : m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])}${m.local ? '' : ' · <a href="/simulador" target="_blank">Simulador</a>'}</p></div>
     </div>`;
   $('#kill').onclick = async () => (await api('POST', 'settings', { charges_enabled: !ov.settings.charges_enabled }), refresh());
   $('#bottexts').addEventListener('toggle', () => (btOpen = $('#bottexts').open));
@@ -364,7 +369,8 @@ async function boot() {
   $('#logout').classList.remove('hide');
   if (started) return;
   started = true;
-  stream();
+  if (LOCAL) window.parent.yqPanelSubscribe(() => soon(150));
+  else stream();
   setInterval(() => document.visibilityState === 'visible' && soon(0), 20000);
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && soon(0));
 }
