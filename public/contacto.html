@@ -7,14 +7,14 @@
 <title>Contacto · Ya Quedó</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="description" content="Escríbenos para dudas, comentarios o sugerencias sobre Ya Quedó.">
+<meta name="description" content="Escríbenos por correo para dudas, comentarios o sugerencias sobre Ya Quedó.">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0f10">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ya Quedó">
 <meta property="og:locale" content="es_MX">
 <meta property="og:title" content="Contacto · Ya Quedó">
-<meta property="og:description" content="Escríbenos para dudas, comentarios o sugerencias sobre Ya Quedó.">
+<meta property="og:description" content="Escríbenos por correo para dudas, comentarios o sugerencias sobre Ya Quedó.">
 <meta property="og:url" content="https://yaquedo.onrender.com/contacto">
 <meta property="og:image" content="https://yaquedo.onrender.com/og-etiqueta.png">
 <meta property="og:image:secure_url" content="https://yaquedo.onrender.com/og-etiqueta.png">
@@ -26,47 +26,19 @@
 <meta name="twitter:image" content="https://yaquedo.onrender.com/og-etiqueta.png">
 <style>
   .wrap { max-width: 760px; margin: 0 auto; padding: 1.5em 1.2em 3em; }
-  h2 { margin-top: 1.4em; font-size: 1.15em; }
   .ccard { display: flex; flex-wrap: wrap; align-items: center; gap: .8em 1em; padding: 1.1em 1.2em; border-radius: 18px; background: var(--soft); margin: 1.2em 0 2em; }
   .ccard .mail { font-family: var(--display); font-size: 1.25em; font-weight: 700; word-break: break-all; }
-  .ccard .acts { display: flex; gap: .5em; margin-left: auto; }
-  .ccard .acts a, .ccard .acts button { min-height: 40px; display: inline-flex; align-items: center; padding: 0 1em; border-radius: 10px; font-weight: 600; text-decoration: none; }
-  .ccard .acts a { background: var(--ink); color: #fff; }
-  .ccard .acts button { background: #fff; color: var(--ink); border: 1px solid var(--line); }
-  form.cf { display: flex; flex-direction: column; gap: .2em; }
-  form.cf textarea { min-height: 150px; resize: vertical; }
-  form.cf .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1em; }
-  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-  .cmsg { margin: .8em 0 0; padding: .8em 1em; border-radius: 12px; font-size: .95em; }
-  .cmsg.ok { background: var(--lima-soft); }
-  .cmsg.err { background: #fee2e2; color: #991b1b; }
-  .count { align-self: flex-end; font-size: .8em; color: var(--muted); }
-  @media (max-width: 600px) { form.cf .two { grid-template-columns: 1fr; } .ccard .acts { margin-left: 0; } }
+  .ccard button { margin-left: auto; min-height: 44px; padding: 0 1.2em; border-radius: 12px; font-weight: 600; }
+  @media (max-width: 600px) { .ccard button { margin-left: 0; width: 100%; } }
 </style>
 </head>
 <body>
 <div class="topbar"><a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a></div>
 <div class="wrap">
   <h1>Contacto</h1>
-  <p class="muted">¿Dudas, comentarios o sugerencias sobre Ya Quedó? Escríbenos por correo o déjanos un mensaje aquí.</p>
+  <p class="muted">¿Dudas, comentarios o sugerencias sobre Ya Quedó? Escríbenos a este correo.</p>
 
-  <div class="ccard"><span><small class="muted">Correo directo</small><br><span class="mail" id="mail">adcc.wrh@gmail.com</span></span>
-    <span class="acts"><a href="mailto:adcc.wrh@gmail.com">Escribir correo</a><button type="button" id="copy">Copiar</button></span></div>
-
-  <h2>Déjanos un mensaje</h2>
-  <form class="cf" id="cf" novalidate>
-    <div class="two">
-      <div><label for="cname">Nombre (opcional)</label><input id="cname" maxlength="60" autocomplete="name"></div>
-      <div><label for="cemail">Correo para responderte (opcional)</label><input id="cemail" type="email" maxlength="120" autocomplete="email"></div>
-    </div>
-    <label for="cmessage">Mensaje</label>
-    <textarea id="cmessage" maxlength="1500" required></textarea>
-    <span class="count" id="count">0 / 1500</span>
-    <div class="hp" aria-hidden="true"><label for="website">No llenar</label><input id="website" tabindex="-1" autocomplete="off"></div>
-    <p class="muted" style="font-size:.85em;margin:.6em 0 0">Guardamos tu mensaje, y tu nombre y correo si los escribes, solo para leerlo y responderte. Consulta el <a href="/privacidad">aviso de privacidad</a>.</p>
-    <div class="row" style="margin-top:1em"><button id="send">Enviar mensaje</button></div>
-    <p class="cmsg hide" id="cres" role="status"></p>
-  </form>
+  <div class="ccard"><span class="mail" id="mail">adcc.wrh@gmail.com</span><button type="button" id="copy">Copiar correo</button></div>
 
   <p style="margin-top:2em"><a href="/">Volver al inicio</a></p>
 </div>

@@ -48,7 +48,6 @@ CREATE TABLE IF NOT EXISTS charges (
   paid_at INTEGER, date_paid INTEGER, tracking_key TEXT, error TEXT);
 CREATE TABLE IF NOT EXISTS webhook_events (id TEXT PRIMARY KEY, received_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS seen_comments (id TEXT PRIMARY KEY, seen_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS contact_messages (id INTEGER PRIMARY KEY, name TEXT, email TEXT, message TEXT NOT NULL, ip_hash TEXT NOT NULL, created_at INTEGER NOT NULL, read INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY, live_id INTEGER, client_id INTEGER, order_id INTEGER, type TEXT NOT NULL, detail TEXT, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sim_messages (

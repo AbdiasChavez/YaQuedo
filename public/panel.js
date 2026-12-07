@@ -278,20 +278,6 @@ document.addEventListener('click', async (e) => {
 });
 
 let busy = false;
-async function renderMessages() {
-  if (ov.role !== 'admin') return;
-  const ms = await api('GET', 'messages');
-  $('#t-mensajes').innerHTML = `<p class="muted">Mensajes enviados desde la página de contacto. Solo tú los ves; el jurado no tiene acceso a esta pestaña.</p>` + (ms.map((m) => `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(m.name || 'Sin nombre')}${m.read ? '' : ' ' + pill(['Nuevo', 'ok'])}</b><span class="muted">${dt(m.created_at)}</span></div>
-    ${m.email ? `<div class="muted">${esc(m.email)}</div>` : ''}<p class="msgcard">${esc(m.message)}</p>
-    <div class="row">${m.read ? '' : `<button class="ghost small" data-mread="${m.id}">Marcar como leído</button>`}<button class="ghost small" data-mdel="${m.id}">Borrar</button></div></div>`).join('') || '<div class="card muted">Aún no hay mensajes.</div>');
-  $('#t-mensajes').querySelectorAll('[data-mread]').forEach((b) => (b.onclick = async () => (await api('POST', `messages/${b.dataset.mread}/read`), refresh())));
-  $('#t-mensajes').querySelectorAll('[data-mdel]').forEach((b) => (b.onclick = async () => {
-    if (!confirm('¿Borrar este mensaje? No se puede deshacer.')) return;
-    await api('DELETE', `messages/${b.dataset.mdel}`);
-    refresh();
-  }));
-}
-
 if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
 function topbarHeight() {
   const t = document.querySelector('.topbar');
@@ -316,10 +302,6 @@ async function refresh() {
     if (tab === 'catalogo') renderCatalog();
     if (tab === 'historial') await renderAudit();
     if (tab === 'ajustes') renderSettings();
-    if (tab === 'mensajes') await renderMessages();
-    $('#tabmsg').classList.toggle('hide', ov.role !== 'admin');
-    $('#cmsg').textContent = ov.unread || '';
-    $('#cmsg').classList.toggle('hide', !ov.unread);
     if (tab === 'live') {
       const { paid, pending } = await api('GET', 'orders');
       counts(paid, pending);
