@@ -292,25 +292,30 @@
   .road .now small { color: var(--ink); }
   .road b { font-size: 1.25em; }
   .road span { line-height: 1.45; color: #374151; }
-  .faqs { display: flex; flex-wrap: wrap; gap: 2.5em; }
-  .faqs .left { flex: 1 1 260px; }
-  .faq-art { position: sticky; top: 90px; height: 340px; margin-top: 2.5em; }
-  .faq-art > span { position: absolute; will-change: transform; }
-  .fa-q { left: 8%; top: 10px; width: 150px; height: 150px; border-radius: 50%; background: var(--lima); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 92px; line-height: 1; }
-  .fa-b { padding: .75em 1em; border-radius: 18px; font-size: .95em; font-weight: 500; box-shadow: 0 12px 28px -14px rgba(15,15,16,.35); white-space: nowrap; }
-  .fa-b small { display: block; font-size: .85em; color: #6b7280; font-weight: 500; }
-  .fa-b1 { left: 34%; top: 70px; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
-  .fa-b2 { left: 4%; top: 190px; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 6px; }
-  .fa-b3 { left: 46%; top: 262px; background: var(--ink); color: #fff; border-bottom-right-radius: 6px; font-family: var(--display); font-weight: 700; }
-  .fa-tag { right: 6%; top: 0; width: 64px; height: 64px; transform: rotate(-12deg); }
-  .fa-tag svg { width: 100%; height: 100%; display: block; }
-  .faqs .list { flex: 2 1 520px; min-width: 0; display: flex; flex-direction: column; gap: .6em; }
-  .faqs details { border: 1px solid var(--line); border-radius: 18px; padding: 0 1.25em; }
-  .faqs summary { cursor: pointer; list-style: none; min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1em; font-weight: 600; font-size: 1.05em; }
+  .faqs .h2 { margin-bottom: 0; }
+  .fq { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-areas: "head list" "ans list"; grid-template-rows: auto 1fr; column-gap: 3em; row-gap: 1.6em; align-items: start; }
+  .fq-h { grid-area: head; } .fq .list { grid-area: list; } .fq-ans { grid-area: ans; }
+  .fq-g { margin: 1.1em 0 .3em; padding: 0 1.15em; font-size: .78em; font-weight: 600; letter-spacing: .08em; color: #9ca3af; }
+  .fq-g:first-child { margin-top: 0; }
+  .faqs details { border-bottom: 1px solid var(--line); }
+  .faqs summary { cursor: pointer; list-style: none; min-height: 46px; padding: .5em .9em; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; gap: 1em; font-weight: 600; transition: background .2s; }
   .faqs summary::-webkit-details-marker { display: none; }
-  .faqs summary::after { content: "+"; font-size: 1.5em; font-weight: 400; transition: transform .2s; }
+  .faqs summary::after { content: "+"; font-size: 1.4em; font-weight: 400; transition: transform .2s; }
   .faqs details[open] summary::after { transform: rotate(45deg); }
-  .faqs details p { margin: 0 0 1.1em; line-height: 1.55; color: #4b5563; }
+  .faqs details p { margin: 0; padding: 0 .9em 1em; line-height: 1.55; color: #4b5563; }
+  .fq-ans { position: sticky; top: 90px; min-height: 300px; padding: 2em; border-radius: 28px; background: var(--ink); color: #f4f4f5; }
+  .fq-ans .fa-q { width: 52px; height: 52px; border-radius: 16px; background: var(--lima); color: var(--ink); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; }
+  .fq-ans h3 { margin: .8em 0 .5em; font-size: 1.45em; letter-spacing: -.02em; }
+  .fq-ans p { margin: 0; line-height: 1.6; color: #d4d4d8; }
+  .fq-ans.swap h3, .fq-ans.swap p { animation: yqIn .35s cubic-bezier(.2,.8,.2,1) both; }
+  @media (min-width: 861px) {
+    .faqs details p { display: none; }
+    .faqs summary:hover { background: var(--soft); }
+    .faqs summary::after { content: "←"; font-size: 1em; opacity: 0; transform: translateX(6px); transition: opacity .2s, transform .2s; }
+    .faqs details.cur summary { background: var(--soft); }
+    .faqs details.cur summary::after, .faqs details[open].cur summary::after { opacity: 1; transform: none; }
+  }
+  @media (max-width: 860px) { .fq { grid-template-columns: 1fr; grid-template-areas: "head" "list"; } .fq-ans { display: none; } }
   .final { margin: 0 auto 4em; padding: 1.4em 1.6em 1.4em 1.4em; border-radius: 24px; background: var(--lima); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1em 2em; }
   .final .fl { display: flex; align-items: center; gap: 1.1em; min-width: 0; }
   .final .fic { width: 64px; height: 64px; flex: none; border-radius: 18px; background: var(--ink); display: grid; place-items: center; }
@@ -390,14 +395,6 @@
     .secs::-webkit-scrollbar { display: none; }
     .secs div { flex: 0 0 78%; scroll-snap-align: start; }
     .swipe { display: block; margin: -.6em 0 0; font-size: .85em; color: #a1a1aa; }
-    .faqs { gap: 1.2em; }
-    .faq-art { position: relative; top: auto; height: 250px; margin-top: 1.2em; }
-    .fa-q { width: 96px; height: 96px; font-size: 58px; left: 0; top: 14px; }
-    .fa-b { font-size: .82em; }
-    .fa-b1 { left: 30%; top: 44px; }
-    .fa-b2 { left: 0; top: 132px; }
-    .fa-b3 { left: 50%; top: 196px; }
-    .fa-tag { right: 4%; top: 30px; width: 48px; height: 48px; }
     .vs > div { gap: .8em; }
   }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
@@ -666,26 +663,24 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
   </section>
 
   <section class="sec reveal faqs">
-    <div class="left"><p class="eyebrow">PREGUNTAS</p><h2 class="h2" style="margin-bottom:0">Antes de tu primera venta.</h2>
-      <div class="faq-art" aria-hidden="true">
-        <span class="fa-q" data-speed="0.12">?</span>
-        <span class="fa-b fa-b1" data-speed="-0.08">¿Cuánto cuesta el #3?</span>
-        <span class="fa-b fa-b2" data-speed="0.06">#3 Bolsa tejida · $320<small>Quedan 4</small></span>
-        <span class="fa-b fa-b3" data-speed="-0.14">QUIERO #3</span>
-        <span class="fa-tag" data-speed="0.2"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 16H98a12 12 0 0 1 12 12V92a12 12 0 0 1-12 12H38L8 60Z" fill="#b8f23a" stroke="#0f0f10" stroke-width="6" stroke-linejoin="round"/><circle cx="32" cy="60" r="7" fill="#0f0f10"/><path d="M50 62L64 76L92 44" fill="none" stroke="#0f0f10" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    <div class="fq">
+      <div class="fq-h"><p class="eyebrow">PREGUNTAS</p><h2 class="h2">Antes de tu primera venta.</h2></div>
+      <div class="list">
+        <p class="fq-g">EMPEZAR</p>
+        <details name="faq"><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel desde el navegador.</p></details>
+        <details name="faq"><summary>¿Cómo empiezo?</summary><p>Hoy puedes probarlo en el simulador. Como es un prototipo, todavía no hay registro para tiendas. En una versión para tiendas reales, cada una tendría su propio panel con contraseña, conectaría su cuenta de pey y su página de Facebook, cargaría su catálogo y abriría sus ventas.</p></details>
+        <details name="faq"><summary>¿Cuánto cuesta?</summary><p>Nada. Ya Quedó es un prototipo sin costo creado para el Hackatón México 2026 y todavía no está disponible para operar con tiendas reales.</p></details>
+        <details name="faq"><summary>¿Funciona con reels y publicaciones?</summary><p>Sí. Mientras tengas una venta abierta en tu panel, el bot toma los pedidos que comenten en tus lives, reels y publicaciones. Al cerrarla, deja de tomar pedidos y solo ayuda a pagar lo que ya se apartó.</p></details>
+        <p class="fq-g">COMPRAR</p>
+        <details name="faq"><summary>¿Qué es CoDi?</summary><p>Es el sistema de cobros digitales de Banco de México. El cobro llega como notificación a la app del banco del cliente y el dinero se transfiere por SPEI.</p></details>
+        <details name="faq"><summary>¿Cómo pido varias piezas?</summary><p>Pon la cantidad antes del código: QUIERO 3 #2 aparta 3 piezas del producto #2. Si solo escribes QUIERO #2, se aparta una. Si quedan menos de las que pediste, se aparta lo disponible y el resto pasa a lista de espera.</p></details>
+        <details name="faq"><summary>¿Y si no paga o rechaza el cobro?</summary><p>No se marca como pagado. El cobro vence, el bot le avisa y puede pedir otro, hasta 3 por pedido. Si no paga a tiempo, la pieza pasa a quien esté en lista de espera, y quien deja vencer varios cobros queda marcado como sospechoso.</p></details>
+        <p class="fq-g">DINERO Y SEGURIDAD</p>
+        <details name="faq"><summary>¿A dónde va el dinero?</summary><p>En un uso real, directo a la cuenta bancaria del vendedor: Ya Quedó no recibe ni guarda el dinero. En esta demo es distinto: en el modo general los cobros y pagos son simulados y no se mueve dinero; en el modo jurado se hace un cobro real de $0.01 MXN que se deposita en la cuenta de pruebas de pey.</p></details>
+        <details name="faq"><summary>¿Cómo sé que un pago es real?</summary><p>Solo cuenta como pagado cuando pey lo confirma con un aviso firmado. Cada pago trae su clave de rastreo para consultarlo en el CEP de Banxico.</p></details>
+        <details name="faq"><summary>¿Y si hay que devolver dinero?</summary><p>En un uso real: un pago CoDi es una transferencia, no tiene contracargos como una tarjeta. Si acuerdas una devolución, la haces tú con una transferencia normal. La clave de rastreo de cada pago sirve como comprobante ante cualquier aclaración.</p></details>
       </div>
-    </div>
-    <div class="list">
-      <details><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel desde el navegador.</p></details>
-      <details><summary>¿Cómo empiezo?</summary><p>Hoy puedes probarlo en el simulador. Como es un prototipo, todavía no hay registro para tiendas. En una versión para tiendas reales, cada una tendría su propio panel con contraseña, conectaría su cuenta de pey y su página de Facebook, cargaría su catálogo y abriría sus ventas.</p></details>
-      <details><summary>¿Cuánto cuesta?</summary><p>Nada. Ya Quedó es un prototipo sin costo creado para el Hackatón México 2026 y todavía no está disponible para operar con tiendas reales.</p></details>
-      <details><summary>¿Qué es CoDi?</summary><p>Es el sistema de cobros digitales de Banco de México. El cobro llega como notificación a la app del banco del cliente y el dinero se transfiere por SPEI.</p></details>
-      <details><summary>¿Cómo pido varias piezas?</summary><p>Pon la cantidad antes del código: QUIERO 3 #2 aparta 3 piezas del producto #2. Si solo escribes QUIERO #2, se aparta una. Si quedan menos de las que pediste, se aparta lo disponible y el resto pasa a lista de espera.</p></details>
-      <details><summary>¿A dónde va el dinero?</summary><p>En un uso real, directo a la cuenta bancaria del vendedor: Ya Quedó no recibe ni guarda el dinero. En esta demo es distinto: en el modo general los cobros y pagos son simulados y no se mueve dinero; en el modo jurado se hace un cobro real de $0.01 MXN que se deposita en la cuenta de pruebas de pey.</p></details>
-      <details><summary>¿Cómo sé que un pago es real?</summary><p>Solo cuenta como pagado cuando pey lo confirma con un aviso firmado. Cada pago trae su clave de rastreo para consultarlo en el CEP de Banxico.</p></details>
-      <details><summary>¿Y si no paga o rechaza el cobro?</summary><p>No se marca como pagado. El cobro vence, el bot le avisa y puede pedir otro, hasta 3 por pedido. Si no paga a tiempo, la pieza pasa a quien esté en lista de espera, y quien deja vencer varios cobros queda marcado como sospechoso.</p></details>
-      <details><summary>¿Y si hay que devolver dinero?</summary><p>En un uso real: un pago CoDi es una transferencia, no tiene contracargos como una tarjeta. Si acuerdas una devolución, la haces tú con una transferencia normal. La clave de rastreo de cada pago sirve como comprobante ante cualquier aclaración.</p></details>
-      <details><summary>¿Funciona con reels y publicaciones?</summary><p>Sí. Mientras tengas una venta abierta en tu panel, el bot toma los pedidos que comenten en tus lives, reels y publicaciones. Al cerrarla, deja de tomar pedidos y solo ayuda a pagar lo que ya se apartó.</p></details>
+      <div class="fq-ans" id="faqAns" aria-live="polite"><span class="fa-q" aria-hidden="true">?</span><h3></h3><p></p></div>
     </div>
   </section>
 

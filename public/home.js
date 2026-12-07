@@ -109,26 +109,22 @@
   dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
   dlg.addEventListener('close', () => lastFeat && lastFeat.focus());
 
-  const art = [...document.querySelectorAll('.faq-art [data-speed]')];
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (art.length && !still) {
-    const box = document.querySelector('.faq-art');
-    let ticking = false;
-    const move = () => {
-      ticking = false;
-      const r = box.getBoundingClientRect();
-      const d = r.top + r.height / 2 - window.innerHeight / 2;
-      art.forEach((el) => {
-        const rot = el.classList.contains('fa-tag') ? ' rotate(' + (-12 + d * 0.03) + 'deg)' : '';
-        const lim = window.innerWidth < 860 ? 22 : 70;
-        const y = Math.max(-lim, Math.min(lim, d * +el.dataset.speed));
-        el.style.transform = 'translateY(' + y.toFixed(1) + 'px)' + rot;
-      });
-    };
-    window.addEventListener('scroll', () => {
-      if (!ticking) { ticking = true; requestAnimationFrame(move); }
-    }, { passive: true });
-    move();
+  const ans = document.getElementById('faqAns');
+  const qs = [...document.querySelectorAll('.faqs details')];
+  const wide = window.matchMedia('(min-width: 861px)');
+  const pick = (d, anim) => {
+    qs.forEach((x) => x.classList.toggle('cur', x === d));
+    ans.querySelector('h3').textContent = d.querySelector('summary').textContent;
+    ans.querySelector('p').textContent = d.querySelector('p').textContent;
+    if (anim) { ans.classList.remove('swap'); void ans.offsetWidth; ans.classList.add('swap'); }
+  };
+  if (ans && qs.length) {
+    qs.forEach((d) => d.querySelector('summary').addEventListener('click', (e) => {
+      if (!wide.matches) return;
+      e.preventDefault();
+      if (!d.classList.contains('cur')) pick(d, true);
+    }));
+    pick(qs[0], false);
   }
 
   const items = document.querySelectorAll('.reveal');
