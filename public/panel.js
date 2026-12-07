@@ -200,9 +200,9 @@ async function renderClients() {
   const cs = await api('GET', 'clients');
   $('#t-clientes').innerHTML = `<div class="card"><p class="muted">El score sube con pedidos pagados y baja con pedidos vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.</p>
     <p class="muted">Si un cliente pide que borres sus datos, usa "Eliminar datos": se borran su nombre, celular y dirección, y sus pagos quedan en el historial sin datos de contacto.</p>
-    <table><tr><th>Cliente</th><th>Canal</th><th>Nivel</th><th>Score</th><th>Pagados</th><th>Vencidos</th><th>Estado</th><th>Acciones</th></tr>
+    <table><tr><th>Cliente</th><th>Canal</th><th>Nivel</th><th>Score</th><th>Pagados</th><th>Vencidos</th><th>Cancelados</th><th>Estado</th><th>Acciones</th></tr>
     ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${(c.channel === 'sim' ? (c.mode === 'bot' ? 'Cliente simulado <span class="demo">FICTICIO</span>' : `Simulador · ${c.mode === 'jurado' ? 'jurado' : 'general'} <span class="demo">DEMO</span>`) : { messenger: 'Messenger', seed: 'Ejemplo precargado <span class="demo">DEMO</span>' }[c.channel] || esc(c.channel))}</td>
-      <td>${pill(LEVEL[c.score.level])}${c.vip ? ' <span class="muted">(manual)</span>' : ''}</td><td>${c.score.value}</td><td>${c.score.paid}</td><td>${c.score.expired}</td>
+      <td>${pill(LEVEL[c.score.level])}${c.vip ? ' <span class="muted">(manual)</span>' : ''}</td><td>${c.score.value}</td><td>${c.score.paid}</td><td>${c.score.expired}</td><td>${c.score.byClient || 0}</td>
       <td>${pill(CSTATUS[c.status])}</td><td class="row">
         <button class="ghost small" data-cact="${c.vip ? 'unvip' : 'vip'}" data-id="${c.id}">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>
         ${c.status === 'suspect' ? `<button class="ghost small" data-cact="unsuspect" data-id="${c.id}">Quitar de sospechosos</button>` : ''}
@@ -242,6 +242,10 @@ function renderSettings() {
     <button class="${ov.settings.charges_enabled ? 'danger' : ''}" id="kill">${ov.settings.charges_enabled ? 'Pausar todos los cobros (emergencia)' : 'Reactivar cobros'}</button>
     <p class="muted" style="margin:.8em 0 0;font-size:.9em;line-height:1.5">${KILL_HELP}</p>
     </div>
+    <div class="card"><h3>Cancelaciones</h3>
+      <p class="muted">Tus clientes pueden cancelar su pedido desde Messenger con el botón "Cancelar pedido". Si alguien cancela muchas veces, pasa a sospechoso: ya no puede pagar sus pedidos hasta que lo quites de sospechosos en Clientes.</p>
+      <div class="row"><label for="climit" style="margin:0">Marcar como sospechoso al cancelar</label><input id="climit" type="number" min="1" max="100" value="${ov.settings.cancel_limit}" style="width:5.5em"><span class="muted">pedidos</span><button class="ghost" id="climsave">Guardar</button></div>
+    </div>
     <details class="card" id="bottexts"${btOpen ? ' open' : ''}><summary><h3>Mensajes del bot</h3><span class="muted">Personaliza lo que dice el bot en Messenger</span></summary>
       <p class="muted">Cambia lo que el bot dice en Messenger. Las piezas, montos, horas y la evidencia del pago se agregan solos.${m.local ? ' En el modo general, los cambios solo aplican en tu navegador.' : ''}</p>
       ${ov.botTexts.map((f) => `<label for="bt-${f.key}">${esc(f.label)}</label><textarea id="bt-${f.key}" data-bt="${f.key}" maxlength="300" rows="2" placeholder="${esc(f.def)}">${esc(draft[f.key] ?? f.value)}</textarea><p class="muted bth">${esc(f.hint)}</p>`).join('')}
@@ -252,6 +256,15 @@ function renderSettings() {
       <div class="card mini"><h3>Conexiones</h3>
         <p>pey ${m.mock ? pill(['Simulado', 'warn']) : pill(['Producción', 'ok'])} · Messenger ${m.local ? pill(['Simulado', 'warn']) : m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])}${m.local ? '' : ' · <a href="/simulador" target="_blank">Simulador</a>'}</p></div>
     </div>`;
+  $('#climsave').onclick = async () => {
+    try {
+      await api('POST', 'settings', { cancel_limit: +$('#climit').value });
+      toast('Límite guardado');
+      refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  };
   $('#kill').onclick = async () => (await api('POST', 'settings', { charges_enabled: !ov.settings.charges_enabled }), refresh());
   $('#bottexts').addEventListener('toggle', () => (btOpen = $('#bottexts').open));
   $('#bottexts').querySelectorAll('[data-bt]').forEach((ta) => ta.addEventListener('input', () => (draft[ta.dataset.bt] = ta.value)));

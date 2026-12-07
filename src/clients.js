@@ -19,11 +19,11 @@ function upsert(channel, ext, name) {
 
 function stats(id) {
   const o = db.prepare(`SELECT
-      SUM(status='paid') paid, SUM(status='expired') expired, SUM(status='cancelled') cancelled
+      SUM(status='paid') paid, SUM(status='expired') expired, SUM(status='cancelled') cancelled, SUM(status='cancelled' AND closed_reason='Cancelado por cliente') byClient
     FROM orders WHERE client_id=?`).get(id);
   const amt = db.prepare(`SELECT COALESCE(SUM(oi.qty*oi.price),0) a FROM order_items oi JOIN orders o ON o.id=oi.order_id
     WHERE o.client_id=? AND o.status='paid' AND oi.status='sold'`).get(id).a;
-  return { paid: o.paid || 0, expired: o.expired || 0, cancelled: o.cancelled || 0, amount: amt };
+  return { paid: o.paid || 0, expired: o.expired || 0, cancelled: o.cancelled || 0, byClient: o.byClient || 0, amount: amt };
 }
 
 function score(c) {
@@ -45,9 +45,9 @@ function setStatus(id, status, by = 'vendedor') {
   return get(id);
 }
 
-const markSuspect = tx((id) => {
-  db.prepare("UPDATE clients SET status='suspect', suspect_count=suspect_count+1 WHERE id=? AND status='normal'").run(id);
-  audit('cliente_suspect', { client_id: id, detail: 'Pasó a sospechoso: dejó vencer el máximo de cobros de un pedido' });
+const markSuspect = tx((id, detail = 'Pasó a sospechoso: dejó vencer el máximo de cobros de un pedido') => {
+  const r = db.prepare("UPDATE clients SET status='suspect', suspect_count=suspect_count+1 WHERE id=? AND status='normal'").run(id);
+  if (r.changes) audit('cliente_suspect', { client_id: id, detail });
 });
 
 function setVip(id, vip) {

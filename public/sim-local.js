@@ -4,6 +4,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   const V = window.YQValidate;
   const PAY = { title: 'Pagar', payload: 'PAGAR' };
   const SUMMARY = { title: 'Mi pedido', payload: 'RESUMEN' };
+  const CANCEL = { title: 'Cancelar pedido', payload: 'CANCELAR' };
   const MIN = 60000;
   const TZ = 'America/Mexico_City';
   const money = (n) => '$' + Number(n).toFixed(2);
@@ -40,6 +41,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   let archived = false;
   let titleOver = '';
   let chargesMade = 0;
+  let cancelLimit = 10;
   const edits = {};
   const added = [];
   let rules = { quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', pay_window_min: 120 };
@@ -86,7 +88,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     return `Apartado hasta las ${hour(p.quickUntil)}. Si llevas ${thresholdText()}, te lo guardamos hasta el cierre de la venta.`;
   };
   const canPay = (p) => !p.charge && totalOf(p) > 0 && p.status === 'normal';
-  const btns = (p) => (canPay(p) ? [PAY, SUMMARY] : [SUMMARY]);
+  const btns = (p) => (canPay(p) ? [PAY, SUMMARY, CANCEL] : [SUMMARY]);
   const bot = (m) => onMsg({ dir: 'bot', ...m });
   const user = (text) => onMsg({ dir: 'user', text });
   const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -100,7 +102,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   };
 
   function person(name, opts = {}) {
-    const p = { id: ++seq, name, me: !!opts.me, level: opts.level || 'nuevo', vip: false, status: 'normal', held: {}, sold: {}, tier: 'quick', quickUntil: 0, charge: null, charges: 0, expired: 0, addr: '', phone: opts.phone || '', paid: [], prior: opts.prior || 0 };
+    const p = { id: ++seq, name, me: !!opts.me, level: opts.level || 'nuevo', vip: false, status: 'normal', held: {}, sold: {}, tier: 'quick', quickUntil: 0, charge: null, charges: 0, expired: 0, cancels: 0, addr: '', phone: opts.phone || '', paid: [], prior: opts.prior || 0 };
     people.push(p);
     return p;
   }
@@ -176,7 +178,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     for (const k of codes) delete p.held[k];
     p.tier = 'quick';
     if (why === 'vencido') p.expired += 1;
-    note(why === 'vencido' ? 'vencido' : 'cancelado', `${why === 'vencido' ? 'Venció el apartado de' : 'La tienda canceló el pedido de'} ${p.name}`);
+    note(why === 'vencido' ? 'vencido' : 'cancelado', why === 'vencido' ? `Venció el apartado de ${p.name}` : why === 'cliente' ? `${p.name} canceló su pedido` : `La tienda canceló el pedido de ${p.name}`);
     for (const c of codes) processWaitlist(c);
     changed();
   }
@@ -257,8 +259,34 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     return m ? { qty: +(m[1] || 1), code: +m[2] } : null;
   }
 
+  function askCancel() {
+    if (!piecesOf(me)) return { text: 'No tienes un pedido abierto para cancelar.', buttons: [SUMMARY] };
+    if (me.charge) return { text: 'Tienes un cobro en curso. Si no lo pagas, tu pedido se libera solo cuando venza.', buttons: [SUMMARY] };
+    const n = piecesOf(me);
+    conv = 'cancelConfirm';
+    return { text: `¿Seguro que quieres cancelar tu pedido? ${n === 1 ? 'Se libera 1 pieza' : `Se liberan ${n} piezas`} para alguien más.`, quick: [{ title: 'Sí, cancelar', payload: 'CANCEL_YES' }, { title: 'No, lo conservo', payload: 'CANCEL_NO' }] };
+  }
+
+  function doCancel() {
+    conv = null;
+    if (!piecesOf(me) || me.charge) return askCancel();
+    release(me, 'cliente');
+    me.cancels += 1;
+    if (me.cancels >= cancelLimit && me.status === 'normal') {
+      me.status = 'suspect';
+      note('sospechoso', `${me.name} pasó a sospechoso: canceló ${cancelLimit} o más pedidos`);
+    }
+    changed();
+    return { text: 'Listo, cancelé tu pedido y liberé las piezas.' };
+  }
+
   function handleText(text) {
     if (me.status === 'blocked') return null;
+    if (conv === 'cancelConfirm') {
+      if (/^(si|sí)\b/.test(norm(text))) return doCancel();
+      conv = null;
+      if (/^no\b/.test(norm(text))) return { text: 'Perfecto, tu pedido sigue apartado.', buttons: btns(me) };
+    }
     if (conv === 'addr') {
       const a = V.address(text.slice(0, 300));
       if (!a.ok) return { text: a.error };
@@ -278,6 +306,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     if (w) return holdReply(me, w.code, w.qty);
     const t = norm(text);
     if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return summary(me);
+    if (/^cancelar( (mi )?pedido)?$/.test(t)) return askCancel();
     if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return startPay();
     if (status() !== 'live') return { text: `${greet(me.name)} ${tx('sin_venta')}`, buttons: [SUMMARY] };
     return { text: `${greet(me.name)} ${HELP}`, buttons: [SUMMARY] };
@@ -287,6 +316,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     if (me.status === 'blocked') return null;
     if (p === 'PAGAR') return startPay();
     if (p === 'RESUMEN') return summary(me);
+    if (p === 'CANCELAR') return askCancel();
+    if (p === 'CANCEL_YES') return doCancel();
+    if (p === 'CANCEL_NO') {
+      conv = null;
+      return { text: 'Perfecto, tu pedido sigue apartado.', buttons: btns(me) };
+    }
     if (p === 'ADDR_OK') {
       payStep.addrOk = true;
       return proceedPay();
@@ -423,7 +458,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     return {
       live: l,
       products: base.map((i) => ({ id: i.code, name: i.name, price: i.price, stock: stockOf(i) })),
-      settings: { charges_enabled: !paused },
+      settings: { charges_enabled: !paused, cancel_limit: cancelLimit },
       botTexts: FIELDS.map((f) => ({ ...f, value: tx(f.key) })),
       mode: { mock: true, messenger: false, maxAmount: 0, demo: true, local: true },
       counters: { chargesToday: chargesMade, dailyCap: 0 },
@@ -448,8 +483,8 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   function clientsList() {
     return people.filter((p) => p.status !== 'deleted').map((p) => {
       const paidN = p.paid.length + p.prior;
-      const value = Math.max(0, paidN * 10 - p.expired * 15);
-      return { id: p.id, name: p.name, channel: 'sim', mode: csim(p), vip: p.vip ? 1 : 0, status: p.status, score: { level: p.vip ? 'vip' : p.level, value, paid: paidN, expired: p.expired } };
+      const value = Math.max(0, paidN * 10 - p.expired * 15 - p.cancels * 10);
+      return { id: p.id, name: p.name, channel: 'sim', mode: csim(p), vip: p.vip ? 1 : 0, status: p.status, score: { level: p.vip ? 'vip' : p.level, value, paid: paidN, expired: p.expired, byClient: p.cancels } };
     });
   }
   const who = (id) => people.find((x) => x.id === +id) || fail('Ese cliente ya no existe.');
@@ -462,6 +497,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       if (method === 'GET' && path === 'audit') return log.map((l, k) => ({ id: k, type: l.type, detail: l.text, created_at: l.t, cname: null }));
       if (method === 'POST' && path === 'settings') {
         if (body.charges_enabled !== undefined && body.charges_enabled === paused) api.togglePause();
+        if (body.cancel_limit !== undefined) {
+          const n = Math.round(+body.cancel_limit);
+          if (!(n >= 1 && n <= 100)) fail('El límite debe ser un número del 1 al 100.');
+          cancelLimit = n;
+          note('ajuste', `Cancelaciones para marcar sospechoso: ${n}`);
+        }
         if (body.bot_texts) {
           TX = {};
           for (const f of FIELDS) {

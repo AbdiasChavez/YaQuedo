@@ -8,6 +8,7 @@ const T = require('./texts');
 
 const PAY = { title: 'Pagar', payload: 'PAGAR' };
 const SUMMARY = { title: 'Mi pedido', payload: 'RESUMEN' };
+const CANCEL = { title: 'Cancelar pedido', payload: 'CANCELAR' };
 
 function canPay(clientId) {
   const c = clients.get(clientId);
@@ -15,7 +16,7 @@ function canPay(clientId) {
   return !db.prepare(`SELECT 1 FROM charges c JOIN orders o ON o.id=c.order_id
     WHERE o.client_id=? AND c.status IN ('creating','pending','uncertain') LIMIT 1`).get(clientId);
 }
-const btns = (clientId) => (canPay(clientId) ? [PAY, SUMMARY] : [SUMMARY]);
+const btns = (clientId) => (canPay(clientId) ? [PAY, SUMMARY, CANCEL] : [SUMMARY]);
 
 function thresholdText(live) {
   const v = live.threshold_value;
@@ -56,7 +57,7 @@ function summaryMessage(clientId) {
   }
   if (!parts.length) return { text: 'Aún no tienes piezas apartadas. Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.' };
   if (client.status === 'suspect') parts.push('No pudimos generar más cobros para este pedido; contacta a la tienda.');
-  return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: payable && canPay(clientId) ? [PAY, SUMMARY] : [SUMMARY] };
+  return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: payable && canPay(clientId) ? [PAY, SUMMARY, CANCEL] : [SUMMARY] };
 }
 
 function holdMessage(results, client) {
@@ -102,6 +103,8 @@ const send = (clientId, msg) => channels.send(clientId, msg);
 module.exports = {
   canPay,
   PAY,
+  CANCEL,
+  btns,
   SUMMARY,
   summaryMessage,
   holdMessage,

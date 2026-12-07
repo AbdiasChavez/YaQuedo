@@ -255,7 +255,7 @@ p.get('/overview', (req, res) => {
   res.json({
     live: live ? { ...live, items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
     products: lives.products.list(),
-    settings: { charges_enabled: setting('charges_enabled', true) },
+    settings: { charges_enabled: setting('charges_enabled', true), cancel_limit: setting('cancel_limit', 10) },
     botTexts: require('./texts').all(),
     mode: { mock: cfg.pey.mock, messenger: messenger.enabled(), maxAmount: cfg.pey.maxAmount, demo: cfg.demoMode },
     counters: { chargesToday, dailyCap: cfg.charge.dailyCap },
@@ -361,6 +361,12 @@ p.delete('/clients/:id', wrap((req, res) => {
 p.get('/audit', (_req, res) => res.json(db.prepare(`SELECT a.id, a.type, a.detail, a.created_at, c.name cname FROM audit a
   LEFT JOIN clients c ON c.id=a.client_id ORDER BY a.id DESC LIMIT 300`).all()));
 p.post('/settings', wrap((req, res) => {
+  if (req.body.cancel_limit !== undefined) {
+    const n = Math.round(Number(req.body.cancel_limit));
+    if (!(n >= 1 && n <= 100)) return res.status(400).json({ error: 'El límite debe ser un número del 1 al 100.' });
+    setSetting('cancel_limit', n);
+    audit('ajuste_cancelaciones', { detail: `Cancelaciones para marcar sospechoso: ${n}` });
+  }
   if (req.body.charges_enabled !== undefined) {
     setSetting('charges_enabled', req.body.charges_enabled === true);
     audit(req.body.charges_enabled === true ? 'cobros_reactivados' : 'cobros_pausados', { detail: 'Interruptor de emergencia' });

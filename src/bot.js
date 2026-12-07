@@ -1,4 +1,4 @@
-const { now } = require('./db');
+const { now, setting } = require('./db');
 const { money, hour } = require('./format');
 const lives = require('./lives');
 const clients = require('./clients');
@@ -123,9 +123,36 @@ async function startPay(client) {
   return proceedPay(clients.get(client.id), { orderId: r.order.id });
 }
 
+const openOf = (clientId) => require('./db').db.prepare("SELECT * FROM orders WHERE client_id=? AND status='open'").all(clientId);
+const cancellable = (clientId) => openOf(clientId).filter((o) => !orders.activeCharge(o.id) && !o.cancel_pending);
+
+function askCancel(client) {
+  const open = cancellable(client.id);
+  if (!open.length) {
+    if (openOf(client.id).length) return { text: 'Tienes un cobro en curso. Si no lo pagas, tu pedido se libera solo cuando venza.', buttons: [notify.SUMMARY] };
+    return { text: 'No tienes un pedido abierto para cancelar.', buttons: [notify.SUMMARY] };
+  }
+  const pieces = open.reduce((n, o) => n + orders.lines(o.id).reduce((m, l) => m + l.qty, 0), 0);
+  clients.setConv(client.id, 'cancel_confirm', {});
+  return { text: `¿Seguro que quieres cancelar tu pedido? ${pieces === 1 ? 'Se libera 1 pieza' : `Se liberan ${pieces} piezas`} para alguien más.`, quick: [{ title: 'Sí, cancelar', payload: 'CANCEL_YES' }, { title: 'No, lo conservo', payload: 'CANCEL_NO' }] };
+}
+
+function doCancel(client) {
+  const open = cancellable(client.id);
+  for (const o of open) orders.cancel(o.id, { notifyClient: false, by: 'cliente' });
+  const limit = setting('cancel_limit', 10);
+  if (clients.stats(client.id).byClient >= limit) clients.markSuspect(client.id, `Pasó a sospechoso: canceló ${limit} o más pedidos`);
+  return { text: open.length ? 'Listo, cancelé tu pedido y liberé las piezas.' : 'No tienes un pedido abierto para cancelar.' };
+}
+
 async function handleConv(client, text, payload) {
   const data = client.conv_data ? JSON.parse(client.conv_data) : {};
   const st = client.conv_state;
+  if (st === 'cancel_confirm') {
+    clients.setConv(client.id, null, null);
+    if (payload === 'CANCEL_YES' || /^(si|sí)\b/.test(norm(text))) return doCancel(client);
+    if (payload === 'CANCEL_NO' || /^no\b/.test(norm(text))) return { text: 'Perfecto, tu pedido sigue apartado.', buttons: notify.btns(client.id) };
+  }
   if (st === 'pay_address' && text) {
     const a = V.address(text.slice(0, 300));
     if (!a.ok) return { text: a.error };
@@ -173,6 +200,7 @@ async function handleMessage(client, text) {
   const t = norm(text);
   if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return notify.summaryMessage(client.id);
   if (/^(quiero )?pagar$/.test(t)) return startPay(client);
+  if (/^cancelar( (mi )?pedido)?$/.test(t)) return askCancel(client);
   if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return notify.summaryMessage(client.id);
   if (!live) return { text: `${T.greet(client.name)} ${T.t('sin_venta')}`, buttons: [notify.SUMMARY] };
   return { text: `${T.greet(client.name)} ${HELP}`, buttons: [notify.SUMMARY] };
@@ -184,6 +212,7 @@ async function handlePostback(client, payload) {
     const r = await handleConv(client, '', payload);
     if (r !== undefined) return r;
   }
+  if (payload === 'CANCELAR') return askCancel(client);
   if (payload === 'PAGAR') return startPay(client);
   if (payload === 'RESUMEN') return notify.summaryMessage(client.id);
   if (payload === 'START') return { text: `${T.greet(client.name)} ${HELP}`, buttons: [notify.SUMMARY] };
