@@ -17,7 +17,7 @@ const HINT = {
 };
 const GATE = {
   general: 'Comenta, aparta y paga como lo haría un cliente. El pago se hace en un banco simulado, sin dinero real.',
-  jurado: 'Demo privada para el jurado: mismo flujo, pero el cobro CoDi llega a la app de tu banco. Necesitas la clave que viene en las instrucciones de la entrega.',
+  jurado: 'Demo privada para el jurado: mismo flujo, pero tu cobro CoDi llega de verdad a la app de tu banco por $0.01. Los demás clientes y sus pagos son simulados para dar ambiente. Necesitas la clave que viene en las instrucciones de la entrega.',
 };
 function setPick(m) {
   pick = m;
@@ -71,42 +71,53 @@ function esc(s) {
 }
 
 const PLACES = {
-  live: { badge: 'EN VIVO', title: 'Transmisión en vivo', ph: 'Comenta en el live…', board: 'PARA PEDIR: QUIERO #CÓDIGO', hint: 'Así se ve cuando vendes transmitiendo en vivo.' },
-  reel: { badge: 'REEL', title: 'Reel publicado', ph: 'Comenta en el reel…', board: 'EN LA DESCRIPCIÓN · QUIERO #CÓDIGO', hint: 'Un reel sigue vendiendo después de publicarlo: los comentarios se apartan igual.' },
-  post: { badge: 'PUBLICACIÓN', title: 'Publicación de la tienda', ph: 'Escribe un comentario…', board: 'EN LA PUBLICACIÓN · QUIERO #CÓDIGO', hint: 'Una foto con códigos y precios vende todo el día.' },
+  live: { title: 'Transmisión en vivo', ph: 'Comenta en el live…' },
+  reel: { title: 'Reel', ph: 'Comenta en el reel…' },
+  post: { title: 'Publicación', ph: 'Escribe un comentario…' },
 };
+const VIEWS = { live: '#vLive', reel: '#vReel', post: '#vPost' };
 let place = S.yqPlace && PLACES[S.yqPlace] ? S.yqPlace : 'live';
 let lastState = null;
+const cms = [];
 function applyPlace() {
-  const P = PLACES[place];
   document.querySelectorAll('#placeseg button').forEach((b) => b.setAttribute('aria-checked', b.dataset.place === place ? 'true' : 'false'));
-  const sc = $('.screen');
-  sc.classList.toggle('reel', place === 'reel');
-  sc.classList.toggle('post', place === 'post');
-  $('#placehint').textContent = P.hint;
-  $('#board .lbl').textContent = P.board;
+  $('#fb').dataset.place = place;
+  for (const [k, sel] of Object.entries(VIEWS)) $(sel).classList.toggle('hide', k !== place);
+  cms.length = 0;
+  renderComments();
   if (lastState) paintStatus(lastState);
 }
 document.querySelectorAll('#placeseg button').forEach((b) => b.addEventListener('click', () => {
   place = b.dataset.place;
   S.yqPlace = place;
-  $('#comments').innerHTML = '';
   applyPlace();
 }));
 function paintStatus(s) {
   const P = PLACES[place];
   const st = s.live ? s.live.status : 'none';
   const on = st === 'live';
-  $('#lbadgetxt').textContent = place === 'live' ? (on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE') : (on ? P.badge : 'VENTA CERRADA');
+  $('#lbadgetxt').textContent = on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
   $('#lbadge').classList.toggle('off', !on);
-  $('#lbadge').classList.toggle('place', place !== 'live' && on);
   $('#ltitle').textContent = s.live ? P.title : 'Sin venta abierta';
   $('#ctext').placeholder = on ? P.ph : 'Los pedidos se abren cuando la tienda abre una venta';
-  const ended = $('#ended');
   const what = place === 'live' ? 'El live terminó' : 'La venta cerró';
-  ended.textContent = st === 'closed' ? `${what} a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen. Con la venta cerrada, el bot no toma pedidos nuevos.`
-    : st === 'draft' ? 'La venta aún no empieza. El bot solo toma pedidos mientras la tienda tiene una venta abierta; cuando la abra, aquí verás los productos.'
+  const msg = st === 'closed' ? `${what} a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
+    : st === 'draft' ? 'La venta aún no empieza. El bot solo toma pedidos mientras la tienda tiene una venta abierta.'
     : 'No hay ninguna venta abierta por ahora. El bot solo toma pedidos mientras la tienda tiene una venta abierta.';
+  $('#ended').textContent = msg;
+  for (const id of ['#ended2', '#ended3']) {
+    $(id).textContent = msg;
+    $(id).classList.toggle('hide', on);
+  }
+}
+function itemRows(items) {
+  return items.map((i) => {
+    const out = i.available <= 0;
+    const tag = out ? 'agotado' : 'quedan ' + i.available;
+    const mine = i.mine ? `<span class="tg mine">tienes ${i.mine}</span>` : '';
+    const wait = i.waiting ? `<span class="tg wait">en espera ${i.waiting}</span>` : '';
+    return `<span class="row-i ${out && !i.mine ? 'out' : ''}"><b>#${i.code}</b><span class="nm">${esc(i.name)} · $${i.price}</span><span class="tgs">${mine}${wait}<span class="tg ${i.available === 1 ? 'last' : ''}${out ? ' none' : ''}">${tag}</span></span></span>`;
+  }).join('');
 }
 
 async function loadState() {
@@ -125,19 +136,17 @@ async function loadState() {
   $('#ctext').disabled = !on;
   $('#cform button').disabled = !on;
   paintStatus(s);
-  $('#items').innerHTML = s.items.map((i) => {
-    const out = i.available <= 0;
-    const tag = out ? 'agotado' : 'quedan ' + i.available;
-    const mine = i.mine ? `<span class="tg mine">tienes ${i.mine}</span>` : '';
-    const wait = i.waiting ? `<span class="tg wait">en espera ${i.waiting}</span>` : '';
-    return `<span class="row-i ${out && !i.mine ? 'out' : ''}"><b>#${i.code}</b><span class="nm">${esc(i.name)} · $${i.price}</span><span class="tgs">${mine}${wait}<span class="tg ${i.available === 1 ? 'last' : ''}${out ? ' none' : ''}">${tag}</span></span></span>`;
-  }).join('');
+  const rows = itemRows(s.items);
+  $('#items').innerHTML = rows;
+  $('#ritems').innerHTML = rows;
+  $('#pitems').innerHTML = rows;
   const jur = s.me.mode === 'jurado';
+  document.querySelector('.pcard[data-view="vendedor"] small').textContent = jur ? 'Se abre el panel real en otra pestaña, con la misma clave' : 'Mira apartados, pagos, clientes y reglas';
   setPick(s.me.mode);
   $('#modehint').textContent = jur ? 'Estás en modo jurado.' : 'Estás en modo general.';
   $('#modenote').textContent = (mock
     ? 'SOLO DEMO · Modo general: todo ocurre en tu navegador y nada se guarda. El cobro CoDi se simula con una tarjeta de “banco simulado”, por el monto real del pedido y sin dinero real. En la implementación real, el cobro llega como notificación a la app del banco del cliente.'
-    : 'SOLO DEMO · Modo jurado: todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.') + ' Los comentarios de ambiente y las reacciones son simulados para recrear el movimiento de una venta real y no apartan piezas.';
+    : 'SOLO DEMO · Modo jurado: los demás clientes, sus pedidos y sus pagos son simulados; son registros ficticios y en el panel aparecen como SIMULADO. Solo lo que tú hagas es real: tu pedido queda registrado y, al pagar, te llega un cobro CoDi de $0.01 a la app de tu banco, que se deposita en la cuenta de pruebas de pey. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.') + ' Los demás comentaristas y las reacciones son simulados para recrear el movimiento de una venta real: algunos solo platican y otros hacen pedidos con QUIERO #código.';
 }
 
 let lastQuick = [];
@@ -233,23 +242,35 @@ async function start() {
   started = true;
   applyPlace();
   startAmbient();
+  reelSubs();
   const es = new EventSource(`/api/sim/stream?code=${encodeURIComponent(S.yqCode)}&token=${encodeURIComponent(S.yqToken)}`);
   es.addEventListener('sim', (ev) => render(JSON.parse(ev.data)));
   es.addEventListener('live', () => loadState());
   es.addEventListener('comments', (ev) => addComment(JSON.parse(ev.data)));
 }
 
-const AMB_NAMES = ['Lupita', 'Rosa', 'Beto', 'Dani', 'Sofi', 'Toño', 'Isa', 'Paty', 'Juan', 'Fer', 'Male', 'Chuy'];
+const AMB_NAMES = ['Lupita', 'Rosa', 'Beto', 'Dani', 'Sofi', 'Toño', 'Isa', 'Paty', 'Juan', 'Fer', 'Male', 'Chuy', 'Nayeli', 'Memo', 'Karla', 'Rubí'];
 const AMB = {
-  live: ['¡qué bonito todo! 😍', '¿de qué talla es la blusa?', 'saludos desde Juchitán 👋', '¿hacen envíos a CDMX?', '¿tienen en otro color?', 'me encantó el #2', 'llegué tarde, ¿qué me perdí?', 'precioso el bordado ✨', '¿la bolsa es grande?', 'ya compartí el live 🙌'],
-  reel: ['¿sigue disponible?', 'qué bonito 😍', '¿cuánto el envío?', 'me encanta 🔥', '¿hacen entregas en Ixtepec?', 'guardado para después', '¿tienen talla grande?'],
-  post: ['¿sigue disponible?', '¿cuánto el envío a Salina Cruz?', 'precioso 😍', '¿aceptan pago con CoDi?', 'lo comparto con mi hermana', '¿la bolsa trae forro?', '¿tienen más colores?'],
+  live: ['¡qué bonito todo! 😍', '¿de qué talla es la blusa?', 'saludos desde Juchitán 👋', '¿hacen envíos a CDMX?', '¿tienen en otro color?', 'me encantó el vestido', 'llegué tarde, ¿qué me perdí?', 'precioso el bordado ✨', '¿la bolsa es grande?', 'ya compartí el live 🙌', 'buenas noches a todas', '¿el rebozo es de algodón?', 'qué colores tan bonitos', '¿cuánto tarda el envío?'],
+  reel: ['¿sigue disponible?', 'qué bonito 😍', '¿cuánto el envío?', 'me encanta 🔥', '¿hacen entregas en Ixtepec?', 'guardado para después', '¿tienen talla grande?', 'ese vestido está hermoso', '¿la tela es fresca?', 'lo quiero para una boda'],
+  post: ['¿sigue disponible?', '¿cuánto el envío a Salina Cruz?', 'precioso 😍', 'lo comparto con mi hermana', '¿la bolsa trae forro?', '¿tienen más colores?', 'qué lindos aretes', '¿son de plata?', 'me encanta la bolsa', '¿entregan en Tehuantepec?'],
 };
 const REACT = ['❤️', '👍', '😍', '🔥', '👏'];
+const bags = {};
+function draw(key, list) {
+  if (!bags[key] || !bags[key].length) {
+    const last = bags[key + ':last'];
+    bags[key] = [...list].sort(() => Math.random() - 0.5);
+    if (bags[key][0] === last && bags[key].length > 1) bags[key].push(bags[key].shift());
+  }
+  const v = bags[key].shift();
+  bags[key + ':last'] = v;
+  return v;
+}
 let ambTimer;
 function reaction() {
   const box = $('#reacts');
-  if (!box || place === 'post') return;
+  if (!box || place !== 'live') return;
   const e = document.createElement('span');
   e.textContent = REACT[Math.floor(Math.random() * REACT.length)];
   e.style.right = Math.floor(Math.random() * 30) + 'px';
@@ -260,23 +281,58 @@ function reaction() {
 function ambientTick() {
   if (!started || !saleOpen || document.hidden || $('.stage').classList.contains('hide')) return;
   const r = Math.random();
-  if (r < 0.5) for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) setTimeout(reaction, i * 250);
-  else {
-    const list = AMB[place];
-    addComment({ name: AMB_NAMES[Math.floor(Math.random() * AMB_NAMES.length)], text: list[Math.floor(Math.random() * list.length)] });
-    if (place !== 'post' && Math.random() < 0.6) setTimeout(reaction, 400);
+  if (r < 0.35 && place === 'live') {
+    for (let i = 0, n = 1 + Math.floor(Math.random() * 4); i < n; i++) setTimeout(reaction, i * (150 + Math.random() * 300));
+  } else {
+    addComment({ name: draw('n', AMB_NAMES), text: draw(place, AMB[place]), amb: true });
+    if (place === 'live' && Math.random() < 0.5) setTimeout(reaction, 300 + Math.random() * 900);
+    if (Math.random() < 0.2) setTimeout(() => addComment({ name: draw('n', AMB_NAMES), text: draw(place, AMB[place]), amb: true }), 700 + Math.random() * 1500);
   }
 }
 function startAmbient() {
-  clearInterval(ambTimer);
-  ambTimer = setInterval(ambientTick, 2200);
+  clearTimeout(ambTimer);
+  const next = () => {
+    ambTimer = setTimeout(() => {
+      ambientTick();
+      next();
+    }, 1600 + Math.random() * Math.random() * 9000);
+  };
+  next();
 }
 
 function addComment(c) {
-  const box = $('#comments');
-  const me = c.name === myName;
-  box.insertAdjacentHTML('beforeend', `<p class="cm yq-in${me ? ' me' : ''}"><span class="ini">${esc((c.name || '?')[0].toUpperCase())}</span><b>${esc(c.name)}</b> ${esc(c.text)}</p>`);
-  while (box.children.length > 4) box.firstElementChild.remove();
+  cms.push({ ...c, me: c.name === myName && !c.amb });
+  if (cms.length > 30) cms.shift();
+  if (place !== 'live') {
+    const el = place === 'reel' ? $('#rcount') : $('#pcount');
+    el.textContent = String(+el.textContent + 1);
+  }
+  renderComments(true);
+}
+function renderComments(fresh) {
+  const ini = (n) => esc((n || '?')[0].toUpperCase());
+  const col = (n) => ['#64748b', '#0e7490', '#9d174d', '#b45309', '#4d7c0f', '#6d28d9', '#be123c'][[...String(n)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % 7];
+  if (place === 'live') {
+    $('#comments').innerHTML = cms.slice(-4).map((c, i, arr) => `<p class="cm${fresh && i === arr.length - 1 ? ' yq-in' : ''}${c.me ? ' me' : ''}"><span class="ini">${ini(c.name)}</span><b>${esc(c.name)}</b> ${esc(c.text)}</p>`).join('');
+    return;
+  }
+  const box = place === 'reel' ? $('#rcomments') : $('#pcomments');
+  box.innerHTML = cms.slice(-12).map((c, i, arr) => `<div class="fbcm${c.me ? ' me' : ''}${fresh && i === arr.length - 1 ? ' yq-in' : ''}"><span class="ini" style="${c.me ? '' : 'background:' + col(c.name)}">${ini(c.name)}</span><span><span class="bb"><b>${esc(c.name)}</b>${esc(c.text)}</span><span class="meta">Me gusta · Responder · ahora</span></span></div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+
+let subT;
+function reelSubs() {
+  const subs = ['Vestido floral #2 · $380', 'Bordado a mano ✨', 'Comenta QUIERO #2', 'Bolsa tejida #3 · $320', 'Envíos a todo el Istmo'];
+  let k = 0;
+  clearInterval(subT);
+  const show = () => {
+    const el = $('#rsub');
+    el.style.opacity = 0;
+    setTimeout(() => { el.textContent = subs[k++ % subs.length]; el.style.opacity = 1; }, 450);
+  };
+  show();
+  subT = setInterval(show, 3000);
 }
 
 async function startLocal(name, persona) {
@@ -289,6 +345,7 @@ async function startLocal(name, persona) {
   started = true;
   applyPlace();
   startAmbient();
+  reelSubs();
 }
 
 let view = 'cliente';
@@ -302,6 +359,7 @@ function setView(v) {
   document.querySelectorAll('#viewseg button').forEach((b) => b.setAttribute('aria-checked', b.dataset.view === v ? 'true' : 'false'));
   $('.stage').classList.toggle('hide', v === 'vendedor');
   $('#seller').classList.toggle('hide', v !== 'vendedor');
+  $('#guide').classList.toggle('hide', v === 'vendedor');
   if (v === 'vendedor') renderSeller();
 }
 document.querySelectorAll('#viewseg button').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));

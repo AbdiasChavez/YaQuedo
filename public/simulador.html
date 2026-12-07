@@ -56,25 +56,100 @@
   .badge.off { background: #52525b; }
   .badge.off .live-dot { display: none; }
   .badge .live-dot { background: #fff; width: 7px; height: 7px; }
-  .placebar { display: flex; flex-wrap: wrap; gap: .5em 1em; align-items: center; margin-bottom: 1em; }
   .screen { background: #1a1d16 url(/live-escena.svg) center / cover no-repeat; }
   .screen .rack { display: none; }
-  .playov { display: none; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 78px; height: 78px; border-radius: 50%; background: rgba(15,15,16,.5); place-items: center; pointer-events: none; }
-  .screen.reel .playov { display: grid; }
-  .badge.place { background: rgba(15,15,16,.75); }
-  .screen.post .lhead { position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px; background: #fff; color: var(--ink); }
-  .screen.post .lname { text-shadow: none; }
-  .screen.post .lname small { color: #6b7280; }
-  .screen.post .board { top: 84px; }
-  .screen.post .cm { background: rgba(255,255,255,.92); color: var(--ink); }
-  .screen.post .cm .ini { color: #fff; }
-  .screen.post .cm.me .ini { color: var(--ink); }
-  .screen.post .pin { background: rgba(255,255,255,.92); color: var(--ink); }
-  .screen.post .pin .fx { color: #4d7c0f; }
   .reacts { position: absolute; right: 18px; bottom: 16px; width: 60px; height: 60%; pointer-events: none; }
   .reacts span { position: absolute; bottom: 0; font-size: 28px; animation: yqFloat 2.6s ease-out forwards; }
   @keyframes yqFloat { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 12% { opacity: 1; transform: translate(0, -20px) scale(1); } 100% { transform: translate(var(--dx, -10px), -320px) scale(1.1); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .reacts { display: none; } }
+  .modebar .seg button { min-height: 34px; padding: 0 .9em; font-size: .88em; }
+  .persp { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; }
+  .pcard { display: flex; align-items: center; gap: .9em; padding: 1em 1.1em; border-radius: 20px; border: 2px solid var(--line); background: #fff; color: var(--ink); text-align: left; font-weight: 400; transition: border-color .2s, background .2s, transform .15s; }
+  .pcard:hover { background: var(--soft); transform: translateY(-1px); }
+  .pcard .pic { width: 52px; height: 52px; flex: none; border-radius: 16px; display: grid; place-items: center; background: var(--soft); color: var(--ink); }
+  .pcard .ptx { display: flex; flex-direction: column; gap: .15em; min-width: 0; }
+  .pcard .ptx b { font-size: 1.08em; }
+  .pcard .ptx small { color: var(--muted); font-size: .88em; line-height: 1.35; }
+  .pcard .pgo { margin-left: auto; flex: none; font-size: .82em; font-weight: 700; padding: .35em .75em; border-radius: 99px; background: var(--soft); color: #4b5563; }
+  .pcard .pgo::after { content: 'Cambiar →'; }
+  .pcard[aria-checked="true"] { border-color: var(--ink); background: var(--lima-soft); }
+  .pcard[aria-checked="true"] .pic { background: var(--ink); color: var(--lima); }
+  .pcard[aria-checked="true"] .pgo { background: var(--ink); color: #fff; }
+  .pcard[aria-checked="true"] .pgo::after { content: 'Estás aquí'; }
+  .phelp { margin: .5em 0 1em; font-size: .85em; color: var(--muted); }
+  .guide { list-style: none; margin: 0 0 1em; padding: 0; display: flex; flex-wrap: wrap; gap: .5em; }
+  .guide li { display: flex; align-items: center; gap: .5em; padding: .45em .9em .45em .45em; border-radius: 99px; background: var(--soft); font-size: .9em; }
+  .guide b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--lima); font-size: .85em; }
+  .guide code { font-weight: 700; }
+  .ptabs { display: flex; align-items: center; gap: .3em; padding: 10px 12px; background: #18181b; overflow-x: auto; scrollbar-width: none; }
+  .ptabs::-webkit-scrollbar { display: none; }
+  .ptabs .ptl { flex: none; margin-right: .4em; font-size: .82em; color: #a1a1aa; }
+  .ptabs button { flex: none; display: inline-flex; align-items: center; gap: .45em; min-height: 38px; padding: 0 1em; border-radius: 99px; background: #27272a; color: #e4e4e7; font-weight: 600; font-size: .92em; }
+  .ptabs button:hover { background: #3f3f46; }
+  .ptabs button[aria-checked="true"] { background: var(--lima); color: var(--ink); }
+  .ptabs .tdot { width: 8px; height: 8px; border-radius: 50%; background: #e11d48; }
+  .live[data-place="reel"], .live[data-place="post"] { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .live[data-place="reel"] .ptabs, .live[data-place="post"] .ptabs { background: var(--soft); }
+  .live[data-place="reel"] .ptabs .ptl, .live[data-place="post"] .ptabs .ptl { color: #6b7280; }
+  .live[data-place="reel"] .ptabs button, .live[data-place="post"] .ptabs button { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .live[data-place="reel"] .ptabs button[aria-checked="true"], .live[data-place="post"] .ptabs button[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .live[data-place="reel"] .cbox input, .live[data-place="post"] .cbox input { background: #f0f2f5; border-color: #f0f2f5; color: var(--ink); }
+  .live[data-place="reel"] .cbox, .live[data-place="post"] .cbox { border-top: 1px solid var(--line); }
+  .reelv { flex: 1; display: flex; gap: 0; min-height: 560px; }
+  .rframe { position: relative; flex: none; width: min(46%, 330px); aspect-ratio: 9 / 16; max-height: 640px; margin: 14px 0 14px 14px; border-radius: 18px; overflow: hidden; background: #111; align-self: center; }
+  .rvid { position: absolute; inset: -6%; background: #d79f8b url(/reel-escena.svg) center / cover; animation: yqPan 14s ease-in-out infinite alternate; }
+  @keyframes yqPan { 0% { transform: scale(1) translate(0, 0); } 50% { transform: scale(1.1) translate(-3%, 2%); } 100% { transform: scale(1.04) translate(3%, -2%); } }
+  .rframe::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), transparent 25%, transparent 55%, rgba(0,0,0,.7)); pointer-events: none; }
+  .rsub { position: absolute; left: 10%; right: 10%; top: 44%; z-index: 2; text-align: center; font-family: var(--display); font-weight: 700; font-size: 20px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); transition: opacity .5s; }
+  .racts { position: absolute; right: 10px; bottom: 90px; z-index: 2; display: flex; flex-direction: column; gap: 16px; color: #fff; }
+  .racts span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .racts small { font-size: 11px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .rinfo { position: absolute; left: 12px; right: 56px; bottom: 16px; z-index: 2; color: #fff; font-size: 13px; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .rinfo p { margin: .3em 0; line-height: 1.35; }
+  .rinfo small { opacity: .9; }
+  .rwho { display: flex; align-items: center; gap: 8px; }
+  .rwho em { font-style: normal; padding: 1px 8px; border: 1px solid #fff; border-radius: 6px; font-size: 12px; }
+  .rav, .pav { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--lima); font-size: 11px; font-weight: 700; }
+  .rprog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; z-index: 3; background: rgba(255,255,255,.3); }
+  .rprog i { display: block; height: 100%; width: 0; background: #fff; animation: yqProg 15s linear infinite; }
+  @keyframes yqProg { to { width: 100%; } }
+  .rside { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 14px 16px; gap: .8em; }
+  .rsh { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: .5em; border-bottom: 1px solid var(--line); }
+  .rsh small { color: var(--muted); }
+  .desc { padding: .8em .9em; border-radius: 14px; background: #f0f2f5; }
+  .dl { display: block; margin-bottom: .4em; font-size: .75em; font-weight: 700; letter-spacing: .06em; color: #4b5563; }
+  .dlist { display: flex; flex-direction: column; gap: 6px; }
+  .dlist .row-i { font-size: 14px; color: var(--ink); }
+  .dlist .row-i b { color: var(--ink); }
+  .dlist .row-i .tg { background: #e4e6eb; color: #374151; }
+  .dlist .row-i .tg.none { background: transparent; color: #9ca3af; }
+  .dlist .row-i .tg.last { background: #e11d48; color: #fff; }
+  .dlist .row-i.out { opacity: .5; }
+  .fbc { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+  .rside .fbc { flex: 1; max-height: 330px; }
+  .fbcm { display: flex; gap: 8px; align-items: flex-start; }
+  .fbcm .ini { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; color: #fff; background: #94a3b8; }
+  .fbcm.me .ini { background: var(--lima); color: var(--ink); }
+  .fbcm > span:last-child { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .fbcm .bb { display: inline-block; max-width: 100%; padding: 7px 12px; border-radius: 18px; background: #f0f2f5; font-size: 14px; line-height: 1.35; }
+  .fbcm .bb b { display: block; font-size: 13px; }
+  .fbcm .meta { display: block; margin: 3px 0 0 12px; font-size: 12px; color: #65676b; font-weight: 600; }
+  .ended2 { margin: 0; padding: .7em .9em; border-radius: 12px; background: #fef3c7; color: #78350f; font-size: .9em; line-height: 1.45; }
+  .postv { flex: 1; display: flex; justify-content: center; padding: 14px; background: #f0f2f5; }
+  .fbpost { width: 100%; max-width: 560px; background: #fff; border-radius: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.12); overflow: hidden; display: flex; flex-direction: column; }
+  .fbpost header { display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; }
+  .fbpost .pav { width: 40px; height: 40px; font-size: 13px; }
+  .fbpost .pwho { display: flex; flex-direction: column; line-height: 1.25; }
+  .fbpost .pwho small { color: #65676b; }
+  .fbpost .pmore { margin-left: auto; color: #65676b; font-weight: 700; }
+  .ptxt { margin: 0; padding: 4px 14px 8px; font-size: 15px; line-height: 1.4; }
+  .plist { padding: 0 14px 12px; }
+  .pimg { aspect-ratio: 4 / 3; background: #e9dccb url(/post-foto.svg) center / cover; }
+  .pstats { display: flex; justify-content: space-between; gap: 1em; padding: 8px 14px; font-size: 14px; color: #65676b; }
+  .pacts { display: flex; justify-content: space-around; margin: 0 14px; padding: 6px 0; border-top: 1px solid #e4e6eb; border-bottom: 1px solid #e4e6eb; color: #65676b; font-weight: 600; font-size: 14px; }
+  .fbpost .ended2 { margin: 10px 14px 0; }
+  .fbpost .fbc { padding: 12px 14px; max-height: 360px; }
+  @media (max-width: 760px) { .ptabs .ptl { display: none; } .ptabs button { padding: 0 .8em; } .guide li { font-size: .85em; } .persp { grid-template-columns: 1fr; } .pcard { padding: .8em .9em; } .pcard .pic { width: 44px; height: 44px; } .reelv { flex-direction: column; } .rframe { width: auto; margin: 12px auto 0; height: 520px; max-height: none; } .rside .fbc { max-height: 280px; } .postv { padding: 10px; } }
   .board { position: absolute; top: 72px; right: 16px; width: 310px; max-width: calc(100% - 32px); padding: 14px 16px; border-radius: 16px; background: rgba(15,15,16,.74); display: flex; flex-direction: column; gap: 8px; }
   .board .leg { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 11px; color: #a1a1aa; }
   .board .leg i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: -6px; }
@@ -178,10 +253,6 @@
       <button type="button" role="radio" data-mode="jurado" aria-checked="false">Jurado</button>
     </div>
     <span class="modehint" id="modehint"></span>
-    <div class="seg hide" id="viewseg" role="radiogroup" aria-label="Vista">
-      <button type="button" role="radio" data-view="cliente" aria-checked="true">Vista del cliente</button>
-      <button type="button" role="radio" data-view="vendedor" aria-checked="false">Panel del vendedor</button>
-    </div>
   </div>
   <div id="gate" class="gate card">
     <h2>Entra a la tienda de prueba</h2>
@@ -203,24 +274,46 @@
   </div>
 
   <div id="app" class="hide">
-    <div class="placebar" id="placebar"><span class="muted">Dónde comentas</span>
-      <div class="seg" id="placeseg" role="radiogroup" aria-label="Dónde comentas">
-        <button type="button" role="radio" data-place="live" aria-checked="true">Live</button>
-        <button type="button" role="radio" data-place="reel" aria-checked="false">Reel</button>
-        <button type="button" role="radio" data-place="post" aria-checked="false">Publicación</button>
-      </div>
-      <span class="modehint" id="placehint"></span>
+    <div class="persp hide" id="viewseg" role="radiogroup" aria-label="Perspectiva">
+      <button type="button" class="pcard" role="radio" data-view="cliente" aria-checked="true"><span class="pic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg></span><span class="ptx"><b>Vista del cliente</b><small>Comenta, aparta y paga desde Messenger</small></span><span class="pgo"></span></button>
+      <button type="button" class="pcard" role="radio" data-view="vendedor" aria-checked="false"><span class="pic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/></svg></span><span class="ptx"><b>Panel del vendedor</b><small>Mira apartados, pagos, clientes y reglas</small></span><span class="pgo"></span></button>
     </div>
+    <p class="phelp" id="phelp">Toca una tarjeta para cambiar de perspectiva.</p>
+    <ol class="guide" id="guide"><li><b>1</b><span>Elige dónde comentar y escribe <code>QUIERO #código</code></span></li><li><b>2</b><span>Contesta al bot en Messenger</span></li><li><b>3</b><span>Paga y recibe tu confirmación</span></li></ol>
     <div class="stage">
-      <section class="live">
-        <div class="screen">
+      <section class="live" id="fb" data-place="live">
+        <div class="ptabs" id="placeseg" role="radiogroup" aria-label="Dónde comentas"><span class="ptl">Ver la venta en</span><button type="button" role="radio" data-place="live" aria-checked="true"><span class="tdot"></span>Live</button><button type="button" role="radio" data-place="reel" aria-checked="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Reel</button><button type="button" role="radio" data-place="post" aria-checked="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Publicación</button></div>
+        <div class="screen" id="vLive">
           <svg class="rack" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#3a4230" stroke-width="3"><path d="M60 70H340"/><path d="M80 70V290M320 70V290"/></g><g fill="#2a3022"><path d="M110 70l-22 30 10 6v70h50v-70l10-6-22-30z"/><path d="M185 70l-18 24v96h46V94l-18-24z"/><path d="M255 70l-24 28 12 8v64h56v-64l12-8-24-28z"/></g></svg>
           <div class="lhead"><span class="lav">YQ</span><span class="lname"><b>Tienda de demostración</b><small id="ltitle"></small></span><span class="badge" id="lbadge"><span class="live-dot yq-blink"></span><span id="lbadgetxt">EN VIVO</span></span></div>
           <div class="board" id="board"><span class="lbl">PARA PEDIR: QUIERO #CÓDIGO</span><span class="leg"><i class="lg-m"></i>apartado por ti <i class="lg-w"></i>en tu lista de espera</span><div id="items" style="display:flex;flex-direction:column;gap:8px"></div></div>
           <div class="ended hide" id="ended"></div>
-          <span class="playov" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span>
           <div class="reacts" id="reacts" aria-hidden="true"></div>
           <div class="cfeed"><p class="pin" id="pinwrap"><b>Tienda de demostración</b> <span class="fx">FIJADO</span><br><span id="pinned"></span></p><div id="comments"></div></div>
+        </div>
+        <div class="reelv hide" id="vReel">
+          <div class="rframe"><div class="rvid"></div><div class="rsub" id="rsub"></div>
+            <div class="racts"><span><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.4 5 6.8 5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.4 0 5.6 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg><small>1.2 mil</small></span><span><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><small id="rcount">86</small></span><span><svg width="26" height="26" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M14 4l8 8-8 8v-5c-6 0-9 2-12 6 1-6 4-11 12-12z"/></svg><small>Compartir</small></span></div>
+            <div class="rinfo"><span class="rwho"><span class="rav">YQ</span><b>Tienda de demostración</b><em>Seguir</em></span><p>Piezas bordadas a mano ✨ Aparta comentando QUIERO #código</p><small>♫ Audio original · Tienda de demostración</small></div>
+            <div class="rprog"><i></i></div>
+          </div>
+          <div class="rside"><div class="rsh"><b>Comentarios</b><small>Reel</small></div>
+            <div class="desc"><span class="dl">EN LA DESCRIPCIÓN</span><div id="ritems" class="dlist"></div></div>
+            <p class="ended2 hide" id="ended2"></p>
+            <div id="rcomments" class="fbc"></div>
+          </div>
+        </div>
+        <div class="postv hide" id="vPost">
+          <article class="fbpost">
+            <header><span class="pav">YQ</span><span class="pwho"><b>Tienda de demostración</b><small>2 h · 🌐</small></span><span class="pmore">···</span></header>
+            <p class="ptxt">Nuevas piezas bordadas a mano 🌸 Para apartar comenta QUIERO #código, o QUIERO 2 #código para dos piezas.</p>
+            <div id="pitems" class="dlist plist"></div>
+            <div class="pimg"></div>
+            <div class="pstats"><span>👍❤️😍 48</span><span><span id="pcount">12</span> comentarios · 3 veces compartido</span></div>
+            <div class="pacts"><span>👍 Me gusta</span><span>💬 Comentar</span><span>↗ Compartir</span></div>
+            <p class="ended2 hide" id="ended3"></p>
+            <div id="pcomments" class="fbc"></div>
+          </article>
         </div>
         <form class="cbox" id="cform"><label class="sr" for="ctext">Escribe un comentario</label><input id="ctext" placeholder="Escribe un comentario…" autocomplete="off"><button aria-label="Enviar comentario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg></button></form>
       </section>

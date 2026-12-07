@@ -91,7 +91,7 @@
   .step.on .n { background: var(--lima); color: var(--ink); }
   .step.on .t small { color: #d4d4d8; }
   .step .bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--lima); }
-  .step.on .bar { animation: yqFill 5s linear both; }
+  .step.on .bar { animation: yqFill var(--dur, 6s) linear both; }
   .how-grid.paused .step.on .bar { animation-play-state: paused; }
   .stage { flex: 1.3 1 440px; min-width: 0; min-height: 480px; border-radius: 28px; background: var(--soft); padding: 1.8em; display: flex; flex-direction: column; gap: 1em; }
   .stage .where { margin: 0; font-size: .8em; font-weight: 600; letter-spacing: .06em; color: #4b5563; }
@@ -367,7 +367,7 @@
     <h2 class="h2">Cinco pasos. Nada que instalar.</h2>
     <div class="how-grid">
       <div class="steps" id="steps">
-        <button type="button" class="step" data-step="0"><span class="n">1</span><span class="t"><b>Comenta QUIERO #código</b><small>En tu live, reel o publicación. QUIERO 3 #código pide 3 piezas.</small></span><span class="bar"></span></button>
+        <button type="button" class="step" data-step="0" data-dur="13500" style="--dur:13.5s"><span class="n">1</span><span class="t"><b>Comenta QUIERO #código</b><small>En tu live, reel o publicación. QUIERO 3 #código pide 3 piezas.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="1"><span class="n">2</span><span class="t"><b>El bot aparta y responde</b><small>Llega una respuesta privada por Messenger.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="2"><span class="n">3</span><span class="t"><b>Toca Pagar</b><small>La primera vez, el bot pide dirección con formato y celular, y los valida.</small></span><span class="bar"></span></button>
         <button type="button" class="step" data-step="3"><span class="n">4</span><span class="t"><b>Confirma en tu banco</b><small>El cobro CoDi llega a la app de tu banco.</small></span><span class="bar"></span></button>

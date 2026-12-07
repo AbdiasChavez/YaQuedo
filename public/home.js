@@ -32,9 +32,9 @@
   function cycleCases(on) {
     clearInterval(caseTimer);
     if (!on || !cases.length) return;
-    caseTimer = setInterval(() => showCase((caseIdx + 1) % cases.length), 1650);
+    caseTimer = setInterval(() => showCase((caseIdx + 1) % cases.length), 4500);
   }
-  caseBtns.forEach((b, j) => b.addEventListener('click', () => { showCase(j); clearInterval(timer); clearInterval(caseTimer); }));
+  caseBtns.forEach((b, j) => b.addEventListener('click', () => { showCase(j); clearTimeout(timer); clearInterval(caseTimer); }));
 
   function showStep(i) {
     current = i;
@@ -57,10 +57,16 @@
   const grid = document.querySelector('.how-grid');
   let inView = false;
   function run() {
-    clearInterval(timer);
+    clearTimeout(timer);
     if (!inView || document.hidden) { cycleCases(false); return; }
     if (current === 0) cycleCases(true);
-    timer = setInterval(() => showStep((current + 1) % steps.length), 5000);
+    const next = () => {
+      timer = setTimeout(() => {
+        showStep((current + 1) % steps.length);
+        next();
+      }, +(steps[current].dataset.dur || 6000));
+    };
+    next();
   }
   function setActive(v) {
     if (v === inView) return;

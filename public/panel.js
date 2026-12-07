@@ -155,24 +155,27 @@ function bindItems() {
   });
 }
 
+const BOT_NOTE = '<p class="muted" style="margin-top:-.4em"><span class="demo">DEMO</span> Los registros marcados SIMULADO son ficticios: clientes de ambiente que apartan y pagan con un banco simulado. Solo los del jurado son reales y generan un cobro CoDi de $0.01.</p>';
+const botNote = (list) => (list.some((o) => o.csim === 'bot') ? BOT_NOTE : '');
+const simTag = (m) => (m === 'bot' ? ' <span class="demo">SIMULADO</span>' : m === 'jurado' ? ' ' + pill(['Jurado · real', 'ok']) : '');
 async function renderPaid() {
   const { paid, pending } = await api('GET', 'orders');
   counts(paid, pending);
   const groups = {};
-  for (const o of paid) (groups[o.client_id] ||= { name: o.cname, phone: o.cphone, orders: [] }).orders.push(o);
-  const html = Object.values(groups).map((g) => `<div class="order"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}</h3><span class="muted">${g.phone ? '📱 ' + esc(g.phone) : ''}</span></div>
+  for (const o of paid) (groups[o.client_id] ||= { name: o.cname, phone: o.cphone, sim: o.csim, orders: [] }).orders.push(o);
+  const html = Object.values(groups).map((g) => `<div class="order"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}${simTag(g.sim)}</h3><span class="muted">${g.phone ? '📱 ' + esc(g.phone) : ''}</span></div>
     ${g.orders.map((o) => `<div style="margin-top:.5em"><div class="muted">📦 ${esc(o.address || 'Sin dirección')} · pagado ${dt(o.paid_at)} ${o.flagged ? pill(['Revisar: pieza no disponible', 'bad']) : ''}</div>
       <ul>${o.lines.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — ${money(l.qty * l.price)}</li>`).join('')}</ul>
       <div><b>Total ${money(o.total)}</b> <span class="muted">· cobro CoDi ${money(o.charge && o.charge.amount)} · rastreo ${esc((o.charge && o.charge.tracking_key) || '—')}</span>${o.charge && o.charge.simulated ? ' <span class="demo">DEMO: banco simulado</span>' : o.charge && o.charge.amount < o.total ? ' <span class="demo">DEMO: cobro limitado</span>' : ''}</div></div>`).join('')}</div>`).join('');
-  $('#t-pagados').innerHTML = `<p class="muted">Solo pedidos con pago confirmado por el webhook firmado de pey. Esto es lo que hay que enviar.</p>` + (html || '<div class="card muted">Aún no hay pedidos pagados.</div>');
+  $('#t-pagados').innerHTML = `<p class="muted">Solo pedidos con pago confirmado por el webhook firmado de pey. Esto es lo que hay que enviar.</p>` + botNote(paid) + (html || '<div class="card muted">Aún no hay pedidos pagados.</div>');
 }
 
 async function renderPending() {
   const { paid, pending } = await api('GET', 'orders');
   counts(paid, pending);
-  $('#t-pendientes').innerHTML = `<p class="muted">Apartados sin pagar. Mientras un cliente tiene un cobro activo, no se puede cancelar: la cancelación se aplica al vencer ese cobro.</p>` + (pending.map((o) => `
+  $('#t-pendientes').innerHTML = `<p class="muted">Apartados sin pagar. Mientras un cliente tiene un cobro activo, no se puede cancelar: la cancelación se aplica al vencer ese cobro.</p>` + botNote(pending) + (pending.map((o) => `
     <div class="order"><div class="row" style="justify-content:space-between">
-      <h3>${esc(o.cname)} ${pill(CSTATUS[o.cstatus])} ${pill(o.tier === 'priority' ? ['Prioritario', 'brand'] : ['Rápido', ''])}</h3>
+      <h3>${esc(o.cname)}${simTag(o.csim)} ${pill(CSTATUS[o.cstatus])} ${pill(o.tier === 'priority' ? ['Prioritario', 'brand'] : ['Rápido', ''])}</h3>
       <span class="muted">${Number.isFinite(o.deadline) && o.deadline ? 'hasta ' + hm(o.deadline) : 'hasta el cierre de la venta'}</span></div>
       ${o.charge ? `<div>${pill(['Cobro activo hasta ' + hm(o.charge.expires_at), 'warn'])}</div>` : ''}
       ${o.cancel_pending ? `<div>${pill(['Se cancelará al vencer el cobro', 'bad'])}</div>` : ''}
@@ -193,7 +196,7 @@ async function renderClients() {
   $('#t-clientes').innerHTML = `<div class="card"><p class="muted">El score sube con pedidos pagados y baja con pedidos vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.</p>
     <p class="muted">Si un cliente pide que borres sus datos, usa "Eliminar datos": se borran su nombre, celular y dirección, y sus pagos quedan en el historial sin datos de contacto.</p>
     <table><tr><th>Cliente</th><th>Canal</th><th>Nivel</th><th>Score</th><th>Pagados</th><th>Vencidos</th><th>Estado</th><th>Acciones</th></tr>
-    ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${(c.channel === 'sim' ? `Simulador · ${c.mode === 'jurado' ? 'jurado' : 'general'} <span class="demo">DEMO</span>` : { messenger: 'Messenger', seed: 'Ejemplo precargado <span class="demo">DEMO</span>' }[c.channel] || esc(c.channel))}</td>
+    ${cs.map((c) => `<tr><td>${esc(c.name || 'Sin nombre')}</td><td>${(c.channel === 'sim' ? (c.mode === 'bot' ? 'Cliente simulado <span class="demo">FICTICIO</span>' : `Simulador · ${c.mode === 'jurado' ? 'jurado' : 'general'} <span class="demo">DEMO</span>`) : { messenger: 'Messenger', seed: 'Ejemplo precargado <span class="demo">DEMO</span>' }[c.channel] || esc(c.channel))}</td>
       <td>${pill(LEVEL[c.score.level])}${c.vip ? ' <span class="muted">(manual)</span>' : ''}</td><td>${c.score.value}</td><td>${c.score.paid}</td><td>${c.score.expired}</td>
       <td>${pill(CSTATUS[c.status])}</td><td class="row">
         <button class="ghost small" data-cact="${c.vip ? 'unvip' : 'vip'}" data-id="${c.id}">${c.vip ? 'Quitar VIP' : 'Marcar VIP'}</button>
@@ -323,6 +326,7 @@ async function boot() {
   try {
     await refresh();
   } catch (e) {
+    showLogin();
     return;
   }
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();

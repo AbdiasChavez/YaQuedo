@@ -341,6 +341,29 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     later(() => {
       if (piecesOf(luis) && luis.status === 'normal') settle(luis, totalOf(luis));
     }, 60000);
+    const names = ['Lupita', 'Rosa', 'Beto', 'Dani', 'Sofi', 'Toño', 'Isa', 'Paty', 'Fer', 'Male', 'Chuy', 'Nayeli'];
+    const made = {};
+    const bot = (n) => {
+      if (made[n]) return made[n];
+      const p = person(n, { phone: '97100000' + String(10 + Math.floor(Math.random() * 89)) });
+      p.addr = ['Recojo en tienda', 'Calle Hidalgo 14, Col. Centro, C.P. 70110, Ixtepec, Oaxaca', 'Av. Juárez 220, Col. Cheguigo, C.P. 70000, Juchitán de Zaragoza, Oaxaca'][Math.floor(Math.random() * 3)];
+      return (made[n] = p);
+    };
+    let last = [];
+    const randomOrder = () => {
+      const ready = names.filter((n) => !last.includes(n) && (!made[n] || (!piecesOf(made[n]) && !made[n].charge && made[n].status === 'normal')));
+      const codes = base.map((i) => i.code).filter((c) => avail(c) >= 2);
+      if (status() === 'live' && ready.length && codes.length) {
+        const p = bot(ready[Math.floor(Math.random() * ready.length)]);
+        const code = codes[Math.floor(Math.random() * codes.length)];
+        const qty = avail(code) >= 5 && Math.random() < 0.3 ? 2 : 1;
+        last = [p.name, ...last].slice(0, 4);
+        say(p, qty > 1 ? `QUIERO ${qty} #${code}` : Math.random() < 0.5 ? `QUIERO #${code}` : `quiero #${code}`, () => { hold(p, code, qty); changed(); });
+        if (Math.random() < 0.65) later(() => { if (piecesOf(p) && p.status === 'normal') settle(p, totalOf(p)); }, 20000 + Math.random() * 45000);
+      }
+      later(randomOrder, 15000 + Math.random() * 35000);
+    };
+    later(randomOrder, 30000 + Math.random() * 15000);
   }
 
   return {

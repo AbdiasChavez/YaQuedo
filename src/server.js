@@ -4,6 +4,7 @@ const express = require('express');
 const cfg = require('./config');
 const { db, now, setting, setSetting, audit } = require('./db');
 const { bus, sse } = require('./bus');
+const crowd = require('./crowd');
 const lives = require('./lives');
 const clients = require('./clients');
 const orders = require('./orders');
@@ -60,6 +61,7 @@ const sim = (req, res, next) => {
   const c = /^[a-f0-9]{32}$/.test(token) ? clients.byExt('sim', token) : null;
   if (!c) return fail(res, 401, 'token');
   req.client = c;
+  if (c.sim_mode === 'jurado') crowd.touch();
   next();
 };
 const simAction = sec.limit('sim', 40, 60000, (req) => tokenOf(req) || req.ip);
@@ -143,6 +145,10 @@ app.post('/api/sim/bank-accept', sim, simAction, wrap(async (req, res) => {
   const ch = db.prepare('SELECT c.* FROM charges c JOIN orders o ON o.id=c.order_id WHERE c.id=? AND o.client_id=?').get(Number(req.body.chargeId), req.client.id);
   if (!ch || !(ch.simulated || cfg.pey.mock) || !String(ch.pey_tx || '').startsWith('mock_')) return fail(res, 404, 'Cobro no encontrado');
   if (!['pending', 'uncertain'].includes(ch.status)) return fail(res, 400, 'El cobro ya no está vigente');
+  const r = simulateSettle(ch);
+  res.status(r.status).json({ ok: r.status === 200 });
+}, true));
+function simulateSettle(ch) {
   const body = JSON.stringify({
     amount: ch.amount, apiKeyId: 'mock', concept: `Ya Quedo pedido ${ch.order_id}`, datePaid: Math.floor(now() / 1000),
     metadata: { clabe: '000000000000000000', bankCode: 40012, accountType: 40, description: `Ya Quedo pedido ${ch.order_id}`,
@@ -151,9 +157,14 @@ app.post('/api/sim/bank-accept', sim, simAction, wrap(async (req, res) => {
   });
   const id = 'msg_' + crypto.randomBytes(8).toString('hex');
   const ts = String(Math.floor(now() / 1000));
-  const r = handlePeyWebhook(body, { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': pey.sign(id, ts, body) });
-  res.status(r.status).json({ ok: r.status === 200 });
-}, true));
+  return handlePeyWebhook(body, { 'webhook-id': id, 'webhook-timestamp': ts, 'webhook-signature': pey.sign(id, ts, body) });
+}
+crowd.init({
+  settle: (chargeId) => {
+    const ch = db.prepare('SELECT * FROM charges WHERE id=?').get(chargeId);
+    if (ch && ch.simulated && String(ch.pey_tx || '').startsWith('mock_') && ['pending', 'uncertain'].includes(ch.status)) simulateSettle(ch);
+  },
+});
 app.get('/api/sim/stream', sec.streamLimit(6), sim, (req, res) => sse(req, res, ['sim:' + req.client.id, 'live', 'comments']));
 
 function handlePeyWebhook(raw, headers) {
@@ -318,7 +329,7 @@ p.post('/order-items/:id/cancel', wrap((req, res) => {
   res.json(r.error ? { error: r.error } : { ok: true });
 }));
 p.get('/clients', (_req, res) => res.json(clients.list().map((c) => ({
-  id: c.id, name: c.name, channel: c.channel, mode: c.channel === 'sim' ? (c.sim_mode === 'jurado' ? 'jurado' : 'general') : null, status: c.status, vip: c.vip, score: c.score,
+  id: c.id, name: c.name, channel: c.channel, mode: c.channel === 'sim' ? (c.sim_mode === 'jurado' || c.sim_mode === 'bot' ? c.sim_mode : 'general') : null, status: c.status, vip: c.vip, score: c.score,
   phone: isSim(c.channel) ? sec.maskPhone(c.phone) : c.phone,
 }))));
 const ACTIONS = new Set(['block', 'unblock', 'unsuspect', 'vip', 'unvip']);

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8b9a6"/><stop offset=".72" stop-color="#d79f8b"/><stop offset=".72" stop-color="#8a5a44"/><stop offset="1" stop-color="#6d4534"/></linearGradient>
+<radialGradient id="l" cx=".78" cy=".12" r=".7"><stop offset="0" stop-color="#fff7e6" stop-opacity=".75"/><stop offset="1" stop-color="#fff7e6" stop-opacity="0"/></radialGradient>
+<pattern id="fl" width="34" height="34" patternUnits="userSpaceOnUse">
+<rect width="34" height="34" fill="#1f3a5f"/>
+<circle cx="8" cy="9" r="5" fill="#f9a8d4"/><circle cx="8" cy="9" r="2" fill="#fde047"/>
+<circle cx="25" cy="24" r="5.5" fill="#fef3c7"/><circle cx="25" cy="24" r="2" fill="#f97316"/>
+<ellipse cx="17" cy="12" rx="4" ry="1.8" fill="#4ade80" transform="rotate(35 17 12)"/>
+<ellipse cx="13" cy="27" rx="4" ry="1.8" fill="#4ade80" transform="rotate(-30 13 27)"/>
+<circle cx="30" cy="5" r="2.5" fill="#f472b6"/>
+</pattern>
+</defs>
+<rect width="360" height="640" fill="url(#w)"/>
+<rect x="232" y="40" width="104" height="170" rx="6" fill="#fdf2e9" opacity=".75"/>
+<path d="M284 40v170M232 125h104" stroke="#d79f8b" stroke-width="5"/>
+<rect width="360" height="640" fill="url(#l)"/>
+<g>
+<rect x="26" y="392" width="62" height="70" rx="8" fill="#b45309"/>
+<ellipse cx="44" cy="360" rx="12" ry="40" fill="#15803d" transform="rotate(-25 44 360)"/>
+<ellipse cx="66" cy="350" rx="12" ry="46" fill="#16a34a" transform="rotate(12 66 350)"/>
+<ellipse cx="57" cy="372" rx="10" ry="32" fill="#22c55e" transform="rotate(-5 57 372)"/>
+</g>
+<ellipse cx="182" cy="566" rx="60" ry="12" fill="#4a2e22" opacity=".6"/>
+<path d="M182 470V560" stroke="#3f2a1e" stroke-width="7"/>
+<ellipse cx="182" cy="560" rx="38" ry="8" fill="#3f2a1e"/>
+<circle cx="182" cy="168" r="11" fill="#e7d3c2"/>
+<path d="M176 176h12v14h-12z" fill="#e7d3c2"/>
+<path d="M150 192Q182 180 214 192L226 214 210 226 224 300 262 476H102L140 300 154 226 138 214Z" fill="url(#fl)" stroke="#16304f" stroke-width="2"/>
+<path d="M140 300Q182 312 224 300" stroke="#fde047" stroke-width="5" fill="none"/>
+<path d="M150 192Q182 214 214 192" stroke="#fef3c7" stroke-width="3" fill="none"/>
+<rect x="268" y="430" width="70" height="46" rx="10" fill="#d6a85c"/>
+<path d="M276 430q27-34 54 0" stroke="#a16207" stroke-width="5" fill="none"/>
+<path d="M272 446h62M272 458h62" stroke="#a16207" stroke-width="2.5" stroke-dasharray="5 4"/>
+</svg>
