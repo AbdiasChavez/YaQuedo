@@ -309,12 +309,12 @@
   .fq-ans p { margin: 0; line-height: 1.6; color: #d4d4d8; }
   .fq-ans.swap h3, .fq-ans.swap p { animation: yqIn .35s cubic-bezier(.2,.8,.2,1) both; }
   .fq-art .a { transform-box: fill-box; transform-origin: center; }
-  .fq-ans.swap .a { animation: fqPop .4s cubic-bezier(.2,.8,.2,1.3) both; }
-  .fq-ans.swap .a2 { animation-delay: .25s; } .fq-ans.swap .a3 { animation-delay: .7s; } .fq-ans.swap .a4 { animation-delay: 1.05s; } .fq-ans.swap .a5 { animation-delay: 1.45s; }
-  .fq-ans.swap .fa-dot { animation: fqDraw .5s ease-out .35s both; }
+  .fq-ans.play .a { animation: fqPop .4s cubic-bezier(.2,.8,.2,1.3) both; }
+  .fq-ans.play .a2 { animation-delay: .25s; } .fq-ans.play .a3 { animation-delay: .7s; } .fq-ans.play .a4 { animation-delay: 1.05s; } .fq-ans.play .a5 { animation-delay: 1.45s; }
+  .fq-ans.play .fa-dot { animation: fqDraw .5s ease-out .35s both; }
   @keyframes fqPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   @keyframes fqDraw { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .fq-ans.swap .a, .fq-ans.swap .fa-dot { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .fq-ans.play .a, .fq-ans.play .fa-dot { animation: none; } }
   @media (min-width: 861px) {
     .faqs details p { display: none; }
     .faqs summary:hover { background: var(--soft); }
