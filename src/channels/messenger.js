@@ -47,14 +47,22 @@ function linkPsid(placeholder, psid) {
   const existing = clients.byExt('messenger', psid);
   if (!existing) {
     db.prepare('UPDATE clients SET ext_id=? WHERE id=?').run(psid, placeholder.id);
+    console.log('meta: comentario ligado a su conversación de Messenger');
     return clients.get(placeholder.id);
   }
   if (existing.id === placeholder.id) return existing;
-  db.prepare('UPDATE orders SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
-  db.prepare('UPDATE waitlist SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
-  db.prepare('UPDATE audit SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
-  db.prepare('UPDATE clients SET fb_user_id=COALESCE(fb_user_id,?), name=COALESCE(name,?) WHERE id=?').run(placeholder.fb_user_id, placeholder.name, existing.id);
-  db.prepare('DELETE FROM clients WHERE id=?').run(placeholder.id);
+  db.transaction(() => {
+    db.prepare('UPDATE orders SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
+    db.prepare('UPDATE waitlist SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
+    db.prepare('UPDATE audit SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
+    db.prepare('UPDATE sim_messages SET client_id=? WHERE client_id=?').run(existing.id, placeholder.id);
+    const fbu = placeholder.fb_user_id;
+    db.prepare('UPDATE clients SET fb_user_id=NULL WHERE id=?').run(placeholder.id);
+    db.prepare('UPDATE clients SET fb_user_id=COALESCE(fb_user_id,?), name=COALESCE(name,?) WHERE id=?').run(fbu, placeholder.name, existing.id);
+    db.prepare('DELETE FROM clients WHERE id=?').run(placeholder.id);
+  })();
+  require('../orders').consolidate(existing.id);
+  console.log('meta: comentario unido al cliente que ya escribía por Messenger');
   return clients.get(existing.id);
 }
 
@@ -99,7 +107,7 @@ async function handleComment(v) {
   const reply = await bot.handleComment(client, v.message || '');
   if (!reply) return;
   const r = await privateReply(v.comment_id, reply).catch((e) => { console.error('meta: respuesta privada falló:', e.message); throw e; });
-  console.log('meta: respuesta privada enviada');
+  console.log('meta: respuesta privada enviada', r.recipient_id ? '(con destinatario)' : '(sin destinatario: no se pudo ligar a Messenger)');
   if (r.recipient_id && client.ext_id.startsWith('fbu:')) linkPsid(client, r.recipient_id);
 }
 

@@ -211,6 +211,30 @@ function forget(clientId) {
   return { ok: true };
 }
 
+function consolidate(clientId) {
+  for (const { live_id } of db.prepare("SELECT DISTINCT live_id FROM orders WHERE client_id=? AND status='open'").all(clientId)) {
+    const os = openOrders(clientId, live_id).filter((o) => !activeCharge(o.id) && !o.cancel_pending);
+    if (os.length < 2) continue;
+    const target = os[os.length - 1];
+    db.transaction(() => {
+      for (const o of os) {
+        if (o.id === target.id) continue;
+        for (const it of db.prepare("SELECT * FROM order_items WHERE order_id=? AND status='held'").all(o.id)) {
+          const same = db.prepare("SELECT id FROM order_items WHERE order_id=? AND live_item_id=? AND status='held'").get(target.id, it.live_item_id);
+          if (same) {
+            db.prepare('UPDATE order_items SET qty=qty+? WHERE id=?').run(it.qty, same.id);
+            db.prepare('DELETE FROM order_items WHERE id=?').run(it.id);
+          } else db.prepare('UPDATE order_items SET order_id=? WHERE id=?').run(target.id, it.id);
+        }
+        db.prepare("UPDATE orders SET status='cancelled', updated_at=? WHERE id=?").run(now(), o.id);
+        audit('pedidos_unidos', { live_id, client_id: clientId, order_id: target.id, detail: `Pedido ${o.id} unido al ${target.id}` });
+      }
+    })();
+    retier(target.id);
+    afterChange(live_id);
+  }
+}
+
 function summaryData(clientId, liveId) {
   const live = lives.get(liveId);
   const os = openOrders(clientId, liveId).map((o) => ({ ...o, lines: lines(o.id), total: total(o.id), deadline: deadline(o, live), charge: activeCharge(o.id) }));
@@ -263,4 +287,4 @@ function listPaid() {
     .map((o) => ({ ...o, lines: lines(o.id), total: total(o.id), charge: db.prepare("SELECT * FROM charges WHERE order_id=? AND status='paid' ORDER BY id DESC LIMIT 1").get(o.id) }));
 }
 
-module.exports = { get, lines, total, metrics, deadline, retier, activeCharge, openOrders, hold, release, processWaitlist, cancel, cancelLine, block, forget, summaryData, close, sweep, listPending, listPaid, priorityReason };
+module.exports = { get, lines, total, metrics, deadline, retier, activeCharge, openOrders, hold, release, processWaitlist, cancel, cancelLine, block, forget, consolidate, summaryData, close, sweep, listPending, listPaid, priorityReason };
