@@ -117,6 +117,9 @@ function verify(req, res) {
 
 async function setupProfile() {
   if (!enabled()) return;
+  await call('me/subscribed_apps', { subscribed_fields: 'messages,messaging_postbacks,feed' })
+    .then(() => console.log('messenger: página suscrita a messages, messaging_postbacks y feed'))
+    .catch((e) => console.error('messenger subscribed_apps:', e.message));
   await call('me/messenger_profile', {
     get_started: { payload: 'START' },
     persistent_menu: [{ locale: 'default', composer_input_disabled: false, call_to_actions: [
