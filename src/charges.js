@@ -60,10 +60,11 @@ const reserve = tx((orderId, phone, address) => {
   const r = db.prepare("INSERT INTO charges(order_id,amount,status,phone,expires_at,created_at,simulated) VALUES(?,?,'creating',?,?,?,?)").run(o.id, amount, phone, t + ttl, t, sim ? 1 : 0);
   const numRef = String(r.lastInsertRowid % 10000000);
   db.prepare('UPDATE charges SET num_ref=? WHERE id=?').run(numRef, r.lastInsertRowid);
-  const graceNeeded = orders.deadline({ ...o, intent_until: 0 }) - t < ttl;
+  const left = orders.deadline({ ...o, intent_until: 0 }) - t;
+  const graceNeeded = left < ttl;
   db.prepare('UPDATE orders SET charges_count=charges_count+1, phone=?, address=?, grace_until=?, updated_at=? WHERE id=?')
     .run(phone, address, graceNeeded ? t + ttl + MIN : o.grace_until, t, o.id);
-  return { ok: true, chargeId: r.lastInsertRowid, amount, total, numRef, grace: graceNeeded, simulated: sim };
+  return { ok: true, chargeId: r.lastInsertRowid, amount, total, numRef, grace: graceNeeded && left < 3 * MIN, simulated: sim };
 });
 
 async function create(orderId, phone, address) {
