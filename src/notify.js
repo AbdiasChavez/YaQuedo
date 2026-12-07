@@ -4,6 +4,7 @@ const lives = require('./lives');
 const clients = require('./clients');
 const orders = require('./orders');
 const channels = require('./channels');
+const T = require('./texts');
 
 const PAY = { title: 'Pagar', payload: 'PAGAR' };
 const SUMMARY = { title: 'Mi pedido', payload: 'RESUMEN' };
@@ -117,7 +118,7 @@ module.exports = {
     send(clientId, { text: `🎉 Se liberó el #${r.item.code} (${r.item.name}) y ya es tuyo: x${r.got}. ${ruleLine(o, lives.get(o.live_id), clients.get(clientId))}`, buttons: btns(clientId) });
   },
   cancelled(clientId) {
-    send(clientId, { text: 'Tu apartado fue cancelado por la tienda.' });
+    send(clientId, { text: T.t('cancelado') });
   },
   itemCancelled(clientId) {
     const m = summaryMessage(clientId);
@@ -125,7 +126,7 @@ module.exports = {
     send(clientId, m);
   },
   expired(clientId) {
-    send(clientId, { text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas mientras la venta siga abierta.' });
+    send(clientId, { text: T.t('plazo_vencido') });
   },
   suspect(clientId) {
     send(clientId, { text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' });
@@ -141,7 +142,7 @@ module.exports = {
     const ls = orders.lines(orderId);
     const date = charge.date_paid ? charge.date_paid * 1000 : charge.paid_at;
     const ev = [`Monto: ${money(charge.amount)}`, `Fecha: ${dateTime(date)}`, `Clave de rastreo: ${charge.tracking_key || 'en proceso'}`, `Operación: ${charge.pey_tx || charge.id}`];
-    let text = `✅ ¡Ya quedó! Tu pago se confirmó.\n\n${linesText(ls)}\n\nEvidencia del pago:\n${ev.join('\n')}\n\nPuedes verificarlo en el CEP de Banxico con la clave de rastreo.`;
+    let text = `${T.t('pago_confirmado')}\n\n${linesText(ls)}\n\nEvidencia del pago:\n${ev.join('\n')}\n\nPuedes verificarlo en el CEP de Banxico con la clave de rastreo.`;
     if (flagged) text += '\n\nAlguna pieza ya no estaba disponible; la tienda se pondrá en contacto contigo.';
     send(clientId, { text, buttons: [SUMMARY] });
   },

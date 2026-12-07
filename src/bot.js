@@ -5,6 +5,7 @@ const clients = require('./clients');
 const orders = require('./orders');
 const charges = require('./charges');
 const notify = require('./notify');
+const T = require('./texts');
 const cfg = require('./config');
 const V = require('../public/validate');
 
@@ -25,11 +26,10 @@ const parsePrice = (text) => {
   return null;
 };
 
-const OFF_LIVE = 'Solo tomo pedidos mientras la tienda tiene una venta abierta. Ahorita no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
 const HELP = 'Para pedir, comenta en la publicación o el live, o escríbeme aquí: QUIERO #código y, si quieres varias, la cantidad (por ejemplo, QUIERO #3 o QUIERO 2 #3).';
 
 function wantMessage(client, wants, live) {
-  if (!live) return { text: 'Ahorita no hay una venta abierta. ' + OFF_LIVE };
+  if (!live) return { text: T.t('sin_venta') };
   if (!wants.length) return { text: 'Dime el código del producto. ' + HELP, buttons: [notify.SUMMARY] };
   const results = wants.slice(0, 5).map((w) => ({ code: w.code, ...orders.hold(client.id, live.id, w.code, w.qty) }));
   require('./lives').emit();
@@ -38,7 +38,7 @@ function wantMessage(client, wants, live) {
 }
 
 function priceMessage(q, live) {
-  if (!live) return { text: 'Ahorita no hay una venta abierta. ' + OFF_LIVE };
+  if (!live) return { text: T.t('sin_venta') };
   const items = lives.items(live.id).filter((i) => i.active);
   if (q.all) return { text: 'Productos de esta venta:\n' + items.map((i) => `#${i.code} ${i.name} — ${money(i.price)}${i.available > 0 ? '' : ' (agotado)'}`).join('\n') + '\n\n' + HELP };
   const it = items.find((i) => i.code === q.code);
@@ -87,7 +87,7 @@ async function proceedPay(client, data) {
   }
   if (!client.address) {
     clients.setConv(client.id, 'pay_address', data);
-    return { text: `📦 ¿A dónde te enviamos tu pedido? Escríbela en este formato, separando con comas:\n${V.FORMAT}\n\nEjemplo: ${V.SAMPLE}\n\nO escribe "recojo en tienda".\n\nTus datos se usan solo para tu pedido y tu pago. Al continuar aceptas el aviso de privacidad: ${cfg.publicUrl}/privacidad` };
+    return { text: `${T.t('pedir_direccion')}\nEscribe tu dirección en este formato, separando con comas:\n${V.FORMAT}\n\nEjemplo: ${V.SAMPLE}\n\nO escribe "recojo en tienda".\n\nTus datos se usan solo para tu pedido y tu pago. Al continuar aceptas el aviso de privacidad: ${cfg.publicUrl}/privacidad` };
   }
   if (!data.addrOk) {
     clients.setConv(client.id, 'pay_address_confirm', data);
@@ -95,7 +95,7 @@ async function proceedPay(client, data) {
   }
   if (!client.phone) {
     clients.setConv(client.id, 'pay_phone', data);
-    return { text: '📱 Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567. Ahí te llega el cobro CoDi, en la app de tu banco.' };
+    return { text: T.t('pedir_celular') };
   }
   if (!data.phoneOk) {
     clients.setConv(client.id, 'pay_phone_confirm', data);
@@ -111,7 +111,7 @@ async function proceedPay(client, data) {
   else if (r.simulated) lines.push(`📲 Modo general de la demo: simulamos un cobro CoDi por ${money(ch.amount)} (celular ${maskPhone(ch.phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(ch.expires_at)}.`);
   else lines.push(`📲 Te enviamos un cobro CoDi por ${money(ch.amount)} a la app de tu banco (celular ${maskPhone(ch.phone)}). Acéptalo antes de las ${hour(ch.expires_at)}.`);
   if (ch.amount < r.total) lines.push(`(Demo: se cobra ${money(ch.amount)} en lugar de ${money(r.total)}.)`);
-  lines.push('En cuanto se confirme, te aviso aquí con la evidencia del pago.');
+  lines.push(T.t('cobro_enviado'));
   const msg = { text: lines.join('\n') };
   if (r.simulated && client.channel === 'sim') msg.bankAccept = ch.id;
   return msg;
@@ -174,9 +174,8 @@ async function handleMessage(client, text) {
   if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return notify.summaryMessage(client.id);
   if (/^(quiero )?pagar$/.test(t)) return startPay(client);
   if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return notify.summaryMessage(client.id);
-  const hi = `¡Hola${client.name ? ' ' + client.name.split(' ')[0] : ''}!`;
-  if (!live) return { text: `${hi} Ahorita no hay una venta abierta. ${OFF_LIVE}`, buttons: [notify.SUMMARY] };
-  return { text: `${hi} ${HELP}`, buttons: [notify.SUMMARY] };
+  if (!live) return { text: `${T.greet(client.name)} ${T.t('sin_venta')}`, buttons: [notify.SUMMARY] };
+  return { text: `${T.greet(client.name)} ${HELP}`, buttons: [notify.SUMMARY] };
 }
 
 async function handlePostback(client, payload) {
@@ -187,7 +186,7 @@ async function handlePostback(client, payload) {
   }
   if (payload === 'PAGAR') return startPay(client);
   if (payload === 'RESUMEN') return notify.summaryMessage(client.id);
-  if (payload === 'START') return { text: `¡Hola! Soy el asistente de la tienda. ${HELP}`, buttons: [notify.SUMMARY] };
+  if (payload === 'START') return { text: `${T.greet(client.name)} ${HELP}`, buttons: [notify.SUMMARY] };
   if (['ADDR_OK', 'ADDR_CHANGE', 'PHONE_OK', 'PHONE_CHANGE'].includes(payload)) return notify.summaryMessage(client.id);
   return null;
 }

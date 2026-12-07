@@ -255,6 +255,7 @@ p.get('/overview', (req, res) => {
     live: live ? { ...live, items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
     products: lives.products.list(),
     settings: { charges_enabled: setting('charges_enabled', true) },
+    botTexts: require('./texts').all(),
     mode: { mock: cfg.pey.mock, messenger: messenger.enabled(), maxAmount: cfg.pey.maxAmount, demo: cfg.demoMode },
     counters: { chargesToday, dailyCap: cfg.charge.dailyCap },
     warnings,
@@ -362,6 +363,10 @@ p.post('/settings', wrap((req, res) => {
   if (req.body.charges_enabled !== undefined) {
     setSetting('charges_enabled', req.body.charges_enabled === true);
     audit(req.body.charges_enabled === true ? 'cobros_reactivados' : 'cobros_pausados', { detail: 'Interruptor de emergencia' });
+  }
+  if (req.body.bot_texts && typeof req.body.bot_texts === 'object') {
+    require('./texts').save(req.body.bot_texts);
+    audit('mensajes_bot', { detail: 'Se editaron los mensajes del bot' });
   }
   bus.emit('panel', { type: 'settings' });
   res.json({ ok: true });
