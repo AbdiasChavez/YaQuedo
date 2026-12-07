@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://yaquedo.onrender.com/og-etiqueta.png">
 <style>
   .wrap { max-width: 1100px; margin: 0 auto; padding: 1em; }
-  .tscroll:has(> nav.tabs) { position: sticky; top: 57px; z-index: 4; background: #fff; }
+  .tscroll:has(> nav.tabs) { position: sticky; top: calc(var(--tbh, 57px) - 1px); z-index: 4; background: #fff; }
   nav.tabs { display: flex; gap: .3em; overflow-x: auto; padding: .6em 1em; background: #fff; border-bottom: 1px solid var(--line); scrollbar-width: none; }
   nav.tabs::-webkit-scrollbar { display: none; }
   nav.tabs button { background: transparent; color: var(--muted); white-space: nowrap; }
@@ -58,6 +58,7 @@
     .card { padding: .9em; }
   }
   body.embed .topbar .logo, body.embed #logout { display: none; }
+  body.embed .topbar { padding: .9em 1.2em 1em; }
   .msgcard { white-space: pre-wrap; }
 </style>
 </head>

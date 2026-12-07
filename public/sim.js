@@ -149,12 +149,25 @@ async function loadState() {
     : 'SOLO DEMO · Modo jurado: los demás clientes, sus pedidos y sus pagos son simulados; son registros ficticios y en el panel aparecen como SIMULADO. Solo lo que tú hagas es real: tu pedido queda registrado y, al pagar, te llega un cobro CoDi de $0.01 a la app de tu banco, que se deposita en la cuenta de pruebas de pey. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.') + ' Los demás comentaristas y las reacciones son simulados para recrear el movimiento de una venta real: algunos solo platican y otros hacen pedidos con QUIERO #código.';
 }
 
+let guideAt = 1;
+function setGuide(n) {
+  if (n < guideAt) return;
+  guideAt = n;
+  document.querySelectorAll('#guide li').forEach((li) => {
+    const g = +li.dataset.g;
+    li.classList.toggle('done', g < n);
+    li.classList.toggle('on', g === n);
+  });
+}
+
 let lastQuick = [];
 function render(m) {
   const chat = $('#chat');
   if (m.fromComment) chat.insertAdjacentHTML('beforeend', `<div class="from">Respuesta privada a tu comentario “${esc(m.fromComment)}”</div>`);
   const btns = (m.buttons || []).map((b) => `<button data-p="${esc(b.payload)}" data-t="${esc(b.title)}">${esc(b.title)}</button>`).join('');
   const paid = m.dir === 'bot' && /¡Ya quedó!/.test(m.text || '');
+  if (paid) setGuide(4);
+  else if (m.dir === 'bot' && m.fromComment && /apartad/i.test(m.text || '')) setGuide(2);
   const text = paid ? esc(m.text.replace(/^\S*\s*¡Ya quedó!/, '¡Ya quedó!')) : esc(m.text);
   const body = paid ? `<span class="ck yq-burst"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f0f10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>${text}${btns ? `<div class="btns">${btns}</div>` : ''}</span>` : `${text}${btns ? `<div class="btns">${btns}</div>` : ''}`;
   chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir} yq-in${paid ? ' ok' : ''}">${body}</div>`);
@@ -191,6 +204,7 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.p) {
+    if (b.dataset.p === 'PAGAR') setGuide(3);
     lastQuick = [];
     $('#quick').innerHTML = '';
     if (local) local.postback(b.dataset.p, b.dataset.t);

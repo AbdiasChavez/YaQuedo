@@ -59,6 +59,12 @@
   .eyebrow { margin: 0; font-size: .85em; font-weight: 600; letter-spacing: .08em; color: #4b5563; }
   .h2 { margin: .4em 0 1.2em; max-width: 22ch; font-size: clamp(2em, 4.5vw, 3em); line-height: 1.05; letter-spacing: -.03em; }
   .sub { margin: -.6em 0 2em; max-width: 60ch; font-size: 1.1em; color: #4b5563; }
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1em; }
+  .fact { display: flex; flex-direction: column; gap: .5em; padding: 1.5em; border-radius: 24px; background: var(--ink); color: #f4f4f5; }
+  .fact b { font-family: var(--display); font-size: clamp(1.8em, 3.4vw, 2.6em); line-height: 1; letter-spacing: -.03em; color: var(--lima); }
+  .fact span { color: #d4d4d8; line-height: 1.45; }
+  .fsrc { margin: 1em 0 0; font-size: .85em; color: #6b7280; }
+  @media (max-width: 760px) { .facts { grid-template-columns: 1fr; } .fact { padding: 1.2em 1.3em; } }
   .chan-lead { margin: -.4em 0 1.6em; max-width: 62ch; font-size: 1.08em; line-height: 1.5; color: #4b5563; }
   .chans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1em; }
   .chan { display: flex; flex-direction: column; gap: .5em; padding: 1.5em; border-radius: 24px; background: var(--soft); }
@@ -405,6 +411,17 @@
       <div class="hoy card-h"><b>Hoy</b><span class="who">TU CLIENTE</span><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Comenta y se queda esperando a que alguien le conteste.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Pregunta cómo pagar y la respuesta llega tarde, o nunca llega.</p><span class="who">TÚ, QUE VENDES</span><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>En un live, dependes de alguien que levante pedidos y conteste mensajes mientras transmites.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg> En reels y publicaciones, los comentarios se acumulan y contestas horas después.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Validas pagos con capturas que se pueden editar.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Muchas ventas nunca se concretan y se pierden.</p></div>
       <div class="con card-h"><b>Con Ya Quedó</b><span class="who">TU CLIENTE</span><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Recibe respuesta al instante en Messenger, con su pieza apartada.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Paga con CoDi desde la app de su banco, sin copiar cuentas ni mandar capturas.</p><span class="who">TÚ, QUE VENDES</span><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Nadie tiene que levantar pedidos ni contestar: el bot atiende a todos a la vez.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>El pago lo confirma el banco, y lo que no se paga a tiempo se libera solo.</p><p><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tienes todo ordenado en tu panel, listo para enviar.</p></div>
     </div>
+  </section>
+
+  <section class="sec reveal" id="mercado">
+    <p class="eyebrow">SABÍAS QUE…</p>
+    <h2 class="h2">La gente ya compra en línea, y descubre lo que compra en redes.</h2>
+    <div class="facts">
+      <div class="fact"><b>$941 mil millones</b><span>de pesos se vendieron en comercio electrónico en México en 2025, 19.2% más que en 2024.</span></div>
+      <div class="fact"><b>77.2 millones</b><span>de mexicanos compraron en línea durante 2025.</span></div>
+      <div class="fact"><b>Las redes</b><span>ya superaron a los buscadores como la principal fuente para descubrir productos.</span></div>
+    </div>
+    <p class="fsrc">Fuente: Asociación Mexicana de Venta Online (AMVO), Estudio de Venta Online 2026, con datos de 2025.</p>
   </section>
 
   <section class="sec reveal" id="canales">

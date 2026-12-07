@@ -77,10 +77,16 @@
   .pcard[aria-checked="true"] .pgo { background: var(--ink); color: #fff; }
   .pcard[aria-checked="true"] .pgo::after { content: 'Estás aquí'; }
   .phelp { margin: .5em 0 1em; font-size: .85em; color: var(--muted); }
-  .guide { list-style: none; margin: 0 0 1em; padding: 0; display: flex; flex-wrap: wrap; gap: .5em; }
-  .guide li { display: flex; align-items: center; gap: .5em; padding: .45em .9em .45em .45em; border-radius: 99px; background: var(--soft); font-size: .9em; }
-  .guide b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--lima); font-size: .85em; }
+  .guide { list-style: none; margin: 0 0 .9em; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: .3em .2em; font-size: .86em; color: #9ca3af; }
+  .guide li { display: flex; align-items: center; gap: .4em; }
+  .guide li + li::before { content: ""; width: 26px; height: 2px; margin: 0 .4em; border-radius: 2px; background: #e5e7eb; }
+  .guide b { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: .82em; border: 1.5px solid #d1d5db; color: #9ca3af; }
   .guide code { font-weight: 700; }
+  .guide li.on { color: var(--ink); font-weight: 600; }
+  .guide li.on b { background: var(--ink); border-color: var(--ink); color: var(--lima); }
+  .guide li.done { color: #4b5563; }
+  .guide li.done b { background: var(--lima); border-color: var(--lima); color: var(--ink); font-size: 0; }
+  .guide li.done b::after { content: "✓"; font-size: 11px; }
   .ptabs { display: flex; align-items: center; gap: .3em; padding: 10px 12px; background: #18181b; overflow-x: auto; scrollbar-width: none; }
   .ptabs::-webkit-scrollbar { display: none; }
   .ptabs .ptl { flex: none; margin-right: .4em; font-size: .82em; color: #a1a1aa; }
@@ -149,7 +155,7 @@
   .pacts { display: flex; justify-content: space-around; margin: 0 14px; padding: 6px 0; border-top: 1px solid #e4e6eb; border-bottom: 1px solid #e4e6eb; color: #65676b; font-weight: 600; font-size: 14px; }
   .fbpost .ended2 { margin: 10px 14px 0; }
   .fbpost .fbc { padding: 12px 14px; max-height: 360px; }
-  @media (max-width: 760px) { .ptabs .ptl { display: none; } .ptabs button { padding: 0 .8em; } .guide li { font-size: .85em; } .persp { grid-template-columns: 1fr; } .pcard { padding: .8em .9em; } .pcard .pic { width: 44px; height: 44px; } .reelv { flex-direction: column; } .rframe { width: auto; margin: 12px auto 0; height: 520px; max-height: none; } .rside .fbc { max-height: 280px; } .postv { padding: 10px; } }
+  @media (max-width: 760px) { .ptabs .ptl { display: none; } .ptabs button { padding: 0 .8em; } .persp { grid-template-columns: 1fr; } .pcard { padding: .8em .9em; } .pcard .pic { width: 44px; height: 44px; } .reelv { flex-direction: column; } .rframe { width: auto; margin: 12px auto 0; height: 520px; max-height: none; } .rside .fbc { max-height: 280px; } .postv { padding: 10px; } }
   .board { position: absolute; top: 72px; right: 16px; width: 310px; max-width: calc(100% - 32px); padding: 14px 16px; border-radius: 16px; background: rgba(15,15,16,.74); display: flex; flex-direction: column; gap: 8px; }
   .board .leg { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 11px; color: #a1a1aa; }
   .board .leg i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: -6px; }
@@ -281,7 +287,7 @@
       <button type="button" class="pcard" role="radio" data-view="vendedor" aria-checked="false"><span class="pic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9h18v2a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M5 13v7h14v-7"/></svg></span><span class="ptx"><b>Panel del vendedor</b><small>Mira apartados, pagos, clientes y reglas</small></span><span class="pgo"></span></button>
     </div>
     <p class="phelp" id="phelp">Toca una tarjeta para cambiar de perspectiva.</p>
-    <ol class="guide" id="guide"><li><b>1</b><span>Elige dónde comentar y escribe <code>QUIERO #código</code></span></li><li><b>2</b><span>Contesta al bot en Messenger</span></li><li><b>3</b><span>Paga y recibe tu confirmación</span></li></ol>
+    <ol class="guide" id="guide" aria-label="Pasos para probar"><li class="on" data-g="1"><b>1</b><span>Comenta <code>QUIERO #código</code></span></li><li data-g="2"><b>2</b><span>Contesta al bot</span></li><li data-g="3"><b>3</b><span>Paga</span></li></ol>
     <div class="stage">
       <section class="live" id="fb" data-place="live">
         <div class="ptabs" id="placeseg" role="radiogroup" aria-label="Dónde comentas"><span class="ptl">Ver la venta en</span><button type="button" role="radio" data-place="live" aria-checked="true"><span class="tdot"></span>Live</button><button type="button" role="radio" data-place="reel" aria-checked="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Reel</button><button type="button" role="radio" data-place="post" aria-checked="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Publicación</button></div>

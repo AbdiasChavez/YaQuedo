@@ -293,6 +293,13 @@ async function renderMessages() {
 }
 
 if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');
+function topbarHeight() {
+  const t = document.querySelector('.topbar');
+  if (t) document.documentElement.style.setProperty('--tbh', t.offsetHeight + 'px');
+}
+topbarHeight();
+window.addEventListener('resize', topbarHeight);
+if ('ResizeObserver' in window && document.querySelector('.topbar')) new ResizeObserver(topbarHeight).observe(document.querySelector('.topbar'));
 
 async function refresh() {
   if (busy) return;
