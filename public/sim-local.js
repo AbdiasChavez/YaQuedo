@@ -14,11 +14,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   const dateTime = (t) => new Intl.DateTimeFormat('es-MX', { timeZone: TZ, day: 'numeric', month: 'short', year: 'numeric' }).format(t).replace('.', '') + ', ' + hour(t);
   const maskPhone = (p) => '••• ••• ' + String(p).slice(-4);
   const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-  const HELP = 'Para pedir, comenta en el live: QUIERO #código, o QUIERO 2 #código para dos piezas.';
-  const OFF = 'Solo tomo pedidos durante el live. Fuera del live no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
+  const HELP = 'Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.';
+  const OFF = 'Solo tomo pedidos mientras la tienda tiene una venta abierta. Ahorita no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
 
   let live = null;
   let statusOverride = null;
+  let paused = false;
   let closedAt = 0;
   let rules = { quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', pay_window_min: 120 };
   let base = [];
@@ -58,8 +59,8 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   };
   const ruleLine = (p) => {
     if (status() === 'closed') return `Tienes hasta las ${hour(deadline(p))} para pagar.`;
-    if (p.tier === 'priority') return frequent(p) ? 'Por ser cliente frecuente, te guardamos tu pedido hasta el final del live.' : 'Te guardamos tu pedido hasta el final del live.';
-    return `Apartado hasta las ${hour(p.quickUntil)}. Si llevas ${thresholdText()}, te lo guardamos hasta el final del live.`;
+    if (p.tier === 'priority') return frequent(p) ? 'Por ser cliente frecuente, te guardamos tu pedido hasta el cierre de la venta.' : 'Te guardamos tu pedido hasta el cierre de la venta.';
+    return `Apartado hasta las ${hour(p.quickUntil)}. Si llevas ${thresholdText()}, te lo guardamos hasta el cierre de la venta.`;
   };
   const canPay = (p) => !p.charge && totalOf(p) > 0 && p.status === 'normal';
   const btns = (p) => (canPay(p) ? [PAY, SUMMARY] : [SUMMARY]);
@@ -127,9 +128,9 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   }
 
   function holdReply(p, code, qty) {
-    if (status() !== 'live') return { text: 'Ahorita no hay un live activo. ' + OFF };
+    if (status() !== 'live') return { text: 'Ahorita no hay una venta abierta. ' + OFF };
     const it = item(code);
-    if (!it) return { text: `No encontré el #${code}. En este live van: ${base.map((i) => '#' + i.code).join(', ') || 'ninguno todavía'}.`, buttons: [SUMMARY] };
+    if (!it) return { text: `No encontré el #${code}. En esta venta van: ${base.map((i) => '#' + i.code).join(', ') || 'ninguno todavía'}.`, buttons: [SUMMARY] };
     const r = hold(p, code, qty);
     if (r.error === 'max') return { text: `Llegaste al máximo de ${rules.max_unpaid} piezas apartadas sin pagar. Paga tu pedido para seguir apartando.`, buttons: [SUMMARY] };
     const out = [];
@@ -138,7 +139,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       if (r.wait > 0) out.push(`Del #${code} ya no quedaban más; te anoté ${r.wait} en lista de espera.`);
     } else out.push(`😕 Se agotó el #${code} (${it.name}). Te anoté en la lista de espera; si se libera, te aviso.`);
     if (r.capped) out.push('Ajustamos la cantidad al máximo de piezas sin pagar.');
-    if (r.upgraded) out.push('🎉 Con eso, te guardamos tu pedido hasta el final del live.');
+    if (r.upgraded) out.push('🎉 Con eso, te guardamos tu pedido hasta el cierre de la venta.');
     changed();
     if (r.got > 0) {
       out.push(`Llevas ${money(totalOf(p))} en este pedido.${r.upgraded ? '' : ' ' + ruleLine(p)}`);
@@ -219,6 +220,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   function startPay() {
     if (me.status === 'blocked') return null;
     if (me.status === 'suspect') return { text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' };
+    if (paused) return { text: 'Los cobros están pausados por la tienda en este momento. Tu apartado sigue vigente.' };
     if (me.charge) return { text: `Ya tienes un cobro activo hasta las ${hour(me.charge.expires)}. Revisa la app de tu banco y acéptalo ahí.` };
     if (totalOf(me) && me.charges >= 3) return { text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' };
     payStep = {};
@@ -253,7 +255,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return summary(me);
     if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return startPay();
     const hi = `¡Hola ${me.name.split(' ')[0]}!`;
-    if (status() !== 'live') return { text: `${hi} Ahorita no hay un live activo. ${OFF}`, buttons: [SUMMARY] };
+    if (status() !== 'live') return { text: `${hi} Ahorita no hay una venta abierta. ${OFF}`, buttons: [SUMMARY] };
     return { text: `${hi} ${HELP}`, buttons: [SUMMARY] };
   }
 
@@ -307,12 +309,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
           p.status = 'suspect';
           note('sospechoso', `${p.name} pasó a sospechoso (3 cobros vencidos)`);
           if (p.me) bot({ text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' });
-        } else if (p.me) bot({ text: `Tu cobro venció sin pago. Aún tienes tu pedido apartado ${Number.isFinite(deadline(p)) ? 'hasta las ' + hour(deadline(p)) : 'hasta el final del live'}. Toca Pagar para generar otro.`, buttons: btns(p) });
+        } else if (p.me) bot({ text: `Tu cobro venció sin pago. Aún tienes tu pedido apartado ${Number.isFinite(deadline(p)) ? 'hasta las ' + hour(deadline(p)) : 'hasta el cierre de la venta'}. Toca Pagar para generar otro.`, buttons: btns(p) });
         changed();
       }
       if (!p.charge && piecesOf(p) && t > deadline(p)) {
         release(p, 'vencido');
-        if (p.me) bot({ text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas en el live.' });
+        if (p.me) bot({ text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas mientras la venta siga abierta.' });
       }
     }
   }
@@ -345,7 +347,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     async join(name, persona) {
       me = person(name || 'Cliente', { me: true, level: persona === 'frecuente' ? 'frecuente' : 'nuevo', prior: persona === 'frecuente' ? 3 : 0 });
       await refresh();
-      note('live', 'Live de demostración en curso');
+      note('live', 'Venta de demostración abierta');
       timers.push(setInterval(refresh, 15000));
       timers.push(setInterval(sweep, 4000));
       crowd();
@@ -396,11 +398,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       const clients = people.filter((p) => p.status !== 'deleted').map((p) => ({ id: p.id, name: p.name, me: p.me, level: p.vip ? 'vip' : p.level, vip: p.vip, status: p.status, paid: p.paid.length + p.prior }));
       return {
         status: status(),
-        title: live ? live.title : 'Live de demostración',
+        title: live ? live.title : 'Venta de demostración',
         kpis: { held: items.reduce((s, i) => s + i.held, 0), sold: items.reduce((s, i) => s + i.sold, 0), money: money(paid.reduce((s, x) => s + x.amount, 0)) },
         items, pending, paid, clients, waits,
         log: log.map((l) => ({ ...l, at: hour(l.t) })),
         rules: { ...rules },
+        paused,
         closeAt: closedAt ? hour(closeAt()) : '',
       };
     },
@@ -408,17 +411,17 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       if (status() !== 'live') return;
       statusOverride = 'closed';
       closedAt = Date.now();
-      note('live', `Live cerrado; plazo de pago hasta las ${hour(closeAt())}`);
+      note('live', `Venta cerrada; plazo de pago hasta las ${hour(closeAt())}`);
       if (piecesOf(me)) {
         const s = summary(me);
-        bot({ ...s, text: '📺 Terminó el live. ' + s.text + '\n\nYa no tomo pedidos nuevos: solo te ayudo a pagar lo que apartaste. Para otros pedidos, escríbele directamente a la tienda.' });
+        bot({ ...s, text: '📺 Terminó la venta. ' + s.text + '\n\nYa no tomo pedidos nuevos: solo te ayudo a pagar lo que apartaste. Para otros pedidos, escríbele directamente a la tienda.' });
       }
       changed();
     },
     reopenLive() {
       statusOverride = 'live';
       closedAt = 0;
-      note('live', 'Live reabierto (demo)');
+      note('live', 'Venta reabierta (demo)');
       changed();
     },
     cancel(id) {
@@ -479,6 +482,11 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       extra[code] = next;
       note('stock', `Stock de #${code} ${delta > 0 ? '+' : ''}${delta}`);
       if (delta > 0) processWaitlist(code);
+      changed();
+    },
+    togglePause() {
+      paused = !paused;
+      note('cobros', paused ? 'Cobros pausados (interruptor de emergencia)' : 'Cobros reactivados');
       changed();
     },
     setRules(r) {

@@ -6,14 +6,14 @@
 <title>Simulador · Ya Quedó</title>
 <link rel="stylesheet" href="/app.css">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta name="description" content="Comenta QUIERO #código en un live de prueba, aparta y paga con CoDi desde Messenger.">
+<meta name="description" content="Comenta QUIERO #código en un live, reel o publicación de prueba, aparta y paga con CoDi desde Messenger.">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0f0f10">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Ya Quedó">
 <meta property="og:locale" content="es_MX">
 <meta property="og:title" content="Simulador · Ya Quedó">
-<meta property="og:description" content="Comenta QUIERO #código en un live de prueba, aparta y paga con CoDi desde Messenger.">
+<meta property="og:description" content="Comenta QUIERO #código en un live, reel o publicación de prueba, aparta y paga con CoDi desde Messenger.">
 <meta property="og:url" content="https://yaquedo.onrender.com/simulador">
 <meta property="og:image" content="https://yaquedo.onrender.com/og-etiqueta.png">
 <meta property="og:image:secure_url" content="https://yaquedo.onrender.com/og-etiqueta.png">
@@ -56,6 +56,25 @@
   .badge.off { background: #52525b; }
   .badge.off .live-dot { display: none; }
   .badge .live-dot { background: #fff; width: 7px; height: 7px; }
+  .placebar { display: flex; flex-wrap: wrap; gap: .5em 1em; align-items: center; margin-bottom: 1em; }
+  .screen { background: #1a1d16 url(/live-escena.svg) center / cover no-repeat; }
+  .screen .rack { display: none; }
+  .playov { display: none; position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: 78px; height: 78px; border-radius: 50%; background: rgba(15,15,16,.5); place-items: center; pointer-events: none; }
+  .screen.reel .playov { display: grid; }
+  .badge.place { background: rgba(15,15,16,.75); }
+  .screen.post .lhead { position: absolute; top: 0; left: 0; right: 0; padding: 14px 16px; background: #fff; color: var(--ink); }
+  .screen.post .lname { text-shadow: none; }
+  .screen.post .lname small { color: #6b7280; }
+  .screen.post .board { top: 84px; }
+  .screen.post .cm { background: rgba(255,255,255,.92); color: var(--ink); }
+  .screen.post .cm .ini { color: #fff; }
+  .screen.post .cm.me .ini { color: var(--ink); }
+  .screen.post .pin { background: rgba(255,255,255,.92); color: var(--ink); }
+  .screen.post .pin .fx { color: #4d7c0f; }
+  .reacts { position: absolute; right: 18px; bottom: 16px; width: 60px; height: 60%; pointer-events: none; }
+  .reacts span { position: absolute; bottom: 0; font-size: 28px; animation: yqFloat 2.6s ease-out forwards; }
+  @keyframes yqFloat { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 12% { opacity: 1; transform: translate(0, -20px) scale(1); } 100% { transform: translate(var(--dx, -10px), -320px) scale(1.1); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .reacts { display: none; } }
   .board { position: absolute; top: 72px; right: 16px; width: 310px; max-width: calc(100% - 32px); padding: 14px 16px; border-radius: 16px; background: rgba(15,15,16,.74); display: flex; flex-direction: column; gap: 8px; }
   .board .leg { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: 11px; color: #a1a1aa; }
   .board .leg i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: -6px; }
@@ -135,7 +154,7 @@
   .acts .ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
   .slog div { padding: .55em 0; border-bottom: 1px solid var(--line); font-size: .92em; }
   .slog b { color: var(--muted); font-weight: 500; margin-right: .5em; }
-  .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .4em 1em; }
+  .rgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .4em 1em; align-items: end; }
   .empty { color: var(--muted); padding: 1em 0; }
   .jump { position: fixed; left: 12px; right: 12px; top: 12px; z-index: 40; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--ink); color: #fff; text-align: left; font-weight: 400; box-shadow: 0 16px 36px -10px rgba(0,0,0,.45); animation: yqDrop .35s cubic-bezier(.2,.8,.2,1) both; }
   .jump:hover { background: #1f1f23; }
@@ -150,7 +169,7 @@
 </head>
 <body>
 <div class="topbar"><a class="logo" href="/"><img src="/logo.svg" alt=""><span>ya qued<b>ó</b></span></a><span class="muted">Simulador <span class="demo">SOLO DEMO</span></span></div>
-<div class="demo-banner"><b>Simulador de demostración.</b> Esta página no existe en la implementación real: ahí el cliente comenta en Facebook Live y paga desde Messenger. El modo jurado usa el mismo servidor, la misma lógica y los mismos cobros CoDi; el modo general reproduce el flujo en tu navegador, sin guardar nada.</div>
+<div class="demo-banner"><b>Simulador de demostración.</b> Esta página no existe en la implementación real: ahí el cliente comenta en un live, reel o publicación de Facebook y paga desde Messenger. El modo jurado usa el mismo servidor, la misma lógica y los mismos cobros CoDi; el modo general reproduce el flujo en tu navegador, sin guardar nada.</div>
 
 <div class="wrap">
   <div class="modebar">
@@ -165,7 +184,7 @@
     </div>
   </div>
   <div id="gate" class="gate card">
-    <h2>Entra al live de prueba</h2>
+    <h2>Entra a la tienda de prueba</h2>
     <p class="muted" id="gatetext"></p>
     <div id="codebox" class="hide"><label for="code">Clave del jurado</label><input id="code" type="password" autocomplete="off" spellcheck="false"></div>
     <label for="name">Tu nombre</label><input id="name" maxlength="40" placeholder="Ej. Ana López">
@@ -184,6 +203,14 @@
   </div>
 
   <div id="app" class="hide">
+    <div class="placebar" id="placebar"><span class="muted">Dónde comentas</span>
+      <div class="seg" id="placeseg" role="radiogroup" aria-label="Dónde comentas">
+        <button type="button" role="radio" data-place="live" aria-checked="true">Live</button>
+        <button type="button" role="radio" data-place="reel" aria-checked="false">Reel</button>
+        <button type="button" role="radio" data-place="post" aria-checked="false">Publicación</button>
+      </div>
+      <span class="modehint" id="placehint"></span>
+    </div>
     <div class="stage">
       <section class="live">
         <div class="screen">
@@ -191,9 +218,11 @@
           <div class="lhead"><span class="lav">YQ</span><span class="lname"><b>Tienda de demostración</b><small id="ltitle"></small></span><span class="badge" id="lbadge"><span class="live-dot yq-blink"></span><span id="lbadgetxt">EN VIVO</span></span></div>
           <div class="board" id="board"><span class="lbl">PARA PEDIR: QUIERO #CÓDIGO</span><span class="leg"><i class="lg-m"></i>apartado por ti <i class="lg-w"></i>en tu lista de espera</span><div id="items" style="display:flex;flex-direction:column;gap:8px"></div></div>
           <div class="ended hide" id="ended"></div>
+          <span class="playov" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span>
+          <div class="reacts" id="reacts" aria-hidden="true"></div>
           <div class="cfeed"><p class="pin" id="pinwrap"><b>Tienda de demostración</b> <span class="fx">FIJADO</span><br><span id="pinned"></span></p><div id="comments"></div></div>
         </div>
-        <form class="cbox" id="cform"><label class="sr" for="ctext">Escribe un comentario en el live</label><input id="ctext" placeholder="Escribe un comentario…" autocomplete="off"><button aria-label="Enviar comentario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg></button></form>
+        <form class="cbox" id="cform"><label class="sr" for="ctext">Escribe un comentario</label><input id="ctext" placeholder="Escribe un comentario…" autocomplete="off"><button aria-label="Enviar comentario"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="M13 6l6 6-6 6"/></svg></button></form>
       </section>
       <section class="msgr">
         <div class="mhead"><div class="avatar">YQ</div><div><b>Tienda de demostración</b><div class="muted" style="font-size:.8em">Messenger · <span id="me"></span></div></div></div>
@@ -205,7 +234,7 @@
     <section id="seller" class="seller hide" aria-label="Panel del vendedor simulado">
       <p class="snote"><span class="demo">SOLO DEMO</span> Panel del vendedor simulado en tu navegador. Lo que hagas aquí no afecta a la tienda real ni se guarda. Los demás clientes son ficticios.</p>
       <nav class="stabs" id="stabs" data-scrolltabs>
-        <button type="button" data-st="live" class="on">Live</button>
+        <button type="button" data-st="live" class="on">Venta</button>
         <button type="button" data-st="pagados">Pagados <span class="cnt" id="sc-pagados"></span></button>
         <button type="button" data-st="pendientes">Apartados pendientes <span class="cnt" id="sc-pendientes"></span></button>
         <button type="button" data-st="clientes">Clientes</button>

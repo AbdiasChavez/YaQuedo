@@ -70,7 +70,7 @@ function cfgForm(l) {
     <div><label><input type="checkbox" name="score_priority" ${chk('score_priority')} style="width:auto"> Prioridad a clientes con score alto</label>
       <label><input type="checkbox" name="waitlist_priority" ${chk('waitlist_priority')} style="width:auto"> Score adelanta en lista de espera</label>
       <label><input type="checkbox" name="notify_cancel" ${chk('notify_cancel')} style="width:auto"> Avisar al cliente al cancelar</label></div>
-    <p class="muted cfg-help"><b>Plazo de pago al cerrar:</b> tiempo que tienen los clientes para pagar después de que cierras el live. Mínimo 10 minutos, lo que dura un cobro CoDi; máximo 23 horas, para quedar dentro de las 24 horas en que Messenger permite escribirle al cliente.<br>
+    <p class="muted cfg-help"><b>Plazo de pago al cerrar:</b> tiempo que tienen los clientes para pagar después de que cierras la venta. Mínimo 10 minutos, lo que dura un cobro CoDi; máximo 23 horas, para quedar dentro de las 24 horas en que Messenger permite escribirle al cliente.<br>
     <b>Apartado rápido:</b> un pedido pequeño se guarda solo estos minutos; si no se paga a tiempo, las piezas se liberan para otros.<br>
     <b>Umbral de prioridad:</b> a partir de este valor, el pedido deja de ser rápido y se guarda hasta el cierre de la venta más el plazo de pago. Se mide según "Prioridad por": con Número de piezas y umbral 3, quien aparta 3 piezas o más conserva todo su pedido hasta el final. También tienen prioridad los clientes VIP y, si está activado, los de score alto. Con umbral 0, todos los pedidos tienen prioridad.</p>
   </div>`;
@@ -226,11 +226,13 @@ async function renderAudit() {
   $('#t-historial').innerHTML = `<div class="card log">${a.map((e) => `<div><span class="muted">${dt(e.created_at)}</span> · <b>${esc(e.type.replace(/_/g, ' '))}</b>${e.cname ? ' · ' + esc(e.cname) : ''}${e.detail ? ' · ' + esc(e.detail) : ''}</div>`).join('') || 'Sin movimientos.'}</div>`;
 }
 
+const KILL_HELP = 'Detiene al instante la creación de cobros CoDi nuevos para todos los clientes; quien toque Pagar recibe un aviso de que los cobros están pausados. Los apartados se conservan, aunque su plazo sigue corriendo, y los cobros ya enviados siguen vigentes hasta que venzan. Úsalo si detectas algo raro, como un precio equivocado, una falla con pey o con la cuenta que recibe el dinero, o actividad sospechosa, y reactívalo cuando esté resuelto.';
 function renderSettings() {
   const m = ov.mode;
   $('#t-ajustes').innerHTML = `<div class="card"><h3>Cobros</h3>
     <p>${ov.settings.charges_enabled ? pill(['Cobros activos', 'ok']) : pill(['Cobros pausados', 'bad'])}</p>
     <button class="${ov.settings.charges_enabled ? 'danger' : ''}" id="kill">${ov.settings.charges_enabled ? 'Pausar todos los cobros (emergencia)' : 'Reactivar cobros'}</button>
+    <p class="muted" style="margin:.8em 0 0;font-size:.9em;line-height:1.5">${KILL_HELP}</p>
     </div>
     <div class="card"><h3>Límites de la demo <span class="demo">SOLO DEMO</span></h3>
       <p class="muted">Protegen la demostración pública contra abuso. En la implementación real, el vendedor no tendría estos topes.</p>

@@ -1,6 +1,7 @@
 const $ = (s) => document.querySelector(s);
 const S = sessionStorage;
 let mock = true;
+let saleOpen = false;
 let myName = '';
 let started = false;
 let local = null;
@@ -69,27 +70,61 @@ function esc(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
+const PLACES = {
+  live: { badge: 'EN VIVO', title: 'Transmisión en vivo', ph: 'Comenta en el live…', board: 'PARA PEDIR: QUIERO #CÓDIGO', hint: 'Así se ve cuando vendes transmitiendo en vivo.' },
+  reel: { badge: 'REEL', title: 'Reel publicado', ph: 'Comenta en el reel…', board: 'EN LA DESCRIPCIÓN · QUIERO #CÓDIGO', hint: 'Un reel sigue vendiendo después de publicarlo: los comentarios se apartan igual.' },
+  post: { badge: 'PUBLICACIÓN', title: 'Publicación de la tienda', ph: 'Escribe un comentario…', board: 'EN LA PUBLICACIÓN · QUIERO #CÓDIGO', hint: 'Una foto con códigos y precios vende todo el día.' },
+};
+let place = S.yqPlace && PLACES[S.yqPlace] ? S.yqPlace : 'live';
+let lastState = null;
+function applyPlace() {
+  const P = PLACES[place];
+  document.querySelectorAll('#placeseg button').forEach((b) => b.setAttribute('aria-checked', b.dataset.place === place ? 'true' : 'false'));
+  const sc = $('.screen');
+  sc.classList.toggle('reel', place === 'reel');
+  sc.classList.toggle('post', place === 'post');
+  $('#placehint').textContent = P.hint;
+  $('#board .lbl').textContent = P.board;
+  if (lastState) paintStatus(lastState);
+}
+document.querySelectorAll('#placeseg button').forEach((b) => b.addEventListener('click', () => {
+  place = b.dataset.place;
+  S.yqPlace = place;
+  $('#comments').innerHTML = '';
+  applyPlace();
+}));
+function paintStatus(s) {
+  const P = PLACES[place];
+  const st = s.live ? s.live.status : 'none';
+  const on = st === 'live';
+  $('#lbadgetxt').textContent = place === 'live' ? (on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE') : (on ? P.badge : 'VENTA CERRADA');
+  $('#lbadge').classList.toggle('off', !on);
+  $('#lbadge').classList.toggle('place', place !== 'live' && on);
+  $('#ltitle').textContent = s.live ? P.title : 'Sin venta abierta';
+  $('#ctext').placeholder = on ? P.ph : 'Los pedidos se abren cuando la tienda abre una venta';
+  const ended = $('#ended');
+  const what = place === 'live' ? 'El live terminó' : 'La venta cerró';
+  ended.textContent = st === 'closed' ? `${what} a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen. Con la venta cerrada, el bot no toma pedidos nuevos.`
+    : st === 'draft' ? 'La venta aún no empieza. El bot solo toma pedidos mientras la tienda tiene una venta abierta; cuando la abra, aquí verás los productos.'
+    : 'No hay ninguna venta abierta por ahora. El bot solo toma pedidos mientras la tienda tiene una venta abierta.';
+}
+
 async function loadState() {
   const s = local ? local.state() : await api('state');
   mock = s.mock;
   myName = s.me.name;
   $('#me').textContent = `${s.me.name} · cliente ${s.me.level}`;
+  lastState = s;
   const st = s.live ? s.live.status : 'none';
   const on = st === 'live';
-  $('#lbadgetxt').textContent = on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
-  $('#lbadge').classList.toggle('off', !on);
-  $('#ltitle').textContent = s.live ? s.live.title : 'Sin live activo';
-  $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0].replace(/^\S*\s*Para pedir/, 'Para pedir') : '';
+  saleOpen = on;
+  $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0].replace(/^\S*\s*Para pedir/, 'Para pedir').split('\n').filter((l) => !/^Te respondemos/.test(l)).join('\n') : '';
   $('#pinwrap').classList.toggle('hide', !on);
   $('#board').classList.toggle('hide', !on);
-  const ended = $('#ended');
-  ended.classList.toggle('hide', on);
-  ended.textContent = st === 'closed' ? `El live terminó a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen. Fuera del live, el bot no está en servicio para pedidos nuevos.`
-    : st === 'draft' ? 'El live aún no empieza. El bot solo toma pedidos durante el live; cuando la tienda lo inicie, aquí verás los productos.'
-    : 'No hay ningún live por ahora. El bot solo toma pedidos durante el live.';
+  $('#ended').classList.toggle('hide', on);
   $('#ctext').disabled = !on;
   $('#cform button').disabled = !on;
-  $('#ctext').placeholder = on ? 'Escribe un comentario…' : 'Los comentarios se abren cuando el live está en vivo';
+  paintStatus(s);
   $('#items').innerHTML = s.items.map((i) => {
     const out = i.available <= 0;
     const tag = out ? 'agotado' : 'quedan ' + i.available;
@@ -100,9 +135,9 @@ async function loadState() {
   const jur = s.me.mode === 'jurado';
   setPick(s.me.mode);
   $('#modehint').textContent = jur ? 'Estás en modo jurado.' : 'Estás en modo general.';
-  $('#modenote').textContent = mock
+  $('#modenote').textContent = (mock
     ? 'SOLO DEMO · Modo general: todo ocurre en tu navegador y nada se guarda. El cobro CoDi se simula con una tarjeta de “banco simulado”, por el monto real del pedido y sin dinero real. En la implementación real, el cobro llega como notificación a la app del banco del cliente.'
-    : 'SOLO DEMO · Modo jurado: todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.';
+    : 'SOLO DEMO · Modo jurado: todos los cobros son de $0.01, sin importar el precio, y se depositan en la cuenta de pruebas de pey. Llegan como notificación a la app de tu banco y los pagas tú. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.') + ' Los comentarios de ambiente y las reacciones son simulados para recrear el movimiento de una venta real y no apartan piezas.';
 }
 
 let lastQuick = [];
@@ -196,10 +231,45 @@ async function start() {
   $('#chat').innerHTML = '';
   (await api('messages')).forEach(render);
   started = true;
+  applyPlace();
+  startAmbient();
   const es = new EventSource(`/api/sim/stream?code=${encodeURIComponent(S.yqCode)}&token=${encodeURIComponent(S.yqToken)}`);
   es.addEventListener('sim', (ev) => render(JSON.parse(ev.data)));
   es.addEventListener('live', () => loadState());
   es.addEventListener('comments', (ev) => addComment(JSON.parse(ev.data)));
+}
+
+const AMB_NAMES = ['Lupita', 'Rosa', 'Beto', 'Dani', 'Sofi', 'Toño', 'Isa', 'Paty', 'Juan', 'Fer', 'Male', 'Chuy'];
+const AMB = {
+  live: ['¡qué bonito todo! 😍', '¿de qué talla es la blusa?', 'saludos desde Juchitán 👋', '¿hacen envíos a CDMX?', '¿tienen en otro color?', 'me encantó el #2', 'llegué tarde, ¿qué me perdí?', 'precioso el bordado ✨', '¿la bolsa es grande?', 'ya compartí el live 🙌'],
+  reel: ['¿sigue disponible?', 'qué bonito 😍', '¿cuánto el envío?', 'me encanta 🔥', '¿hacen entregas en Ixtepec?', 'guardado para después', '¿tienen talla grande?'],
+  post: ['¿sigue disponible?', '¿cuánto el envío a Salina Cruz?', 'precioso 😍', '¿aceptan pago con CoDi?', 'lo comparto con mi hermana', '¿la bolsa trae forro?', '¿tienen más colores?'],
+};
+const REACT = ['❤️', '👍', '😍', '🔥', '👏'];
+let ambTimer;
+function reaction() {
+  const box = $('#reacts');
+  if (!box || place === 'post') return;
+  const e = document.createElement('span');
+  e.textContent = REACT[Math.floor(Math.random() * REACT.length)];
+  e.style.right = Math.floor(Math.random() * 30) + 'px';
+  e.style.setProperty('--dx', (Math.random() * -40 - 5).toFixed(0) + 'px');
+  box.appendChild(e);
+  setTimeout(() => e.remove(), 2700);
+}
+function ambientTick() {
+  if (!started || !saleOpen || document.hidden || $('.stage').classList.contains('hide')) return;
+  const r = Math.random();
+  if (r < 0.5) for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n; i++) setTimeout(reaction, i * 250);
+  else {
+    const list = AMB[place];
+    addComment({ name: AMB_NAMES[Math.floor(Math.random() * AMB_NAMES.length)], text: list[Math.floor(Math.random() * list.length)] });
+    if (place !== 'post' && Math.random() < 0.6) setTimeout(reaction, 400);
+  }
+}
+function startAmbient() {
+  clearInterval(ambTimer);
+  ambTimer = setInterval(ambientTick, 2200);
 }
 
 function addComment(c) {
@@ -217,6 +287,8 @@ async function startLocal(name, persona) {
   $('#chat').innerHTML = '';
   await local.join(name, persona);
   started = true;
+  applyPlace();
+  startAmbient();
 }
 
 let view = 'cliente';
@@ -252,10 +324,10 @@ function renderSeller() {
   let h = '';
   if (stab === 'live') {
     const on = d.status === 'live';
-    h += `<div class="card"><div class="shead"><h3>${esc(d.title)} ${on ? pill('En vivo', 'bad') : pill('Cerrado')}</h3>${on ? '<button data-sact="close" class="danger">Cerrar live y enviar resúmenes</button>' : '<button data-sact="reopen" class="ghost">Reabrir live (demo)</button>'}</div>
+    h += `<div class="card"><div class="shead"><h3>${esc(d.title)} ${on ? pill('Abierta', 'bad') : pill('Cerrada')}</h3>${on ? '<button data-sact="close" class="danger">Cerrar venta y enviar resúmenes</button>' : '<button data-sact="reopen" class="ghost">Reabrir venta (demo)</button>'}</div>
       ${on ? '' : `<p class="muted" style="margin:.6em 0 0">Los clientes tienen hasta las ${esc(d.closeAt)} para pagar.</p>`}
       <div class="kp" style="margin-top:1em"><div>Piezas apartadas<b>${d.kpis.held}</b></div><div>Piezas pagadas<b>${d.kpis.sold}</b></div><div>Vendido (pagado)<b>${esc(d.kpis.money)}</b></div></div></div>
-      <div class="card"><h3 style="margin:0 0 .6em">Productos del live</h3><div class="tbl"><table><thead><tr><th>Código</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Apartadas</th><th>Pagadas</th><th>Disponibles</th></tr></thead><tbody>
+      <div class="card"><h3 style="margin:0 0 .6em">Productos de la venta</h3><div class="tbl"><table><thead><tr><th>Código</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Apartadas</th><th>Pagadas</th><th>Disponibles</th></tr></thead><tbody>
       ${d.items.map((i) => `<tr><td><b>#${i.code}</b></td><td>${esc(i.name)}</td><td>$${i.price.toFixed(2)}</td><td><span class="stp"><button data-sact="stock" data-code="${i.code}" data-d="-1" aria-label="Quitar una pieza de #${i.code}">−</button>${i.stock}<button data-sact="stock" data-code="${i.code}" data-d="1" aria-label="Agregar una pieza a #${i.code}">+</button></span></td><td>${i.held}</td><td>${i.sold}</td><td>${i.available}</td></tr>`).join('')}
       </tbody></table></div></div>`;
   } else if (stab === 'pagados') {
@@ -276,7 +348,10 @@ function renderSeller() {
       <div><label for="r-v">Umbral de prioridad</label><input id="r-v" type="number" min="0" value="${r.threshold_value}"></div>
       <div><label for="r-w">Plazo de pago al cerrar (minutos: mín. 10, máx. 1380)</label><input id="r-w" type="number" min="10" max="1380" value="${r.pay_window_min}"></div>
       <div><label for="r-m">Máx. piezas sin pagar por cliente</label><input id="r-m" type="number" min="1" value="${r.max_unpaid}"></div>
-      </div><button data-sact="rules" style="margin-top:1em">Guardar reglas</button></div>`;
+      </div><button data-sact="rules" style="margin-top:1em">Guardar reglas</button></div>
+      <div class="card"><h3 style="margin:0 0 .4em">Cobros</h3><p style="margin:0 0 .7em">${d.paused ? pill('Cobros pausados', 'bad') : pill('Cobros activos', 'ok')}</p>
+      <button data-sact="pause" class="${d.paused ? '' : 'danger'}">${d.paused ? 'Reactivar cobros' : 'Pausar todos los cobros (emergencia)'}</button>
+      <p class="muted" style="margin:.8em 0 0;font-size:.9em;line-height:1.5">Detiene al instante la creación de cobros CoDi nuevos para todos los clientes; quien toque Pagar recibe un aviso de que los cobros están pausados. Los apartados se conservan, aunque su plazo sigue corriendo, y los cobros ya enviados siguen vigentes hasta que venzan. Úsalo si detectas algo raro, como un precio equivocado, una falla con pey o con la cuenta que recibe el dinero, o actividad sospechosa, y reactívalo cuando esté resuelto.</p></div>`;
   }
   $('#sbody').innerHTML = h;
 }
@@ -286,8 +361,9 @@ $('#sbody').addEventListener('click', (e) => {
   const a = b.dataset.sact;
   const id = +b.dataset.id;
   if (a === 'close') {
-    if (confirm('¿Cerrar el live? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) local.closeLive();
+    if (confirm('¿Cerrar la venta? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) local.closeLive();
   } else if (a === 'reopen') local.reopenLive();
+  else if (a === 'pause') local.togglePause();
   else if (a === 'stock') local.addStock(+b.dataset.code, +b.dataset.d);
   else if (a === 'cancel') {
     const msg = local.cancel(id);

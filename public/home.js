@@ -14,6 +14,28 @@
   let current = 0;
   let timer;
 
+  const cases = [...document.querySelectorAll('.case')];
+  const caseBtns = [...document.querySelectorAll('.cases button')];
+  const caseNames = ['LIVE', 'REEL', 'PUBLICACIÓN'];
+  let caseIdx = 0;
+  let caseTimer;
+  function showCase(k) {
+    caseIdx = k;
+    cases.forEach((c, j) => {
+      c.hidden = j !== k;
+      c.classList.remove('yq-show');
+      if (j === k) { void c.offsetWidth; c.classList.add('yq-show'); c.querySelectorAll('.yq-in').forEach((e) => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }); }
+    });
+    caseBtns.forEach((b, j) => b.classList.toggle('on', j === k));
+    if (current === 0) document.getElementById('where').textContent = 'FACEBOOK · ' + caseNames[k];
+  }
+  function cycleCases(on) {
+    clearInterval(caseTimer);
+    if (!on || !cases.length) return;
+    caseTimer = setInterval(() => showCase((caseIdx + 1) % cases.length), 1650);
+  }
+  caseBtns.forEach((b, j) => b.addEventListener('click', () => { showCase(j); clearInterval(timer); clearInterval(caseTimer); }));
+
   function showStep(i) {
     current = i;
     steps.forEach((s, k) => {
@@ -30,12 +52,14 @@
     document.getElementById('stepTitle').textContent = st.querySelector('.t b').textContent;
     document.getElementById('stepText').textContent = st.querySelector('.t small').textContent;
     document.getElementById('where').textContent = panels[i].dataset.where;
+    if (i === 0) { showCase(0); cycleCases(inView && !document.hidden); } else cycleCases(false);
   }
   const grid = document.querySelector('.how-grid');
   let inView = false;
   function run() {
     clearInterval(timer);
-    if (!inView || document.hidden) return;
+    if (!inView || document.hidden) { cycleCases(false); return; }
+    if (current === 0) cycleCases(true);
     timer = setInterval(() => showStep((current + 1) % steps.length), 5000);
   }
   function setActive(v) {
