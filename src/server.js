@@ -87,7 +87,7 @@ app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
   const c = clients.upsert('sim', token, name);
   db.prepare('UPDATE clients SET sim_mode=? WHERE id=?').run(jurado ? 'jurado' : 'general', c.id);
   if (req.body.persona === 'frecuente') seed.seedHistory(c.id, 3);
-  simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.` });
+  simPush(c.id, 'bot', { text: `${require('./texts').greet(name)} Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.` });
   res.json({ token });
 }, true));
 
@@ -201,6 +201,7 @@ app.post('/webhooks/pey', sec.limit('webhook', 120, 60000), (req, res) => {
     res.status(500).json({ ok: false });
   }
 });
+app.get('/api/bot-texts', sec.limit('bot-texts', 120, 60 * 60000), (_req, res) => res.json(Object.fromEntries(require('./texts').all().map((f) => [f.key, f.value]))));
 app.get('/webhooks/meta', sec.limit('meta', 60, 60000), messenger.verify);
 app.post('/webhooks/meta', sec.limit('meta', 600, 60000), messenger.webhook);
 

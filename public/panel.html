@@ -43,6 +43,11 @@
   .order ul { margin: .4em 0; padding-left: 1.1em; }
   textarea { min-height: 150px; }
   #bottexts textarea { min-height: 0; resize: vertical; }
+  .minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em; }
+  .minis .mini { margin: 0; padding: .8em 1em; }
+  .minis .mini h3 { margin: 0 0 .3em; font-size: .95em; }
+  .minis .mini p { margin: 0; font-size: .85em; color: #4b5563; line-height: 1.6; }
+  @media (max-width: 760px) { .minis { grid-template-columns: 1fr; } }
   #bottexts .bth { margin: .3em 0 1em; font-size: .85em; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .7em; }
   .kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: .7em .9em; }

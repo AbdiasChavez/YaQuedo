@@ -237,19 +237,16 @@ function renderSettings() {
     <button class="${ov.settings.charges_enabled ? 'danger' : ''}" id="kill">${ov.settings.charges_enabled ? 'Pausar todos los cobros (emergencia)' : 'Reactivar cobros'}</button>
     <p class="muted" style="margin:.8em 0 0;font-size:.9em;line-height:1.5">${KILL_HELP}</p>
     </div>
-    <div class="card"><h3>Límites de la demo <span class="demo">SOLO DEMO</span></h3>
-      <p class="muted">Protegen la demostración pública contra abuso. En la implementación real, el vendedor no tendría estos topes.</p>
-      <ul><li>Cobros generados hoy: ${ov.counters.chargesToday} de ${ov.counters.dailyCap} (tope diario).</li>
-      <li>Máximo 3 cobros por número celular al día.</li>
-      <li>Monto máximo por cobro: ${m.maxAmount > 0 ? money(m.maxAmount) : 'sin tope'}.</li></ul></div>
-    <div class="card"><h3>Conexiones</h3>
-      <p>pey: ${m.mock ? pill(['Simulado', 'warn']) + ' <span class="demo">SOLO DEMO</span>' : pill(['Producción', 'ok'])}</p>
-      <p>Messenger: ${m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])}</p>
-      <p><a href="/simulador" target="_blank">Abrir simulador de cliente</a> <span class="demo">SOLO DEMO</span></p></div>
     <div class="card" id="bottexts"><h3>Mensajes del bot</h3>
       <p class="muted">Cambia lo que el bot dice en Messenger. Las piezas, montos, horas y la evidencia del pago se agregan solos.</p>
       ${ov.botTexts.map((f) => `<label for="bt-${f.key}">${esc(f.label)}</label><textarea id="bt-${f.key}" data-bt="${f.key}" maxlength="300" rows="2" placeholder="${esc(f.def)}">${esc(draft[f.key] ?? f.value)}</textarea><p class="muted bth">${esc(f.hint)}</p>`).join('')}
-      <div class="row"><button id="btsave">Guardar mensajes</button><button class="ghost" id="btreset">Restaurar originales</button></div></div>`;
+      <div class="row"><button id="btsave">Guardar mensajes</button><button class="ghost" id="btreset">Restaurar originales</button></div></div>
+    <div class="minis">
+      <div class="card mini"><h3>Límites de la demo <span class="demo">SOLO DEMO</span></h3>
+        <p>Hoy: ${ov.counters.chargesToday}/${ov.counters.dailyCap} cobros · 3 por celular al día · máximo ${m.maxAmount > 0 ? money(m.maxAmount) : 'sin tope'} por cobro</p></div>
+      <div class="card mini"><h3>Conexiones</h3>
+        <p>pey ${m.mock ? pill(['Simulado', 'warn']) : pill(['Producción', 'ok'])} · Messenger ${m.messenger ? pill(['Conectado', 'ok']) : pill(['Sin conectar', ''])} · <a href="/simulador" target="_blank">Simulador</a></p></div>
+    </div>`;
   $('#kill').onclick = async () => (await api('POST', 'settings', { charges_enabled: !ov.settings.charges_enabled }), refresh());
   $('#bottexts').querySelectorAll('[data-bt]').forEach((ta) => ta.addEventListener('input', () => (draft[ta.dataset.bt] = ta.value)));
   $('#btsave').onclick = async () => {

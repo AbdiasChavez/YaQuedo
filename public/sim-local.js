@@ -15,7 +15,22 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   const maskPhone = (p) => '••• ••• ' + String(p).slice(-4);
   const norm = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const HELP = 'Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.';
-  const OFF = 'Solo tomo pedidos mientras la tienda tiene una venta abierta. Ahorita no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
+  const TXDEF = {
+    saludo: '¡Hola {nombre}! Soy el asistente de la tienda.',
+    sin_venta: 'Ahorita no hay una venta abierta. Solo tomo pedidos mientras la tienda tiene una venta abierta; si necesitas algo, escríbele directamente a la tienda.',
+    pedir_direccion: '📦 ¿A dónde te enviamos tu pedido?',
+    pedir_celular: '📱 Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567. Ahí te llega el cobro CoDi, en la app de tu banco.',
+    cobro_enviado: 'En cuanto se confirme, te aviso aquí con la evidencia del pago.',
+    pago_confirmado: '✅ ¡Ya quedó! Tu pago se confirmó.',
+    plazo_vencido: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas mientras la venta siga abierta.',
+    cancelado: 'Tu apartado fue cancelado por la tienda.',
+  };
+  let TX = {};
+  const tx = (k) => TX[k] || TXDEF[k];
+  const greet = (name) => {
+    const first = String(name || '').trim().split(/\s+/)[0] || '';
+    return tx('saludo').replace(/\s?\{nombre\}/g, (m) => (first ? (m.startsWith(' ') ? ' ' : '') + first : ''));
+  };
 
   let live = null;
   let statusOverride = null;
@@ -128,7 +143,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   }
 
   function holdReply(p, code, qty) {
-    if (status() !== 'live') return { text: 'Ahorita no hay una venta abierta. ' + OFF };
+    if (status() !== 'live') return { text: tx('sin_venta') };
     const it = item(code);
     if (!it) return { text: `No encontré el #${code}. En esta venta van: ${base.map((i) => '#' + i.code).join(', ') || 'ninguno todavía'}.`, buttons: [SUMMARY] };
     const r = hold(p, code, qty);
@@ -192,7 +207,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     }
     if (!me.addr) {
       conv = 'addr';
-      return { text: `📦 ¿A dónde te enviamos tu pedido? Escríbela en este formato, separando con comas:\n${V.FORMAT}\n\nEjemplo: ${V.SAMPLE}\n\nO escribe "recojo en tienda".\n\nEn el modo general nada de esto se guarda: puedes inventar los datos.` };
+      return { text: `${tx('pedir_direccion')}\nEscribe tu dirección en este formato, separando con comas:\n${V.FORMAT}\n\nEjemplo: ${V.SAMPLE}\n\nO escribe "recojo en tienda".\n\nEn el modo general nada de esto se guarda: puedes inventar los datos.` };
     }
     if (!payStep.addrOk) {
       conv = 'addrConfirm';
@@ -200,7 +215,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     }
     if (!me.phone) {
       conv = 'phone';
-      return { text: '📱 Escribe tu celular de 10 dígitos, por ejemplo 971 123 4567. Ahí te llega el cobro CoDi, en la app de tu banco.' };
+      return { text: tx('pedir_celular') };
     }
     if (!payStep.phoneOk) {
       conv = 'phoneConfirm';
@@ -212,7 +227,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     note('cobro', `Cobro CoDi simulado a ${me.name} por ${money(me.charge.amount)}`);
     changed();
     return {
-      text: `📲 Modo general de la demo: simulamos un cobro CoDi por ${money(me.charge.amount)} (celular ${maskPhone(me.phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(me.charge.expires)}.\nEn cuanto se confirme, te aviso aquí con la evidencia del pago.`,
+      text: `📲 Modo general de la demo: simulamos un cobro CoDi por ${money(me.charge.amount)} (celular ${maskPhone(me.phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(me.charge.expires)}.\n${tx('cobro_enviado')}`,
       bankAccept: me.charge.id,
     };
   }
@@ -254,9 +269,8 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     const t = norm(text);
     if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return summary(me);
     if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return startPay();
-    const hi = `¡Hola ${me.name.split(' ')[0]}!`;
-    if (status() !== 'live') return { text: `${hi} Ahorita no hay una venta abierta. ${OFF}`, buttons: [SUMMARY] };
-    return { text: `${hi} ${HELP}`, buttons: [SUMMARY] };
+    if (status() !== 'live') return { text: `${greet(me.name)} ${tx('sin_venta')}`, buttons: [SUMMARY] };
+    return { text: `${greet(me.name)} ${HELP}`, buttons: [SUMMARY] };
   }
 
   function postbackReply(p) {
@@ -314,7 +328,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       }
       if (!p.charge && piecesOf(p) && t > deadline(p)) {
         release(p, 'vencido');
-        if (p.me) bot({ text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas mientras la venta siga abierta.' });
+        if (p.me) bot({ text: tx('plazo_vencido') });
       }
     }
   }
@@ -371,12 +385,13 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   return {
     async join(name, persona) {
       me = person(name || 'Cliente', { me: true, level: persona === 'frecuente' ? 'frecuente' : 'nuevo', prior: persona === 'frecuente' ? 3 : 0 });
+      TX = await fetch('/api/bot-texts').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
       await refresh();
       note('live', 'Venta de demostración abierta');
       timers.push(setInterval(refresh, 15000));
       timers.push(setInterval(sweep, 4000));
       crowd();
-      bot({ text: `¡Hola ${me.name.split(' ')[0]}! Soy el asistente de la tienda. ${HELP}` });
+      bot({ text: `${greet(me.name)} ${HELP}` });
     },
     state() {
       return {
@@ -409,7 +424,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       const amount = me.charge.amount;
       const pay = settle(me, amount);
       const ev = [`Monto: ${money(amount)}`, `Fecha: ${dateTime(pay.at)}`, `Clave de rastreo: ${pay.tracking}`, `Operación: simulada-${id}`];
-      later(() => bot({ text: `✅ ¡Ya quedó! Tu pago se confirmó.\n\n${linesText(pay.lines)}\n\nEvidencia del pago (simulada):\n${ev.join('\n')}\n\nEn el modo general este pago es simulado: no se movió dinero ni se guardó ningún dato.`, buttons: [SUMMARY] }), 500);
+      later(() => bot({ paid: true, text: `${tx('pago_confirmado')}\n\n${linesText(pay.lines)}\n\nEvidencia del pago (simulada):\n${ev.join('\n')}\n\nEn el modo general este pago es simulado: no se movió dinero ni se guardó ningún dato.`, buttons: [SUMMARY] }), 500);
     },
 
     // Panel del vendedor simulado
@@ -454,7 +469,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       if (!p || !piecesOf(p)) return 'Ese pedido ya no tiene piezas apartadas.';
       if (p.charge) return 'Este cliente está pagando en este momento. Se puede cancelar cuando venza su cobro.';
       release(p, 'cancelado');
-      if (p.me) bot({ text: 'Tu apartado fue cancelado por la tienda.' });
+      if (p.me) bot({ text: tx('cancelado') });
       return '';
     },
     toggleBlock(id) {

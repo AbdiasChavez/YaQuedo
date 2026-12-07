@@ -165,10 +165,10 @@ function render(m) {
   const chat = $('#chat');
   if (m.fromComment) chat.insertAdjacentHTML('beforeend', `<div class="from">Respuesta privada a tu comentario “${esc(m.fromComment)}”</div>`);
   const btns = (m.buttons || []).map((b) => `<button data-p="${esc(b.payload)}" data-t="${esc(b.title)}">${esc(b.title)}</button>`).join('');
-  const paid = m.dir === 'bot' && /¡Ya quedó!/.test(m.text || '');
+  const paid = m.dir === 'bot' && (m.paid || /¡Ya quedó!/.test(m.text || ''));
   if (paid) setGuide(4);
   else if (m.dir === 'bot' && m.fromComment && /apartad/i.test(m.text || '')) setGuide(2);
-  const text = paid ? esc(m.text.replace(/^\S*\s*¡Ya quedó!/, '¡Ya quedó!')) : esc(m.text);
+  const text = paid ? esc(m.text.replace(/^✅\s*/, '')) : esc(m.text);
   const body = paid ? `<span class="ck yq-burst"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0f0f10" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>${text}${btns ? `<div class="btns">${btns}</div>` : ''}</span>` : `${text}${btns ? `<div class="btns">${btns}</div>` : ''}`;
   chat.insertAdjacentHTML('beforeend', `<div class="b ${m.dir} yq-in${paid ? ' ok' : ''}">${body}</div>`);
   if (m.bankAccept && mock) {

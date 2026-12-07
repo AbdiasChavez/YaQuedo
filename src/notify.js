@@ -144,6 +144,6 @@ module.exports = {
     const ev = [`Monto: ${money(charge.amount)}`, `Fecha: ${dateTime(date)}`, `Clave de rastreo: ${charge.tracking_key || 'en proceso'}`, `Operación: ${charge.pey_tx || charge.id}`];
     let text = `${T.t('pago_confirmado')}\n\n${linesText(ls)}\n\nEvidencia del pago:\n${ev.join('\n')}\n\nPuedes verificarlo en el CEP de Banxico con la clave de rastreo.`;
     if (flagged) text += '\n\nAlguna pieza ya no estaba disponible; la tienda se pondrá en contacto contigo.';
-    send(clientId, { text, buttons: [SUMMARY] });
+    send(clientId, { text, buttons: [SUMMARY], paid: true });
   },
 };
