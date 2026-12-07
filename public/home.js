@@ -125,6 +125,12 @@
       if (!d.classList.contains('cur')) pick(d, true);
     }));
     pick(qs[0], false);
+    if ('IntersectionObserver' in window) {
+      const seen = new IntersectionObserver((es) => {
+        if (es.some((e) => e.isIntersecting)) { seen.disconnect(); pick(qs.find((x) => x.classList.contains('cur')), true); }
+      }, { threshold: 0.4 });
+      seen.observe(ans);
+    }
   }
 
   const items = document.querySelectorAll('.reveal');

@@ -303,11 +303,18 @@
   .faqs summary::after { content: "+"; font-size: 1.4em; font-weight: 400; transition: transform .2s; }
   .faqs details[open] summary::after { transform: rotate(45deg); }
   .faqs details p { margin: 0; padding: 0 .9em 1em; line-height: 1.55; color: #4b5563; }
-  .fq-ans { position: sticky; top: 90px; min-height: 300px; padding: 2em; border-radius: 28px; background: var(--ink); color: #f4f4f5; }
-  .fq-ans .fa-q { width: 52px; height: 52px; border-radius: 16px; background: var(--lima); color: var(--ink); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; }
-  .fq-ans h3 { margin: .8em 0 .5em; font-size: 1.45em; letter-spacing: -.02em; }
+  .fq-ans { align-self: stretch; display: flex; flex-direction: column; overflow: hidden; padding: 2em 2em 0; border-radius: 28px; background: var(--ink); color: #f4f4f5; }
+  .fq-art { display: block; width: calc(100% + 4em); max-height: 220px; margin: auto -2em 0; padding-top: 1em; }
+  .fq-ans h3 { margin: 0 0 .5em; font-size: 1.45em; letter-spacing: -.02em; }
   .fq-ans p { margin: 0; line-height: 1.6; color: #d4d4d8; }
   .fq-ans.swap h3, .fq-ans.swap p { animation: yqIn .35s cubic-bezier(.2,.8,.2,1) both; }
+  .fq-art .a { transform-box: fill-box; transform-origin: center; }
+  .fq-ans.swap .a { animation: fqPop .4s cubic-bezier(.2,.8,.2,1.3) both; }
+  .fq-ans.swap .a2 { animation-delay: .25s; } .fq-ans.swap .a3 { animation-delay: .7s; } .fq-ans.swap .a4 { animation-delay: 1.05s; } .fq-ans.swap .a5 { animation-delay: 1.45s; }
+  .fq-ans.swap .fa-dot { animation: fqDraw .5s ease-out .35s both; }
+  @keyframes fqPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes fqDraw { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .fq-ans.swap .a, .fq-ans.swap .fa-dot { animation: none; } }
   @media (min-width: 861px) {
     .faqs details p { display: none; }
     .faqs summary:hover { background: var(--soft); }
@@ -680,7 +687,36 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
         <details name="faq"><summary>¿Cómo sé que un pago es real?</summary><p>Solo cuenta como pagado cuando pey lo confirma con un aviso firmado. Cada pago trae su clave de rastreo para consultarlo en el CEP de Banxico.</p></details>
         <details name="faq"><summary>¿Y si hay que devolver dinero?</summary><p>En un uso real: un pago CoDi es una transferencia, no tiene contracargos como una tarjeta. Si acuerdas una devolución, la haces tú con una transferencia normal. La clave de rastreo de cada pago sirve como comprobante ante cualquier aclaración.</p></details>
       </div>
-      <div class="fq-ans" id="faqAns" aria-live="polite"><span class="fa-q" aria-hidden="true">?</span><h3></h3><p></p></div>
+      <div class="fq-ans" id="faqAns" aria-live="polite"><h3></h3><p></p>
+        <svg class="fq-art" viewBox="0 0 520 210" aria-hidden="true">
+          <circle cx="120" cy="140" r="92" fill="#b8f23a" fill-opacity=".07"/>
+          <path d="M48 210 C48 160 72 138 120 138 C168 138 192 160 192 210Z" fill="#b8f23a"/>
+          <rect x="109" y="114" width="22" height="28" rx="10" fill="#8d5524"/>
+          <circle cx="120" cy="90" r="34" fill="#8d5524"/>
+          <path d="M85 90 C80 56 102 48 122 50 C144 52 158 64 155 90 C150 74 138 68 122 70 C106 72 92 76 85 90Z" fill="#18181b"/>
+          <circle cx="114" cy="90" r="3.2" fill="#2a1a10"/><circle cx="134" cy="90" r="3.2" fill="#2a1a10"/>
+          <path d="M109 80 q5 -4 10 -1 M130 79 q5 -3 10 1" fill="none" stroke="#2a1a10" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M116 109 q7 -2 13 0" fill="none" stroke="#2a1a10" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M170 188 C166 160 150 138 134 126" fill="none" stroke="#9bd427" stroke-width="20" stroke-linecap="round"/>
+          <circle cx="134" cy="123" r="11" fill="#7a461d"/>
+          <g class="a a1"><circle cx="162" cy="60" r="5" fill="#fff"/><circle cx="176" cy="44" r="8" fill="#fff"/></g>
+          <g class="a a2"><circle cx="216" cy="40" r="27" fill="#fff"/><text x="216" y="52" text-anchor="middle" font-size="32" font-weight="700" fill="#111">?</text></g>
+          <path class="fa-dot" d="M246 52 C290 60 300 90 318 104" fill="none" stroke="#52525b" stroke-width="2.5" stroke-dasharray="2 8" stroke-linecap="round"/>
+          <circle cx="420" cy="120" r="86" fill="#b8f23a" fill-opacity=".07"/>
+          <g transform="rotate(6 410 140)">
+            <rect x="328" y="40" width="168" height="200" rx="26" fill="#27272a"/>
+            <rect x="337" y="50" width="150" height="190" rx="19" fill="#fafafa"/>
+            <circle cx="358" cy="72" r="11" fill="#111"/>
+            <path d="M354.5 72.5l3 3 5.5-6" fill="none" stroke="#b8f23a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="375" y="70" font-size="11" font-weight="700" fill="#111">Ya Quedó</text>
+            <text x="375" y="82" font-size="8.5" fill="#16a34a">en línea</text>
+            <path d="M337 92 h150" stroke="#e4e4e7"/>
+            <g class="a a3"><rect x="420" y="102" width="56" height="22" rx="11" fill="#111"/><text x="448" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">?</text></g>
+            <g class="a a4"><rect x="347" y="132" width="112" height="46" rx="12" fill="#fff" stroke="#e4e4e7"/><rect x="357" y="143" width="88" height="6" rx="3" fill="#d4d4d8"/><rect x="357" y="155" width="72" height="6" rx="3" fill="#d4d4d8"/><rect x="357" y="167" width="50" height="6" rx="3" fill="#d4d4d8"/></g>
+            <g class="a a5"><rect x="347" y="186" width="76" height="24" rx="12" fill="#b8f23a"/><path d="M357 198l4 4 7-8" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><text x="374" y="202" font-size="11" font-weight="700" fill="#111">Resuelto</text></g>
+          </g>
+        </svg>
+      </div>
     </div>
   </section>
 
