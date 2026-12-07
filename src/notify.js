@@ -27,10 +27,10 @@ function ruleLine(order, live, client) {
   if (live.status === 'closed') return `Tienes hasta las ${hour(orders.deadline(order, live))} para pagar.`;
   if (order.tier === 'priority') {
     const why = orders.priorityReason(order, live, client);
-    if (why === 'vip' || why === 'score') return 'Por ser cliente frecuente, te guardamos tu pedido hasta el final del live.';
-    return 'Te guardamos tu pedido hasta el final del live.';
+    if (why === 'vip' || why === 'score') return 'Por ser cliente frecuente, te guardamos tu pedido hasta el cierre de la venta.';
+    return 'Te guardamos tu pedido hasta el cierre de la venta.';
   }
-  return `Apartado hasta las ${hour(orders.deadline(order, live))}. Si llevas ${thresholdText(live)}, te lo guardamos hasta el final del live.`;
+  return `Apartado hasta las ${hour(orders.deadline(order, live))}. Si llevas ${thresholdText(live)}, te lo guardamos hasta el cierre de la venta.`;
 }
 
 function linesText(ls) {
@@ -53,7 +53,7 @@ function summaryMessage(clientId) {
       }
     }
   }
-  if (!parts.length) return { text: 'Aún no tienes piezas apartadas. Para pedir, comenta en el live: QUIERO #código, o QUIERO 2 #código para dos piezas.' };
+  if (!parts.length) return { text: 'Aún no tienes piezas apartadas. Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.' };
   if (client.status === 'suspect') parts.push('No pudimos generar más cobros para este pedido; contacta a la tienda.');
   return { text: '🧾 Tu pedido\n' + parts.join('\n\n'), buttons: payable && canPay(clientId) ? [PAY, SUMMARY] : [SUMMARY] };
 }
@@ -65,7 +65,7 @@ function holdMessage(results, client) {
   let live = null;
   let upgraded = false;
   for (const r of results) {
-    if (r.error === 'code') out.push(`No encontré el #${r.code}. En este live van: ${r.codes.map((c) => '#' + c).join(', ') || 'ninguno todavía'}.`);
+    if (r.error === 'code') out.push(`No encontré el #${r.code}. En esta venta van: ${r.codes.map((c) => '#' + c).join(', ') || 'ninguno todavía'}.`);
     else if (r.error === 'max') out.push(`Llegaste al máximo de ${r.max} piezas apartadas sin pagar. Paga tu pedido para seguir apartando.`);
     else if (r.error) out.push('No pudimos apartar esa pieza, intenta de nuevo.');
     else {
@@ -82,7 +82,7 @@ function holdMessage(results, client) {
         live = lives.get(r.order.live_id);
         if (r.tierChange.tier === 'priority') {
           upgraded = true;
-          out.push('🎉 Con eso, te guardamos tu pedido hasta el final del live.');
+          out.push('🎉 Con eso, te guardamos tu pedido hasta el cierre de la venta.');
         }
       }
     }
@@ -109,7 +109,7 @@ module.exports = {
     const s = orders.summaryData(clientId, liveId);
     if (!s.open.length) return;
     const m = summaryMessage(clientId);
-    m.text = '📺 Terminó el live. ' + m.text + '\n\nYa no tomo pedidos nuevos: solo te ayudo a pagar lo que apartaste. Para otros pedidos, escríbele directamente a la tienda.';
+    m.text = '📺 Terminó la venta. ' + m.text + '\n\nYa no tomo pedidos nuevos: solo te ayudo a pagar lo que apartaste. Para otros pedidos, escríbele directamente a la tienda.';
     send(clientId, m);
   },
   fromWaitlist(clientId, r) {
@@ -125,7 +125,7 @@ module.exports = {
     send(clientId, m);
   },
   expired(clientId) {
-    send(clientId, { text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas en el live.' });
+    send(clientId, { text: '⌛ Se venció tu plazo de pago y tus piezas se liberaron. Si aún las quieres, vuelve a pedirlas mientras la venta siga abierta.' });
   },
   suspect(clientId) {
     send(clientId, { text: 'No pudimos generar más cobros para este pedido; contacta a la tienda.' });
@@ -134,7 +134,7 @@ module.exports = {
     const o = orders.get(orderId);
     if (orders.deadline(o) <= now()) return;
     const d = orders.deadline(o);
-    const until = Number.isFinite(d) ? `hasta las ${hour(d)}` : 'hasta el final del live';
+    const until = Number.isFinite(d) ? `hasta las ${hour(d)}` : 'hasta el cierre de la venta';
     send(clientId, { text: `Tu cobro venció sin pagarse, pero tu pedido sigue apartado ${until}. Si quieres, te lo enviamos de nuevo.`, buttons: btns(clientId) });
   },
   paid(clientId, orderId, charge, flagged) {

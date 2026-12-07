@@ -25,11 +25,11 @@ const parsePrice = (text) => {
   return null;
 };
 
-const OFF_LIVE = 'Solo tomo pedidos durante el live. Fuera del live no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
-const HELP = 'Para pedir, comenta en el live o escríbeme aquí: QUIERO #código y, si quieres varias, la cantidad (por ejemplo, QUIERO #3 o QUIERO 2 #3).';
+const OFF_LIVE = 'Solo tomo pedidos mientras la tienda tiene una venta abierta. Ahorita no estoy en servicio para pedidos nuevos; si necesitas algo, escríbele directamente a la tienda.';
+const HELP = 'Para pedir, comenta en la publicación o el live, o escríbeme aquí: QUIERO #código y, si quieres varias, la cantidad (por ejemplo, QUIERO #3 o QUIERO 2 #3).';
 
 function wantMessage(client, wants, live) {
-  if (!live) return { text: 'Ahorita no hay un live activo. ' + OFF_LIVE };
+  if (!live) return { text: 'Ahorita no hay una venta abierta. ' + OFF_LIVE };
   if (!wants.length) return { text: 'Dime el código del producto. ' + HELP, buttons: [notify.SUMMARY] };
   const results = wants.slice(0, 5).map((w) => ({ code: w.code, ...orders.hold(client.id, live.id, w.code, w.qty) }));
   require('./lives').emit();
@@ -38,11 +38,11 @@ function wantMessage(client, wants, live) {
 }
 
 function priceMessage(q, live) {
-  if (!live) return { text: 'Ahorita no hay un live activo. ' + OFF_LIVE };
+  if (!live) return { text: 'Ahorita no hay una venta abierta. ' + OFF_LIVE };
   const items = lives.items(live.id).filter((i) => i.active);
-  if (q.all) return { text: 'Productos de este live:\n' + items.map((i) => `#${i.code} ${i.name} — ${money(i.price)}${i.available > 0 ? '' : ' (agotado)'}`).join('\n') + '\n\n' + HELP };
+  if (q.all) return { text: 'Productos de esta venta:\n' + items.map((i) => `#${i.code} ${i.name} — ${money(i.price)}${i.available > 0 ? '' : ' (agotado)'}`).join('\n') + '\n\n' + HELP };
   const it = items.find((i) => i.code === q.code);
-  if (!it) return { text: `No encontré el #${q.code} en este live.` };
+  if (!it) return { text: `No encontré el #${q.code} en esta venta.` };
   return { text: `#${it.code} ${it.name}: ${money(it.price)}. ${it.available > 0 ? `Quedan ${it.available}.` : 'Agotado, pero puedo anotarte en lista de espera.'}\nPara apartarlo escribe QUIERO #${it.code} (o QUIERO 2 #${it.code} para dos).` };
 }
 
@@ -174,7 +174,7 @@ async function handleMessage(client, text) {
   if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return notify.summaryMessage(client.id);
   if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return notify.summaryMessage(client.id);
   const hi = `¡Hola${client.name ? ' ' + client.name.split(' ')[0] : ''}!`;
-  if (!live) return { text: `${hi} Ahorita no hay un live activo. ${OFF_LIVE}`, buttons: [notify.SUMMARY] };
+  if (!live) return { text: `${hi} Ahorita no hay una venta abierta. ${OFF_LIVE}`, buttons: [notify.SUMMARY] };
   return { text: `${hi} ${HELP}`, buttons: [notify.SUMMARY] };
 }
 

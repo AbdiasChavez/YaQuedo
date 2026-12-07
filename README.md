@@ -1,8 +1,8 @@
 # Ya Quedó
 
-**Del comentario en el live al pago confirmado.**
+**Del comentario al pago confirmado, en lives, reels y publicaciones de Facebook.**
 
-Ya Quedó convierte los comentarios de un live de Facebook en pedidos apartados, los cobra con CoDi mediante la API de pey y le entrega al vendedor solo los pedidos ya pagados. Sin anotar a mano y sin validar capturas de pantalla.
+Ya Quedó convierte los comentarios de un live, reel o publicación de Facebook en pedidos apartados, los cobra con CoDi mediante la API de pey y le entrega al vendedor solo los pedidos ya pagados. Sin anotar a mano y sin validar capturas de pantalla.
 
 Proyecto para el Hackatón México 2026. Ya Quedó no es un producto de pey ni de Banco de México.
 
@@ -12,15 +12,15 @@ _Pendiente: capturas fechadas del comentario en el live, la conversación en Mes
 
 ## Qué hace
 
-1. El vendedor vincula sus productos a un live desde el panel y cada pieza recibe un código corto (#1, #2, #3…).
+1. El vendedor abre una venta en el panel (para un live, un reel o una publicación) y vincula sus productos y cada pieza recibe un código corto (#1, #2, #3…).
 2. El cliente comenta `QUIERO #3` o, para varias piezas, `QUIERO 2 #3` (la palabra quiero acepta mayúsculas y minúsculas). La pieza se aparta de forma atómica: si dos personas piden la última, solo una la obtiene y la otra pasa a la lista de espera.
 3. El bot responde en privado y abre la conversación en Messenger con el pedido, el total y cuánto tiempo se le guarda.
 4. El cliente toca **Pagar**, confirma su dirección y su celular, y recibe un cobro CoDi por notificación push en la app de su banco.
 5. Cuando llega el webhook firmado de pey, la venta se confirma y el bot responde **"¡Ya quedó!"** con la evidencia: monto, fecha y clave de rastreo, verificable en el CEP de Banxico.
 
-El vendedor decide las reglas de cada live:
+El vendedor decide las reglas de cada venta:
 
-- **Apartado rápido** (por ejemplo, 10 minutos) para pedidos pequeños y **apartado prioritario** hasta el cierre del live para pedidos que alcanzan un umbral de piezas, productos distintos o monto.
+- **Apartado rápido** (por ejemplo, 10 minutos) para pedidos pequeños y **apartado prioritario** hasta el cierre de la venta para pedidos que alcanzan un umbral de piezas, productos distintos o monto.
 - **Plazo de pago** después del cierre (máximo 23 horas, por la ventana de 24 horas de Messenger).
 - **Prioridad por score** opcional para clientes frecuentes. El score sube con pedidos pagados y baja con vencidos, cancelaciones y sospechas. La prioridad nunca exime de las reglas.
 - **Máximo de piezas sin pagar** por cliente.
@@ -40,9 +40,9 @@ Estos elementos existen para que el jurado pueda probar el proyecto y no forman 
 
 | Elemento | En la implementación real |
 |---|---|
-| Simulador web (`/simulador`), sus modos General y Jurado y la clave del jurado | El cliente comenta en Facebook Live y paga desde Messenger |
+| Simulador web (`/simulador`), sus modos General y Jurado y la clave del jurado | El cliente comenta en un live, reel o publicación de Facebook y paga desde Messenger |
 | Opción "simular un cliente con compras anteriores" | El nivel se calcula solo con el historial; el vendedor puede marcar VIP |
-| Clientes de ejemplo precargados y el "Live de demostración" automático | El vendedor crea sus lives y los clientes llegan solos |
+| Clientes de ejemplo precargados y la "Venta de demostración" automática | El vendedor crea sus ventas y los clientes llegan solos |
 | Cobros limitados a $0.01 (`PEY_MAX_AMOUNT`) | Se cobra el monto real del pedido |
 | Cuenta de pruebas de pey como destino del dinero | El dinero llega a la CLABE del vendedor |
 | Tope diario de cobros y límite por número | Sin topes artificiales |

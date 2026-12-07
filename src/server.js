@@ -84,7 +84,7 @@ app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
   const c = clients.upsert('sim', token, name);
   db.prepare('UPDATE clients SET sim_mode=? WHERE id=?').run(jurado ? 'jurado' : 'general', c.id);
   if (req.body.persona === 'frecuente') seed.seedHistory(c.id, 3);
-  simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en el live: QUIERO #código, o QUIERO 2 #código para dos piezas.` });
+  simPush(c.id, 'bot', { text: `¡Hola ${name.split(' ')[0]}! Soy el asistente de la tienda. Para pedir, comenta en la publicación o el live: QUIERO #código, o QUIERO 2 #código para dos piezas.` });
   res.json({ token });
 }, true));
 
@@ -269,14 +269,14 @@ p.delete('/products/:id', wrap((req, res) => {
   res.json({ ok: true });
 }));
 p.post('/lives', wrap((req, res) => {
-  const l = lives.create({ ...req.body, title: sec.str(req.body.title, 80) || 'Live' });
+  const l = lives.create({ ...req.body, title: sec.str(req.body.title, 80) || 'Venta' });
   if (req.body.linkAll === true) for (const pr of lives.products.list()) lives.linkProduct(l.id, pr.id, pr.stock);
   lives.emit();
   res.json({ ok: true });
 }));
 p.patch('/lives/:id', wrap((req, res) => {
   const body = { ...req.body };
-  if (body.title !== undefined) body.title = sec.str(body.title, 80) || 'Live';
+  if (body.title !== undefined) body.title = sec.str(body.title, 80) || 'Venta';
   lives.configure(idParam(req), body);
   res.json({ ok: true });
 }));

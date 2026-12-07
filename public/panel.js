@@ -47,7 +47,7 @@ document.querySelectorAll('nav.tabs button').forEach((b) => (b.onclick = () => {
   refresh();
 }));
 
-const STATUS = { draft: ['Borrador', ''], live: ['En vivo', 'bad'], closed: ['Cerrado', ''] };
+const STATUS = { draft: ['Borrador', ''], live: ['Abierta', 'bad'], closed: ['Cerrada', ''] };
 const CSTATUS = { normal: ['Normal', 'ok'], suspect: ['Sospechoso', 'warn'], blocked: ['Bloqueado', 'bad'] };
 const LEVEL = { nuevo: ['Nuevo', ''], frecuente: ['Frecuente', 'brand'], vip: ['VIP', 'brand'] };
 const pill = ([t, c]) => `<span class="pill ${c}">${t}</span>`;
@@ -56,7 +56,7 @@ function cfgForm(l) {
   const chk = (k) => (l[k] ? 'checked' : '');
   const sel = (k, v) => (l[k] === v ? 'selected' : '');
   return `<div class="cfg">
-    <div><label>Título del live</label><input name="title" value="${esc(l.title)}"></div>
+    <div><label>Nombre de la venta</label><input name="title" value="${esc(l.title)}"></div>
     <div><label>Plazo de pago al cerrar (minutos: mín. 10, máx. 1380)</label><input name="pay_window_min" type="number" min="10" max="1380" value="${l.pay_window_min}"></div>
     <div><label>Apartado rápido (minutos: 0 = sin límite, máx. 1380)</label><input name="quick_hold_min" type="number" min="0" max="1380" value="${l.quick_hold_min}"></div>
     <div><label>Prioridad por</label><select name="threshold_type">
@@ -72,7 +72,7 @@ function cfgForm(l) {
       <label><input type="checkbox" name="notify_cancel" ${chk('notify_cancel')} style="width:auto"> Avisar al cliente al cancelar</label></div>
     <p class="muted cfg-help"><b>Plazo de pago al cerrar:</b> tiempo que tienen los clientes para pagar después de que cierras el live. Mínimo 10 minutos, lo que dura un cobro CoDi; máximo 23 horas, para quedar dentro de las 24 horas en que Messenger permite escribirle al cliente.<br>
     <b>Apartado rápido:</b> un pedido pequeño se guarda solo estos minutos; si no se paga a tiempo, las piezas se liberan para otros.<br>
-    <b>Umbral de prioridad:</b> a partir de este valor, el pedido deja de ser rápido y se guarda hasta el cierre del live más el plazo de pago. Se mide según "Prioridad por": con Número de piezas y umbral 3, quien aparta 3 piezas o más conserva todo su pedido hasta el final. También tienen prioridad los clientes VIP y, si está activado, los de score alto. Con umbral 0, todos los pedidos tienen prioridad.</p>
+    <b>Umbral de prioridad:</b> a partir de este valor, el pedido deja de ser rápido y se guarda hasta el cierre de la venta más el plazo de pago. Se mide según "Prioridad por": con Número de piezas y umbral 3, quien aparta 3 piezas o más conserva todo su pedido hasta el final. También tienen prioridad los clientes VIP y, si está activado, los de score alto. Con umbral 0, todos los pedidos tienen prioridad.</p>
   </div>`;
 }
 function readCfg(root) {
@@ -87,13 +87,13 @@ function renderLive() {
   if (!l || l.status === 'closed') {
     const prev = l ? `<div class="card"><h3>${esc(l.title)} ${pill(STATUS.closed)}</h3>
       <p class="muted">Cerrado ${dt(l.closed_at)}. Los clientes tienen hasta las ${hm(l.closed_at + l.pay_window_min * 60000)} para pagar.</p>
-      ${itemsTable(l, true)}<button class="ghost" id="archive">Archivar este live</button></div>` : '';
-    el.innerHTML = prev + `<div class="card" id="newlive"><h2>Nuevo live</h2>${cfgForm({ title: 'Live de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', waitlist_priority: 0, notify_cancel: 1 })}
+      ${itemsTable(l, true)}<button class="ghost" id="archive">Archivar esta venta</button></div>` : '';
+    el.innerHTML = prev + `<div class="card" id="newlive"><h2>Nueva venta</h2>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', waitlist_priority: 0, notify_cancel: 1 })}
       <label><input type="checkbox" id="linkall" checked style="width:auto"> Vincular todo el catálogo</label>
-      <div style="margin-top:1em"><button id="create">Crear live</button></div></div>`;
+      <div style="margin-top:1em"><button id="create">Crear venta</button></div></div>`;
     $('#create').onclick = async () => {
       await api('POST', 'lives', { ...readCfg($('#newlive')), linkAll: $('#linkall').checked });
-      toast('Live creado');
+      toast('Venta creada');
       refresh();
     };
     if ($('#archive')) $('#archive').onclick = async () => (await api('POST', `lives/${l.id}/archive`), refresh());
@@ -105,25 +105,25 @@ function renderLive() {
   el.innerHTML = `
     <div class="card"><div class="row" style="justify-content:space-between">
       <h2 style="margin:0">${esc(l.title)} ${pill(STATUS[l.status])}</h2>
-      <div class="row">${l.status === 'draft' ? '<button id="start">Iniciar live</button>' : '<button class="danger" id="close">Cerrar live y enviar resúmenes</button>'}</div></div>
+      <div class="row">${l.status === 'draft' ? '<button id="start">Abrir venta</button>' : '<button class="danger" id="close">Cerrar venta y enviar resúmenes</button>'}</div></div>
       <div class="kpis" style="margin-top:1em">
         <div class="kpi"><span class="muted">Piezas apartadas</span><b>${held}</b></div>
         <div class="kpi"><span class="muted">Piezas pagadas</span><b>${sold}</b></div>
         <div class="kpi"><span class="muted">Vendido (pagado)</span><b>${money(rev)}</b></div>
       </div></div>
-    <div class="card"><h3>Productos del live</h3>${itemsTable(l, false)}
+    <div class="card"><h3>Productos de la venta</h3>${itemsTable(l, false)}
       <div class="row" style="margin-top:.8em"><select id="addp" style="max-width:280px">${ov.products.map((p) => `<option value="${p.id}">${esc(p.name)} · ${money(p.price)}</option>`).join('')}</select>
-      <input id="adds" type="number" min="0" placeholder="Stock" style="max-width:100px"><button class="ghost" id="addbtn">Vincular al live</button></div></div>
+      <input id="adds" type="number" min="0" placeholder="Stock" style="max-width:100px"><button class="ghost" id="addbtn">Agregar a la venta</button></div></div>
     <div class="grid2">
-      <div class="card"><h3>Mensaje para fijar en el live</h3><textarea readonly id="pinned">${esc(l.pinned)}</textarea>
+      <div class="card"><h3>Texto para tu live o publicación</h3><textarea readonly id="pinned">${esc(l.pinned)}</textarea>
         <div style="margin-top:.5em"><button class="ghost" id="copy">Copiar</button></div></div>
       <div class="card" id="cfg"><h3>Reglas de apartado</h3>${cfgForm(l)}<div style="margin-top:1em"><button id="savecfg">Guardar reglas</button></div></div>
     </div>`;
-  if ($('#start')) $('#start').onclick = async () => (await api('POST', `lives/${l.id}/start`), toast('¡Live iniciado!'), refresh());
+  if ($('#start')) $('#start').onclick = async () => (await api('POST', `lives/${l.id}/start`), toast('¡Venta abierta!'), refresh());
   if ($('#close')) $('#close').onclick = async () => {
-    if (!confirm('¿Cerrar el live? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) return;
+    if (!confirm('¿Cerrar la venta? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) return;
     await api('POST', `lives/${l.id}/close`);
-    toast('Live cerrado, resúmenes enviados');
+    toast('Venta cerrada, resúmenes enviados');
     refresh();
   };
   $('#copy').onclick = () => navigator.clipboard.writeText(l.pinned).then(() => toast('Copiado'));
@@ -173,7 +173,7 @@ async function renderPending() {
   $('#t-pendientes').innerHTML = `<p class="muted">Apartados sin pagar. Mientras un cliente tiene un cobro activo, no se puede cancelar: la cancelación se aplica al vencer ese cobro.</p>` + (pending.map((o) => `
     <div class="order"><div class="row" style="justify-content:space-between">
       <h3>${esc(o.cname)} ${pill(CSTATUS[o.cstatus])} ${pill(o.tier === 'priority' ? ['Prioritario', 'brand'] : ['Rápido', ''])}</h3>
-      <span class="muted">${Number.isFinite(o.deadline) && o.deadline ? 'hasta ' + hm(o.deadline) : 'hasta el final del live'}</span></div>
+      <span class="muted">${Number.isFinite(o.deadline) && o.deadline ? 'hasta ' + hm(o.deadline) : 'hasta el cierre de la venta'}</span></div>
       ${o.charge ? `<div>${pill(['Cobro activo hasta ' + hm(o.charge.expires_at), 'warn'])}</div>` : ''}
       ${o.cancel_pending ? `<div>${pill(['Se cancelará al vencer el cobro', 'bad'])}</div>` : ''}
       <ul>${o.lines.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — ${money(l.qty * l.price)} ${o.charge ? '' : `<button class="ghost small" data-cline="${l.id}">Quitar</button>`}</li>`).join('')}</ul>
