@@ -298,23 +298,39 @@ async function refresh() {
 }
 
 let timer = null;
-function soon() {
+function editing() {
+  const a = document.activeElement;
+  return !!a && ['INPUT', 'SELECT', 'TEXTAREA'].includes(a.tagName) && a.id !== 'pinned' && a.offsetParent !== null && !!a.closest('#main');
+}
+function soon(delay = 400) {
   clearTimeout(timer);
-  const editing = document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName) && document.activeElement.id !== 'pinned';
-  timer = setTimeout(() => (editing ? null : refresh()), 400);
+  timer = setTimeout(() => (editing() ? soon(2000) : refresh().catch(() => {})), delay);
 }
 
+function stream() {
+  const es = new EventSource('/api/panel/stream');
+  es.addEventListener('panel', () => soon());
+  es.addEventListener('live', () => soon());
+  es.onerror = () => {
+    if (es.readyState === EventSource.CLOSED) setTimeout(stream, 5000);
+  };
+}
+
+let started = false;
 async function boot() {
   try {
     await refresh();
   } catch (e) {
     return;
   }
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   $('#login').classList.add('hide');
   $('#main').classList.remove('hide');
   $('#logout').classList.remove('hide');
-  const es = new EventSource('/api/panel/stream');
-  es.addEventListener('panel', soon);
-  es.addEventListener('live', soon);
+  if (started) return;
+  started = true;
+  stream();
+  setInterval(() => document.visibilityState === 'visible' && soon(0), 20000);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && soon(0));
 }
 boot();
