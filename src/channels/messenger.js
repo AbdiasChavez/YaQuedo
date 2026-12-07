@@ -13,6 +13,20 @@ async function call(path, body) {
   return json;
 }
 
+async function graphGet(path, params = {}) {
+  const qs = new URLSearchParams({ ...params, access_token: cfg.pageToken });
+  const res = await fetch(`${cfg.graph}/${path}?${qs}`, { signal: AbortSignal.timeout(15000) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((json.error && json.error.message) || 'HTTP ' + res.status);
+  return json;
+}
+
+const commentKey = (id) => String(id || '').split('_').pop();
+function firstSeen(commentId) {
+  if (!commentId) return true;
+  return db.prepare('INSERT OR IGNORE INTO seen_comments(id, seen_at) VALUES(?,?)').run(commentKey(commentId), now()).changes === 1;
+}
+
 function toMessages(msg) {
   const quick = (msg.quick || []).slice(0, 13).map((q) => ({ content_type: 'text', title: q.title.slice(0, 20), payload: q.payload }));
   const out = [];
@@ -92,11 +106,12 @@ async function handleEvent(ev) {
   if (reply) await send(psid, reply);
 }
 
-async function handleComment(v) {
+async function handleComment(v, source = 'webhook') {
   if (!v || v.item !== 'comment' || v.verb !== 'add') return;
+  if (!firstSeen(v.comment_id)) return;
   if (!v.from) return console.warn('meta: comentario sin autor (from); falta permiso para leer al usuario');
   if (String(v.from.id) === String(cfg.pageId)) return console.log('meta: comentario de la propia página, ignorado');
-  console.log('meta: comentario recibido');
+  console.log(source === 'live' ? 'meta: comentario recibido (live)' : 'meta: comentario recibido');
   const bot = require('../bot');
   let client = db.prepare("SELECT * FROM clients WHERE channel='messenger' AND fb_user_id=?").get(String(v.from.id));
   if (!client) {
@@ -131,6 +146,53 @@ function verify(req, res) {
   res.sendStatus(403);
 }
 
+const lastError = {};
+function logOnce(key, msg) {
+  if (lastError[key] === msg) return;
+  lastError[key] = msg;
+  console.warn(msg);
+}
+
+const videoState = new Map();
+let lastLiveCheck = 0;
+let liveIds = [];
+let polling = false;
+
+async function pollLiveComments() {
+  if (polling || !enabled() || !cfg.pageId || !require('../lives').active()) return;
+  polling = true;
+  try {
+    if (Date.now() - lastLiveCheck > 20000) {
+      lastLiveCheck = Date.now();
+      const r = await graphGet(`${cfg.pageId}/live_videos`, { broadcast_status: '["LIVE"]', fields: 'id,status' });
+      const now_ = (r.data || []).map((v) => v.id);
+      for (const id of now_) if (!liveIds.includes(id)) console.log('meta: transmisión en vivo detectada; leyendo sus comentarios');
+      liveIds = now_;
+      lastError.live = null;
+    }
+    for (const id of liveIds) {
+      const r = await graphGet(`${id}/comments`, { order: 'reverse_chronological', filter: 'stream', fields: 'id,message,from{id,name},created_time', limit: '50' });
+      const first = !videoState.has(id);
+      videoState.set(id, Date.now());
+      for (const c of (r.data || []).reverse()) {
+        const age = Date.now() - Date.parse(c.created_time || 0);
+        if (first && age > 120000) { firstSeen(c.id); continue; }
+        await handleComment({ item: 'comment', verb: 'add', comment_id: c.id, message: c.message, from: c.from }, 'live').catch((e) => audit('error_messenger', { detail: e.message }));
+      }
+    }
+  } catch (e) {
+    logOnce('live', 'meta: no se pudieron leer los comentarios del live: ' + e.message);
+  } finally {
+    polling = false;
+  }
+}
+
+function startLivePoller() {
+  if (!enabled()) return;
+  setInterval(pollLiveComments, 4000);
+  setInterval(() => db.prepare('DELETE FROM seen_comments WHERE seen_at < ?').run(now() - 3 * 86400000), 3600000);
+}
+
 async function setupProfile() {
   if (!enabled()) return;
   await call('me/subscribed_apps', { subscribed_fields: 'messages,messaging_postbacks,feed' })
@@ -145,4 +207,4 @@ async function setupProfile() {
   }).catch((e) => console.error('messenger profile:', e.message));
 }
 
-module.exports = { send, privateReply, webhook, verify, setupProfile, enabled, toMessages };
+module.exports = { send, privateReply, webhook, verify, setupProfile, startLivePoller, enabled, toMessages };

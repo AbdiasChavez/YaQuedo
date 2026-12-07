@@ -397,6 +397,7 @@ if (require.main === module) {
     console.log(`Ya Quedó escuchando en :${cfg.port} · pey ${cfg.pey.mock ? 'SIMULADO' : 'REAL'} · Messenger ${messenger.enabled() ? 'activo' : 'apagado'}`);
     for (const w of cfg.warnings) console.warn('AVISO:', w);
     messenger.setupProfile();
+    messenger.startLivePoller();
   });
 }
 
