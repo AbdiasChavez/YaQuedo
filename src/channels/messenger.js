@@ -85,7 +85,10 @@ async function handleEvent(ev) {
 }
 
 async function handleComment(v) {
-  if (!v || v.item !== 'comment' || v.verb !== 'add' || !v.from || String(v.from.id) === String(cfg.pageId)) return;
+  if (!v || v.item !== 'comment' || v.verb !== 'add') return;
+  if (!v.from) return console.warn('meta: comentario sin autor (from); falta permiso para leer al usuario');
+  if (String(v.from.id) === String(cfg.pageId)) return console.log('meta: comentario de la propia página, ignorado');
+  console.log('meta: comentario recibido');
   const bot = require('../bot');
   let client = db.prepare("SELECT * FROM clients WHERE channel='messenger' AND fb_user_id=?").get(String(v.from.id));
   if (!client) {
@@ -95,14 +98,19 @@ async function handleComment(v) {
   }
   const reply = await bot.handleComment(client, v.message || '');
   if (!reply) return;
-  const r = await privateReply(v.comment_id, reply);
+  const r = await privateReply(v.comment_id, reply).catch((e) => { console.error('meta: respuesta privada falló:', e.message); throw e; });
+  console.log('meta: respuesta privada enviada');
   if (r.recipient_id && client.ext_id.startsWith('fbu:')) linkPsid(client, r.recipient_id);
 }
 
 async function webhook(req, res) {
-  if (!verifySignature(req)) return res.sendStatus(401);
+  if (!verifySignature(req)) {
+    console.warn(cfg.appSecret ? 'meta webhook: firma inválida, revisa META_APP_SECRET' : 'meta webhook: falta META_APP_SECRET');
+    return res.sendStatus(401);
+  }
   res.sendStatus(200);
   const body = req.body || {};
+  console.log('meta webhook:', body.object, (body.entry || []).map((e) => (e.changes || []).map((c) => c.field + ':' + ((c.value && c.value.item) || '')).concat((e.messaging || []).map(() => 'messaging')).join(',')).join(' | '));
   if (body.object !== 'page') return;
   for (const entry of body.entry || []) {
     for (const ev of entry.messaging || []) await handleEvent(ev).catch((e) => audit('error_messenger', { detail: e.message }));
