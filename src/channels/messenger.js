@@ -76,6 +76,21 @@ function verifySignature(req) {
   return sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
 }
 
+const nameTried = new Map();
+async function profileName(psid) {
+  const known = clients.byExt('messenger', psid);
+  if (known && known.name) return null;
+  if (Date.now() - (nameTried.get(psid) || 0) < 3600000) return null;
+  nameTried.set(psid, Date.now());
+  try {
+    const p = await graphGet(psid, { fields: 'first_name,last_name' });
+    return [p.first_name, p.last_name].filter(Boolean).join(' ').slice(0, 60) || null;
+  } catch (e) {
+    logOnce('perfil', 'meta: no se pudo leer el nombre del perfil: ' + e.message);
+    return null;
+  }
+}
+
 async function handleEvent(ev) {
   const bot = require('../bot');
   if (ev.message && ev.message.is_echo) {
@@ -87,7 +102,7 @@ async function handleEvent(ev) {
   }
   const psid = ev.sender && ev.sender.id;
   if (!psid) return;
-  const client = clients.upsert('messenger', psid);
+  const client = clients.upsert('messenger', psid, await profileName(psid));
   const kind = ev.postback ? 'botón ' + ev.postback.payload : ev.message && ev.message.quick_reply ? 'respuesta rápida ' + ev.message.quick_reply.payload : ev.message && ev.message.text ? 'texto' : 'otro';
   console.log(`meta: evento de Messenger (${kind}) del cliente ${client.id}`);
   let reply = null;
