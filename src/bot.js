@@ -62,11 +62,11 @@ const payErrors = {
   none: 'No tienes piezas apartadas por pagar. ' + HELP,
   expired: 'Tu plazo de pago ya venció y las piezas se liberaron.',
   disabled: 'Los cobros están pausados por la tienda en este momento. Tu apartado sigue vigente.',
-  cap: 'La demo alcanzó su límite de cobros de hoy. Intenta mañana.',
-  phone_limit: 'Ese número alcanzó el límite de cobros de hoy en la demo.',
+  cap: 'La tienda alcanzó su límite de cobros de hoy. Intenta mañana.',
+  phone_limit: 'Ese número alcanzó el límite de cobros de hoy.',
   pey: 'No pudimos generar el cobro. Intenta de nuevo en un momento.',
   busy: 'Hay muchos cobros en proceso. Intenta de nuevo en un minuto.',
-  client_limit: 'Alcanzaste el límite de cobros de hoy en la demo.',
+  client_limit: 'Alcanzaste el límite de cobros de hoy.',
   estado: 'Tu pedido cambió. Revisa tu resumen.',
   empty: 'Tu pedido está vacío.',
 };
@@ -110,7 +110,7 @@ async function proceedPay(client, data) {
   if (r.uncertain) lines.push('Estamos confirmando tu cobro con el banco. Si te llega la notificación, acéptala; no hace falta generar otro.');
   else if (r.simulated) lines.push(`📲 Modo general de la demo: simulamos un cobro CoDi por ${money(ch.amount)} (celular ${maskPhone(ch.phone)}). Acéptalo en la tarjeta de banco simulado antes de las ${hour(ch.expires_at)}.`);
   else lines.push(`📲 Te enviamos un cobro CoDi por ${money(ch.amount)} a la app de tu banco (celular ${maskPhone(ch.phone)}). Acéptalo antes de las ${hour(ch.expires_at)}.`);
-  if (ch.amount < r.total) lines.push(`(Demo: se cobra ${money(ch.amount)} en lugar de ${money(r.total)}.)`);
+  if (ch.amount < r.total && client.channel !== 'messenger') lines.push(`(Demo: se cobra ${money(ch.amount)} en lugar de ${money(r.total)}.)`);
   lines.push(T.t('cobro_enviado'));
   const msg = { text: lines.join('\n') };
   if (r.simulated && client.channel === 'sim') msg.bankAccept = ch.id;
