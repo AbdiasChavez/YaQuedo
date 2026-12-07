@@ -90,7 +90,7 @@ function verifySignature(req) {
 async function handleEvent(ev) {
   const bot = require('../bot');
   if (ev.message && ev.message.is_echo) {
-    if (ev.message.app_id && String(ev.message.app_id) !== String(cfg.appId)) {
+    if (cfg.appId && ev.message.app_id && String(ev.message.app_id) !== String(cfg.appId)) {
       const c = clients.byExt('messenger', ev.recipient.id);
       if (c) db.prepare('UPDATE clients SET bot_paused_until=? WHERE id=?').run(now() + 30 * 60000, c.id);
     }
@@ -99,11 +99,15 @@ async function handleEvent(ev) {
   const psid = ev.sender && ev.sender.id;
   if (!psid) return;
   const client = clients.upsert('messenger', psid);
+  const kind = ev.postback ? 'botón ' + ev.postback.payload : ev.message && ev.message.quick_reply ? 'respuesta rápida ' + ev.message.quick_reply.payload : ev.message && ev.message.text ? 'texto' : 'otro';
+  console.log(`meta: evento de Messenger (${kind}) del cliente ${client.id}`);
   let reply = null;
   if (ev.postback) reply = await bot.handlePostback(client, ev.postback.payload);
   else if (ev.message && ev.message.quick_reply) reply = await bot.handlePostback(client, ev.message.quick_reply.payload);
   else if (ev.message && ev.message.text) reply = await bot.handleMessage(client, ev.message.text);
-  if (reply) await send(psid, reply);
+  if (!reply) return console.log('meta: el bot no tiene respuesta para este evento');
+  await send(psid, reply);
+  console.log('meta: respuesta enviada por Messenger');
 }
 
 async function handleComment(v, source = 'webhook') {
@@ -126,6 +130,11 @@ async function handleComment(v, source = 'webhook') {
   if (r.recipient_id && client.ext_id.startsWith('fbu:')) linkPsid(client, r.recipient_id);
 }
 
+function fail(e) {
+  console.error('meta: error al atender el evento:', e.message);
+  audit('error_messenger', { detail: e.message });
+}
+
 async function webhook(req, res) {
   if (!verifySignature(req)) {
     console.warn(cfg.appSecret ? 'meta webhook: firma inválida, revisa META_APP_SECRET' : 'meta webhook: falta META_APP_SECRET');
@@ -136,8 +145,8 @@ async function webhook(req, res) {
   console.log('meta webhook:', body.object, (body.entry || []).map((e) => (e.changes || []).map((c) => c.field + ':' + ((c.value && c.value.item) || '')).concat((e.messaging || []).map(() => 'messaging')).join(',')).join(' | '));
   if (body.object !== 'page') return;
   for (const entry of body.entry || []) {
-    for (const ev of entry.messaging || []) await handleEvent(ev).catch((e) => audit('error_messenger', { detail: e.message }));
-    for (const ch of entry.changes || []) if (ch.field === 'feed') await handleComment(ch.value).catch((e) => audit('error_messenger', { detail: e.message }));
+    for (const ev of entry.messaging || []) await handleEvent(ev).catch(fail);
+    for (const ch of entry.changes || []) if (ch.field === 'feed') await handleComment(ch.value).catch(fail);
   }
 }
 
@@ -177,7 +186,7 @@ async function pollLiveComments() {
       for (const c of (r.data || []).reverse()) {
         const age = Date.now() - Date.parse(c.created_time || 0);
         if (first && age > 120000) { firstSeen(c.id); continue; }
-        await handleComment({ item: 'comment', verb: 'add', comment_id: c.id, message: c.message, from: c.from }, 'live').catch((e) => audit('error_messenger', { detail: e.message }));
+        await handleComment({ item: 'comment', verb: 'add', comment_id: c.id, message: c.message, from: c.from }, 'live').catch(fail);
       }
     }
   } catch (e) {
