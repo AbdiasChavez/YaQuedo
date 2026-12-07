@@ -28,21 +28,10 @@ function firstSeen(commentId) {
 }
 
 function toMessages(msg) {
-  const quick = (msg.quick || []).slice(0, 13).map((q) => ({ content_type: 'text', title: q.title.slice(0, 20), payload: q.payload }));
-  const out = [];
-  if (msg.buttons && msg.buttons.length) {
-    const buttons = msg.buttons.slice(0, 3).map((b) => ({ type: 'postback', title: b.title.slice(0, 20), payload: b.payload }));
-    let text = msg.text;
-    if (text.length > 640) {
-      out.push({ text: text.slice(0, 2000) });
-      text = '¿Qué quieres hacer?';
-    }
-    out.push({ attachment: { type: 'template', payload: { template_type: 'button', text, buttons } } });
-  } else {
-    out.push({ text: msg.text.slice(0, 2000) });
-  }
-  if (quick.length) out[out.length - 1].quick_replies = quick;
-  return out;
+  const quick = [...(msg.buttons || []), ...(msg.quick || [])].slice(0, 13).map((q) => ({ content_type: 'text', title: q.title.slice(0, 20), payload: q.payload }));
+  const m = { text: msg.text.slice(0, 2000) };
+  if (quick.length) m.quick_replies = quick;
+  return [m];
 }
 
 async function send(psid, msg) {

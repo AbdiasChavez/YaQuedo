@@ -172,6 +172,7 @@ async function handleMessage(client, text) {
   if (q) return priceMessage(q, live);
   const t = norm(text);
   if (/\b(resumen|pedido|mi pedido|carrito)\b/.test(t)) return notify.summaryMessage(client.id);
+  if (/^(quiero )?pagar$/.test(t)) return startPay(client);
   if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return notify.summaryMessage(client.id);
   const hi = `¡Hola${client.name ? ' ' + client.name.split(' ')[0] : ''}!`;
   if (!live) return { text: `${hi} Ahorita no hay una venta abierta. ${OFF_LIVE}`, buttons: [notify.SUMMARY] };
