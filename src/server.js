@@ -75,6 +75,7 @@ app.get('/api/public/live', sec.limit('public-live', 120, 60000), (_req, res) =>
   res.json({ live: st.live, items: st.items.map(({ code, name, price, available }) => ({ code, name, price, available })), rules });
 });
 
+const joins = new Map();
 app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
   if (req.body.mode !== 'jurado') return fail(res, 400, 'El modo general funciona solo en tu navegador');
   const jurado = true;
@@ -82,8 +83,15 @@ app.post('/api/sim/join', sec.limit('join', 8, 60 * 60000), wrap((req, res) => {
   if (!demoOk(req)) return fail(res, 401, 'code');
   if (req.body.consent !== true) return fail(res, 400, 'Debes aceptar el aviso de privacidad');
   if (req.body.phoneOwn !== true) return fail(res, 400, 'Debes confirmar que el celular es tuyo');
+  const nonce = /^[a-f0-9]{32}$/.test(req.body.nonce) ? req.body.nonce : null;
+  const seen = nonce && joins.get(nonce);
+  if (seen && Date.now() - seen.at < 10 * 60000 && clients.byExt('sim', seen.token)) return res.json({ token: seen.token });
   const name = sec.str(req.body.name, 40) || 'Cliente';
   const token = crypto.randomBytes(16).toString('hex');
+  if (nonce) {
+    joins.set(nonce, { token, at: Date.now() });
+    for (const [k, v] of joins) if (Date.now() - v.at > 10 * 60000) joins.delete(k);
+  }
   const c = clients.upsert('sim', token, name);
   db.prepare('UPDATE clients SET sim_mode=? WHERE id=?').run(jurado ? 'jurado' : 'general', c.id);
   if (req.body.persona === 'frecuente') seed.seedHistory(c.id, 3);

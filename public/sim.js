@@ -49,20 +49,40 @@ async function api(path, body) {
   return j;
 }
 
+const joinNonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+let joining = false;
 $('#enter').onclick = async () => {
+  if (joining || started) return;
   const persona = (document.querySelector('input[name=persona]:checked') || {}).value || 'nuevo';
   const name = $('#name').value.trim();
-  if (pick === 'general') return startLocal(name, persona);
+  const btn = $('#enter');
+  const busy = (on) => {
+    joining = on;
+    btn.disabled = on;
+    btn.textContent = on ? 'Entrando…' : 'Entrar';
+  };
+  if (pick === 'general') {
+    busy(true);
+    await startLocal(name, persona);
+    return busy(false);
+  }
   S.yqCode = $('#code').value.trim();
   if (!S.yqCode) return ($('#gerr').textContent = 'Escribe la clave del jurado');
   if (!$('#consent').checked) return ($('#gerr').textContent = 'Acepta el aviso de privacidad para continuar');
   if (!$('#phoneown').checked) return ($('#gerr').textContent = 'Confirma que el celular que darás es tuyo');
+  $('#gerr').textContent = '';
+  busy(true);
+  const slow = setTimeout(() => ($('#gerr').textContent = 'El servidor está despertando, puede tardar hasta un minuto. No cierres la página.'), 4000);
   try {
-    const r = await api('join', { name, persona, consent: true, phoneOwn: true, mode: 'jurado' });
+    const r = await api('join', { name, persona, consent: true, phoneOwn: true, mode: 'jurado', nonce: joinNonce });
     S.yqToken = r.token;
-    start();
+    $('#gerr').textContent = '';
+    await start();
   } catch (e) {
     $('#gerr').textContent = e.status === 401 ? 'Clave incorrecta' : e.status === 429 ? 'Demasiados intentos, espera un momento' : e.message;
+  } finally {
+    clearTimeout(slow);
+    busy(false);
   }
 };
 
@@ -238,10 +258,14 @@ $('#mform').onsubmit = async (e) => {
   else await api('message', { text: t });
 };
 
+let starting = false;
 async function start() {
+  if (starting || started) return;
+  starting = true;
   try {
     await loadState();
   } catch (e) {
+    starting = false;
     S.removeItem('yqToken');
     setPick('jurado');
     $('#gate').classList.remove('hide');
@@ -254,6 +278,7 @@ async function start() {
   $('#chat').innerHTML = '';
   (await api('messages')).forEach(render);
   started = true;
+  starting = false;
   applyPlace();
   startAmbient();
   reelSubs();
