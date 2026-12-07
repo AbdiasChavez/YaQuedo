@@ -42,6 +42,13 @@
   .order h3 { font-size: 1em; margin: 0; }
   .order ul { margin: .4em 0; padding-left: 1.1em; }
   textarea { min-height: 150px; }
+  #bottexts summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: .3em 1em; flex-wrap: wrap; }
+  #bottexts summary::-webkit-details-marker { display: none; }
+  #bottexts summary h3 { margin: 0; }
+  #bottexts summary .muted { flex: 1; font-size: .9em; }
+  #bottexts summary::after { content: ""; width: 9px; height: 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin: -4px 4px 0 auto; transition: transform .2s; }
+  #bottexts[open] summary::after { transform: rotate(-135deg); margin-top: 4px; }
+  #bottexts[open] summary { margin-bottom: .8em; }
   #bottexts textarea { min-height: 0; resize: vertical; }
   .minis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1em; }
   .minis .mini { margin: 0; padding: .8em 1em; }
