@@ -141,10 +141,10 @@ async function loadState() {
   $('#ritems').innerHTML = rows;
   $('#pitems').innerHTML = rows;
   const jur = s.me.mode === 'jurado';
-  document.querySelector('.pcard[data-view="vendedor"] small').textContent = jur ? 'Se abre el panel real en otra pestaña, con la misma clave' : 'Mira apartados, pagos, clientes y reglas';
+  document.querySelector('.pcard[data-view="vendedor"] small').textContent = jur ? 'El panel real del servidor, aquí mismo y con tu clave' : 'Mira apartados, pagos, clientes y reglas';
   setPick(s.me.mode);
   $('#modehint').textContent = jur ? 'Estás en modo jurado.' : 'Estás en modo general.';
-  $('#modenote').textContent = (mock
+  $('#modenote').textContent = (!jur
     ? 'SOLO DEMO · Modo general: todo ocurre en tu navegador y nada se guarda. El cobro CoDi se simula con una tarjeta de “banco simulado”, por el monto real del pedido y sin dinero real. En la implementación real, el cobro llega como notificación a la app del banco del cliente.'
     : 'SOLO DEMO · Modo jurado: los demás clientes, sus pedidos y sus pagos son simulados; son registros ficticios y en el panel aparecen como SIMULADO. Solo lo que tú hagas es real: tu pedido queda registrado y, al pagar, te llega un cobro CoDi de $0.01 a la app de tu banco, que se deposita en la cuenta de pruebas de pey. En la implementación real se cobra el monto del pedido y el dinero va a la cuenta del vendedor.') + ' Los demás comentaristas y las reacciones son simulados para recrear el movimiento de una venta real: algunos solo platican y otros hacen pedidos con QUIERO #código.';
 }
@@ -350,10 +350,20 @@ async function startLocal(name, persona) {
 
 let view = 'cliente';
 let stab = 'live';
-function setView(v) {
+async function setView(v) {
   if (v === 'vendedor' && !local) {
-    window.open('/panel', '_blank', 'noopener');
-    return;
+    const f = $('#pframe');
+    if (!f.src) {
+      const r = await fetch('/api/panel/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: S.yqCode || '' }) }).catch(() => null);
+      if (!r || !r.ok) {
+        alert('No se pudo abrir el panel. Recarga la página e inténtalo de nuevo.');
+        return;
+      }
+      f.src = '/panel?embed=1';
+    }
+    ['#stabs', '#sbody', '#seller > .snote:not(#jnote)'].forEach((q) => document.querySelectorAll(q).forEach((e) => e.classList.add('hide')));
+    $('#jnote').classList.remove('hide');
+    f.classList.remove('hide');
   }
   view = v;
   document.querySelectorAll('#viewseg button').forEach((b) => b.setAttribute('aria-checked', b.dataset.view === v ? 'true' : 'false'));
@@ -389,7 +399,7 @@ function renderSeller() {
       ${d.items.map((i) => `<tr><td><b>#${i.code}</b></td><td>${esc(i.name)}</td><td>$${i.price.toFixed(2)}</td><td><span class="stp"><button data-sact="stock" data-code="${i.code}" data-d="-1" aria-label="Quitar una pieza de #${i.code}">−</button>${i.stock}<button data-sact="stock" data-code="${i.code}" data-d="1" aria-label="Agregar una pieza a #${i.code}">+</button></span></td><td>${i.held}</td><td>${i.sold}</td><td>${i.available}</td></tr>`).join('')}
       </tbody></table></div></div>`;
   } else if (stab === 'pagados') {
-    h += '<p class="muted" style="margin:0">Solo pedidos con pago confirmado. Esto es lo que hay que enviar.</p>';
+    h += '<p class="muted" style="margin:0">Solo pedidos con pago confirmado. Estos son los pedidos que hay que enviar.</p>';
     h += d.paid.length ? d.paid.map((x) => `<div class="ord${x.me ? ' mine' : ''}"><div class="top"><b>${who(x)}</b><span class="muted">${esc(x.phone)}</span></div><span>📦 ${esc(x.addr)} · pagado ${esc(x.at)}</span>${lineList(x.lines)}<span><b>Total $${x.amount.toFixed(2)}</b> <span class="muted">· rastreo ${esc(x.tracking)}</span> <span class="demo">DEMO: banco simulado</span></span></div>`).join('') : '<p class="empty">Aún no hay pedidos pagados.</p>';
   } else if (stab === 'pendientes') {
     h += d.pending.length ? d.pending.map((x) => `<div class="ord${x.me ? ' mine' : ''}"><div class="top"><b>${who(x)}</b><span>${x.tier === 'priority' ? pill('Prioridad', 'brand') : pill('Apartado rápido')} ${x.paying ? pill('Pagando', 'warn') : ''}</span></div>${lineList(x.lines)}<span><b>Total $${x.total.toFixed(2)}</b> <span class="muted">· ${esc(x.deadline)}</span></span><div class="acts"><button data-sact="cancel" data-id="${x.id}" class="ghost">Cancelar pedido</button></div></div>`).join('') : '<p class="empty">No hay apartados pendientes.</p>';

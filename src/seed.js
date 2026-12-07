@@ -35,13 +35,6 @@ function seedHistory(clientId, paidOrders) {
 function run() {
   if (!db.prepare('SELECT COUNT(*) n FROM products').get().n) {
     CATALOG.forEach(([name, price, stock]) => lives.products.create({ name, price, stock }));
-    const add = (ext, name, n, vip) => {
-      const id = db.prepare("INSERT INTO clients(channel,ext_id,name,vip,created_at) VALUES('seed',?,?,?,?)").run(ext, name, vip ? 1 : 0, now()).lastInsertRowid;
-      seedHistory(id, n);
-    };
-    add('lupita', 'Lupita Ramírez', 3, 0);
-    add('chema', 'Don Chema', 1, 1);
-    add('karla', 'Karla Méndez', 1, 0);
   }
   if (require('./config').demoAutoLive && !db.prepare("SELECT id FROM lives WHERE status IN ('draft','live') AND archived=0").get()) {
     const l = lives.create({ title: 'Venta de demostración' });

@@ -121,6 +121,58 @@
   .feed p { margin: 0; }
   .notif { padding: 12px 14px; border-radius: 16px; background: #fff; color: var(--ink); display: flex; gap: 12px; align-items: center; box-shadow: 0 10px 24px rgba(15,15,16,.12); font-size: 14px; line-height: 1.35; }
   .coin { width: 38px; height: 38px; flex: none; border-radius: 10px; background: var(--ink); color: var(--lima); display: grid; place-items: center; font-weight: 700; }
+  .mc { width: 100%; max-width: 440px; border-radius: 20px; overflow: hidden; text-align: left; }
+  .mc .ini { width: 22px; height: 22px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: #52525b; }
+  .mc-live { position: relative; height: 330px; background: #1a1d16 url(/live-escena.svg) center / cover; color: #fff; }
+  .mc-head { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; align-items: center; gap: 8px; }
+  .mc .av { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--lima); font-size: 11px; font-weight: 700; }
+  .mc-live .av { border: 2px solid #e11d48; }
+  .mc .who { display: flex; flex-direction: column; line-height: 1.2; font-size: 13px; }
+  .mc-live .who { text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .mc .who small { opacity: .8; font-size: 11px; }
+  .mc-live .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 6px; background: #e11d48; font-size: 11px; font-weight: 700; }
+  .mc-live .badge i { width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: yqBlink 1.2s infinite; }
+  .mc-board { position: absolute; top: 56px; right: 12px; width: 62%; padding: 10px 12px; border-radius: 12px; background: rgba(15,15,16,.75); display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .mc-board .lbl { font-size: 10px; font-weight: 700; letter-spacing: .06em; color: var(--lima); }
+  .mc-board .ri { display: flex; gap: 6px; align-items: baseline; }
+  .mc-board .ri b { color: var(--lima); font-family: var(--display); }
+  .mc-board .ri em { margin-left: auto; font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 99px; background: rgba(255,255,255,.14); white-space: nowrap; }
+  .mc-feed { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .mc-feed p { margin: 0; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 99px; background: rgba(15,15,16,.65); font-size: 13px; }
+  .mc-feed p.me .ini { background: var(--lima); color: var(--ink); }
+  .mc-reel { display: flex; gap: 10px; padding: 10px; background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .mc-reel .rf { position: relative; flex: none; width: 46%; aspect-ratio: 9 / 16; max-height: 330px; border-radius: 12px; overflow: hidden; }
+  .mc-reel .rv { position: absolute; inset: -6%; background: #d79f8b url(/reel-escena.svg) center / cover; animation: yqPan 12s ease-in-out infinite alternate; }
+  @keyframes yqPan { 0% { transform: scale(1); } 50% { transform: scale(1.1) translate(-3%, 2%); } 100% { transform: scale(1.04) translate(3%, -2%); } }
+  .mc-reel .rf::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(0,0,0,.7)); }
+  .mc-reel .rs { position: absolute; left: 6%; right: 6%; top: 44%; z-index: 2; text-align: center; color: #fff; font-family: var(--display); font-weight: 700; font-size: 14px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .mc-reel .ra { position: absolute; right: 6px; bottom: 50px; z-index: 2; display: flex; flex-direction: column; gap: 8px; align-items: center; color: #fff; }
+  .mc-reel .ra span { display: flex; flex-direction: column; align-items: center; }
+  .mc-reel .ra small { font-size: 9px; font-weight: 600; }
+  .mc-reel .rin { position: absolute; left: 8px; bottom: 10px; z-index: 2; display: flex; flex-direction: column; color: #fff; font-size: 11px; line-height: 1.3; }
+  .mc-reel .rin small { font-size: 9px; opacity: .9; }
+  .mc-reel .rp { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; z-index: 3; background: rgba(255,255,255,.3); }
+  .mc-reel .rp i { display: block; height: 100%; width: 0; background: #fff; animation: yqProg 12s linear infinite; }
+  @keyframes yqProg { to { width: 100%; } }
+  .mc-reel .rsd { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+  .mc-reel .rt { padding-bottom: 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mc .ds { padding: 8px 10px; border-radius: 10px; background: #f0f2f5; line-height: 1.5; }
+  .mc .ds span { display: block; font-size: 9px; font-weight: 700; letter-spacing: .06em; color: #4b5563; }
+  .mc-cm { display: flex; gap: 6px; align-items: flex-start; }
+  .mc-cm > span:last-child { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .mc-cm .bb { display: inline-block; padding: 5px 10px; border-radius: 14px; background: #f0f2f5; font-size: 12px; line-height: 1.3; color: var(--ink); }
+  .mc-cm .bb b { display: block; font-size: 11px; }
+  .mc-cm.me .ini { color: var(--ink); }
+  .mc-cm .meta { margin: 2px 0 0 8px; font-size: 10px; color: #65676b; font-weight: 600; }
+  .mc-post { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  .mc-post .ph { display: flex; align-items: center; gap: 8px; padding: 10px 12px 4px; }
+  .mc-post .who small { color: #65676b; opacity: 1; }
+  .mc-post .dots { margin-left: auto; color: #65676b; font-weight: 700; }
+  .mc-post .pt { margin: 0; padding: 2px 12px 8px; font-size: 12.5px; line-height: 1.4; }
+  .mc-post .pi { height: 130px; background: #e9dccb url(/post-foto.svg) center / cover; }
+  .mc-post .ps { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 11px; color: #65676b; border-bottom: 1px solid #e4e6eb; margin: 0 0 0; }
+  @media (max-width: 480px) { .mc-board { width: 74%; font-size: 11px; } }
+  .mc-post .pc { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; }
   .cases { display: inline-flex; gap: .3em; padding: .3em; border-radius: 99px; background: #fff; border: 1px solid var(--line); margin-bottom: .2em; }
   .cases button { border: 0; background: transparent; padding: .45em .95em; border-radius: 99px; font: inherit; font-size: .88em; font-weight: 600; color: #6b7280; cursor: pointer; }
   .cases button.on { background: var(--ink); color: #fff; }
@@ -264,6 +316,10 @@
   .step-cap { display: none; }
   .swipe { display: none; }
   @media (min-width: 861px) {
+    .mc { max-width: 540px; }
+    .mc-live { height: 390px; }
+    .mc-reel .rf { max-height: 360px; }
+    .mc-post .pi { height: 170px; }
     .stage { padding: 2em 2.2em; }
     .stage .col { max-width: 580px; gap: .65em; }
     .stage .msg { font-size: 1.08em; padding: 14px 18px; max-width: 88%; }
@@ -378,19 +434,24 @@
         <p class="where" id="where"></p>
         <div class="panel" data-panel="0" data-where="FACEBOOK · LIVE" hidden>
           <div class="cases" role="tablist" aria-label="Dónde comenta"><button type="button" class="on" data-case="0">Live</button><button type="button" data-case="1">Reel</button><button type="button" data-case="2">Publicación</button></div>
-          <div class="mini-live case" data-case="0">
-            <div class="vid"><span class="badge">EN VIVO</span><span class="cap">#1 Blusa de manta bordada $250</span></div>
-            <div class="feed"><p><b style="color:#a1a1aa">Luis</b> ¡qué bonitas!</p><p class="hl yq-in d1"><b style="color:var(--lima)">Ana</b> QUIERO 2 #1</p></div>
+          <div class="mc case mc-live" data-case="0">
+            <div class="mc-head"><span class="av">YQ</span><span class="who"><b>Tienda de demostración</b><small>Transmisión en vivo</small></span><span class="badge"><i></i>EN VIVO</span></div>
+            <div class="mc-board"><span class="lbl">PARA PEDIR: QUIERO #CÓDIGO</span><span class="ri"><b>#1</b> Blusa de manta bordada · $250<em>quedan 3</em></span><span class="ri"><b>#2</b> Vestido floral · $380<em>quedan 2</em></span></div>
+            <div class="mc-feed"><p><span class="ini">L</span><b>Luis</b> ¡qué bonitas!</p><p class="me yq-in d1"><span class="ini">A</span><b>Ana</b> QUIERO 2 #1</p></div>
           </div>
-          <div class="mini-live case" data-case="1" hidden>
-            <div class="vid reel"><span class="badge dark">REEL</span><span class="play" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#fff"/></svg></span><span class="cap">#1 Blusa de manta bordada $250</span></div>
-            <div class="feed"><p><b style="color:#a1a1aa">Mari</b> ❤️❤️</p><p class="hl yq-in d1"><b style="color:var(--lima)">Ana</b> QUIERO 2 #1</p></div>
+          <div class="mc case mc-reel" data-case="1" hidden>
+            <div class="rf"><div class="rv"></div><span class="rs">Bordado a mano ✨</span>
+              <div class="ra"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.4 5 6.8 5c2 0 3.6 1.1 5.2 3 1.6-1.9 3.2-3 5.2-3 3.4 0 5.6 3.4 4.3 6.7C19.5 16.4 12 21 12 21z"/></svg><small>1.2 mil</small></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><small>86</small></span><span><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M14 4l8 8-8 8v-5c-6 0-9 2-12 6 1-6 4-11 12-12z"/></svg></span></div>
+              <div class="rin"><b>Tienda de demostración</b><small>♫ Audio original</small></div><div class="rp"><i></i></div></div>
+            <div class="rsd"><b class="rt">Comentarios</b><div class="ds"><span>EN LA DESCRIPCIÓN</span>#1 Blusa de manta bordada · $250<br>#2 Vestido floral · $380</div>
+              <div class="mc-cm"><span class="ini" style="background:#0e7490">M</span><span><span class="bb"><b>Mari</b>qué bonito 😍</span><span class="meta">Me gusta · Responder · ahora</span></span></div><div class="yq-in d1"><div class="mc-cm me"><span class="ini" style="background:#b8f23a">A</span><span><span class="bb"><b>Ana</b>QUIERO 2 #1</span><span class="meta">Me gusta · Responder · ahora</span></span></div></div></div>
           </div>
-          <div class="mini-live case post" data-case="2" hidden>
-            <div class="phead"><img src="/logo.svg" alt=""><span><b>Ya Quedó</b><small>Publicación</small></span></div>
-            <p class="ptext">#1 Blusa de manta bordada $250 · #2 Vestido floral $380. Para apartar comenta QUIERO #código</p>
-            <div class="vid photo"></div>
-            <div class="feed"><p><b style="color:#a1a1aa">Coco</b> ¿hacen envíos?</p><p class="hl yq-in d1"><b style="color:var(--lima)">Ana</b> QUIERO 2 #1</p></div>
+          <div class="mc case mc-post" data-case="2" hidden>
+            <div class="ph"><span class="av">YQ</span><span class="who"><b>Tienda de demostración</b><small>2 h · 🌐</small></span><span class="dots">···</span></div>
+            <p class="pt">Nuevas piezas bordadas a mano 🌸 #1 Blusa de manta bordada $250 · #2 Vestido floral $380. Para apartar comenta QUIERO #código</p>
+            <div class="pi"></div>
+            <div class="ps"><span>👍❤️😍 48</span><span>12 comentarios</span></div>
+            <div class="pc"><div class="mc-cm"><span class="ini" style="background:#b45309">C</span><span><span class="bb"><b>Coco</b>¿hacen envíos?</span><span class="meta">Me gusta · Responder · ahora</span></span></div><div class="yq-in d1"><div class="mc-cm me"><span class="ini" style="background:#b8f23a">A</span><span><span class="bb"><b>Ana</b>QUIERO 2 #1</span><span class="meta">Me gusta · Responder · ahora</span></span></div></div></div>
           </div>
           <div class="legend yq-in d2"><span><b>2</b> piezas</span><span><b>#1</b> código del producto</span>
           </div>
@@ -490,7 +551,7 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
         <div><b>Apartado sin empates</b><span>Cada apartado se registra en una sola operación: si dos piden la última pieza, la primera en llegar se la queda y la otra entra a la lista de espera.</span></div>
         <div><b>Un cobro a la vez</b><span>Cada cliente tiene un solo cobro activo de 10 minutos y máximo 3 intentos por pedido.</span></div>
         <div><b>Sin QR ni enlaces</b><span>El cobro llega como notificación a la app del banco; no hay nada que reenviar o falsificar.</span></div>
-        <div><b>El dinero es tuyo</b><span>Va directo de la cuenta del cliente a la del vendedor. Ya Quedó nunca lo recibe ni lo retiene.</span></div>
+        <div><b>El dinero es tuyo</b><span>En un uso real, va directo de la cuenta del cliente a la del vendedor y Ya Quedó nunca lo recibe ni lo retiene. En la demo del jurado, el cobro de prueba va a la cuenta de pruebas de pey.</span></div>
         <div><b>Datos cuidados</b><span>Conexión cifrada, panel con contraseña y claves solo en el servidor. Los datos se usan solo para el pedido, y el cliente puede pedir que se borren.</span></div>
       </div>
       <p class="swipe" aria-hidden="true">Desliza para ver más →</p>
@@ -522,14 +583,14 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
     </div>
     <div class="list">
       <details><summary>¿Hay que instalar algo?</summary><p>No. El cliente usa Facebook, Messenger y la app de su banco. El vendedor usa el panel desde el navegador.</p></details>
-      <details><summary>¿Cómo empiezo?</summary><p>Cada tienda tiene su propio panel con contraseña. Conectas tu cuenta de pey y tu página de Facebook, cargas tu catálogo y abres una venta. Para conocerlo hoy, prueba el simulador.</p></details>
-      <details><summary>¿Cuánto cuesta?</summary><p>Ya Quedó es un prototipo creado para el Hackatón México 2026 y todavía no tiene planes de pago. El dinero de cada venta va directo a tu cuenta.</p></details>
+      <details><summary>¿Cómo empiezo?</summary><p>Hoy puedes probarlo en el simulador. Como es un prototipo, todavía no hay registro para tiendas. En una versión para tiendas reales, cada una tendría su propio panel con contraseña, conectaría su cuenta de pey y su página de Facebook, cargaría su catálogo y abriría sus ventas.</p></details>
+      <details><summary>¿Cuánto cuesta?</summary><p>Nada. Ya Quedó es un prototipo sin costo creado para el Hackatón México 2026 y todavía no está disponible para operar con tiendas reales.</p></details>
       <details><summary>¿Qué es CoDi?</summary><p>Es el sistema de cobros digitales de Banco de México. El cobro llega como notificación a la app del banco del cliente y el dinero se transfiere por SPEI.</p></details>
       <details><summary>¿Cómo pido varias piezas?</summary><p>Pon la cantidad antes del código: QUIERO 3 #2 aparta 3 piezas del producto #2. Si solo escribes QUIERO #2, se aparta una. Si quedan menos de las que pediste, se aparta lo disponible y el resto pasa a lista de espera.</p></details>
-      <details><summary>¿A dónde va el dinero?</summary><p>Directo a la cuenta bancaria del vendedor. Ya Quedó no recibe ni guarda el dinero.</p></details>
+      <details><summary>¿A dónde va el dinero?</summary><p>En un uso real, directo a la cuenta bancaria del vendedor: Ya Quedó no recibe ni guarda el dinero. En esta demo es distinto: en el modo general los cobros y pagos son simulados y no se mueve dinero; en el modo jurado se hace un cobro real de $0.01 MXN que se deposita en la cuenta de pruebas de pey.</p></details>
       <details><summary>¿Cómo sé que un pago es real?</summary><p>Solo cuenta como pagado cuando pey lo confirma con un aviso firmado. Cada pago trae su clave de rastreo para consultarlo en el CEP de Banxico.</p></details>
       <details><summary>¿Y si no paga o rechaza el cobro?</summary><p>No se marca como pagado. El cobro vence, el bot le avisa y puede pedir otro, hasta 3 por pedido. Si no paga a tiempo, la pieza pasa a quien esté en lista de espera, y quien deja vencer varios cobros queda marcado como sospechoso.</p></details>
-      <details><summary>¿Y si hay que devolver dinero?</summary><p>Un pago CoDi es una transferencia: no tiene contracargos como una tarjeta. Si acuerdas una devolución, la haces tú con una transferencia normal. La clave de rastreo de cada pago sirve como comprobante ante cualquier aclaración.</p></details>
+      <details><summary>¿Y si hay que devolver dinero?</summary><p>En un uso real: un pago CoDi es una transferencia, no tiene contracargos como una tarjeta. Si acuerdas una devolución, la haces tú con una transferencia normal. La clave de rastreo de cada pago sirve como comprobante ante cualquier aclaración.</p></details>
       <details><summary>¿Funciona con reels y publicaciones?</summary><p>Sí. Mientras tengas una venta abierta en tu panel, el bot toma los pedidos que comenten en tus lives, reels y publicaciones. Al cerrarla, deja de tomar pedidos y solo ayuda a pagar lo que ya se apartó.</p></details>
     </div>
   </section>
@@ -541,7 +602,7 @@ Llevas $500.00 en este pedido. Apartado hasta las 12:30 am.</div>
   </div>
 </main>
 
-<footer><div class="wrap"><span style="max-width:80ch">Ya Quedó · Proyecto para el Hackatón México 2026 · Usa CoDi mediante la API de pey. Ya Quedó no es un producto oficial de pey ni de Banco de México, ni está respaldado por los organizadores del hackatón.</span><span class="links"><a href="/terminos">Términos</a><a href="/privacidad">Privacidad</a><a href="mailto:adcc.wrh@gmail.com">Contacto</a><span class="sig">Absdan</span></span></div></footer>
+<footer><div class="wrap"><span style="max-width:80ch">Ya Quedó · Proyecto para el Hackatón México 2026 · Usa CoDi mediante la API de pey. Ya Quedó no es un producto oficial de pey ni de Banco de México, ni está respaldado por los organizadores del hackatón.</span><span class="links"><a href="/terminos">Términos</a><a href="/privacidad">Privacidad</a><a href="/contacto">Contacto</a><span class="sig">Absdan</span></span></div></footer>
 <script src="/tabscroll.js"></script>
 <script src="/home.js"></script>
 </body>

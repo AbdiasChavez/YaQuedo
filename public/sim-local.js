@@ -321,24 +321,26 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
 
   // Otros clientes del live, para ver competencia por las piezas y el panel con movimiento.
   function crowd() {
-    const mari = person('Mari', { level: 'frecuente', phone: '9510000000', prior: 4 });
-    const luis = person('Luis', { phone: '9710000000' });
-    const coco = person('Coco', { phone: '9580000000' });
-    mari.addr = 'Recojo en tienda';
-    luis.addr = 'Av. Hidalgo 45, Col. Centro, C.P. 70000, Juchitán de Zaragoza, Oaxaca';
-    coco.addr = 'Calle 5 de Mayo 8, Col. Guichivere, C.P. 70760, Santo Domingo Tehuantepec, Oaxaca';
+    const mk = {};
+    const fake = {
+      mari: () => { const p = person('Mari', { level: 'frecuente', phone: '9510000000', prior: 4 }); p.addr = 'Recojo en tienda'; return p; },
+      luis: () => { const p = person('Luis', { phone: '9710000000' }); p.addr = 'Av. Hidalgo 45, Col. Centro, C.P. 70000, Juchitán de Zaragoza, Oaxaca'; return p; },
+      coco: () => { const p = person('Coco', { phone: '9580000000' }); p.addr = 'Calle 5 de Mayo 8, Col. Guichivere, C.P. 70760, Santo Domingo Tehuantepec, Oaxaca'; return p; },
+    };
+    const who = (k) => (mk[k] ||= fake[k]());
     const say = (p, text, act) => {
       if (status() !== 'live' || p.status === 'deleted') return;
       onComment({ name: p.name, text });
       if (act) act();
     };
-    later(() => say(luis, '¡qué bonitas!'), 1200);
-    later(() => say(mari, 'QUIERO #5', () => { hold(mari, 5, 1); changed(); }), 7000);
-    later(() => say(coco, '¿hacen envíos a Tehuantepec?'), 14000);
-    later(() => say(luis, 'QUIERO 2 #4', () => { hold(luis, 4, 2); changed(); }), 22000);
-    later(() => say(coco, 'QUIERO #6', () => { hold(coco, 6, 1); changed(); }), 40000);
-    later(() => say(mari, 'me encanta el rebozo'), 52000);
+    later(() => say(who('luis'), '¡qué bonitas!'), 1200);
+    later(() => { const p = who('mari'); say(p, 'QUIERO #5', () => { hold(p, 5, 1); changed(); }); }, 7000);
+    later(() => say(who('coco'), '¿hacen envíos a Tehuantepec?'), 14000);
+    later(() => { const p = who('luis'); say(p, 'QUIERO 2 #4', () => { hold(p, 4, 2); changed(); }); }, 22000);
+    later(() => { const p = who('coco'); say(p, 'QUIERO #6', () => { hold(p, 6, 1); changed(); }); }, 40000);
+    later(() => say(who('mari'), 'me encanta el rebozo'), 52000);
     later(() => {
+      const luis = who('luis');
       if (piecesOf(luis) && luis.status === 'normal') settle(luis, totalOf(luis));
     }, 60000);
     const names = ['Lupita', 'Rosa', 'Beto', 'Dani', 'Sofi', 'Toño', 'Isa', 'Paty', 'Fer', 'Male', 'Chuy', 'Nayeli'];

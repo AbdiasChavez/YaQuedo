@@ -46,13 +46,15 @@ function cookies(req) {
   return out;
 }
 const sig = (v) => crypto.createHmac('sha256', cfg.sessionSecret).update('panel:' + v).digest('hex');
-function isAdmin(req) {
-  if (!cfg.adminPassword) return false;
-  const [exp, s] = (cookies(req).yq || '').split('.');
-  if (!exp || !s || !/^\d+$/.test(exp) || Number(exp) < now()) return false;
-  return safeEqual(sig(exp), s);
+function panelRole(req) {
+  if (!cfg.adminPassword) return null;
+  const [exp, role, s] = (cookies(req).yq || '').split('.');
+  if (!exp || !s || !/^\d+$/.test(exp) || Number(exp) < now() || !['admin', 'jurado'].includes(role)) return null;
+  return safeEqual(sig(exp + '.' + role), s) ? role : null;
 }
-const admin = (req, res, next) => (isAdmin(req) ? next() : fail(res, 401, 'auth'));
+const isAdmin = (req) => !!panelRole(req);
+const admin = (req, res, next) => ((req.role = panelRole(req)) ? next() : fail(res, 401, 'auth'));
+const owner = (req, res, next) => (panelRole(req) === 'admin' ? next() : fail(res, 403, 'Solo el dueño de la tienda puede ver esto'));
 
 const demoOk = (req) => !!cfg.demoCode && safeEqual(String(req.get('x-demo-code') || req.query.code || '').trim().toLowerCase(), cfg.demoCode.toLowerCase());
 const tokenOf = (req) => String(req.get('x-sim-token') || req.query.token || '');
@@ -220,7 +222,8 @@ app.post('/api/panel/login', sec.sameOrigin, sec.limit('login', 20, 15 * 60000),
   sec.loginOk(req.ip);
   if (isJury) audit('login_jurado', { detail: 'Acceso al panel con la clave del jurado' });
   const exp = String(now() + 12 * 3600000);
-  res.setHeader('Set-Cookie', `yq=${exp}.${sig(exp)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200${req.secure ? '; Secure' : ''}`);
+  const role = safeEqual(given, cfg.adminPassword) ? 'admin' : 'jurado';
+  res.setHeader('Set-Cookie', `yq=${exp}.${role}.${sig(exp + '.' + role)}; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200${req.secure ? '; Secure' : ''}`);
   res.json({ ok: true });
 });
 app.post('/api/panel/logout', sec.sameOrigin, (_req, res) => {
@@ -240,9 +243,42 @@ function maskOrder(o, channel) {
 }
 const channelOf = (clientId) => (clients.get(clientId) || {}).channel;
 
+
+const CONTACT = { minMs: 4000, maxMs: 2 * 3600000, perIpDay: 5, globalDay: 150, maxStored: 1500 };
+const ipHash = (req) => crypto.createHmac('sha256', cfg.sessionSecret).update('ip:' + req.ip).digest('hex').slice(0, 32);
+const contactSig = (t) => crypto.createHmac('sha256', cfg.sessionSecret).update('contact:' + t).digest('hex').slice(0, 32);
+app.get('/api/contact/token', sec.limit('contact-token', 30, 60 * 60000), (_req, res) => {
+  const t = String(now());
+  res.json({ token: `${t}.${contactSig(t)}` });
+});
+app.post('/api/contact', sec.sameOrigin, sec.limit('contact', 5, 60 * 60000), (req, res) => {
+  const b = req.body || {};
+  if (b.website) return res.json({ ok: true });
+  const [t, s] = String(b.token || '').split('.');
+  const age = now() - Number(t);
+  if (!t || !s || !/^\d+$/.test(t) || !safeEqual(contactSig(t), s) || age > CONTACT.maxMs) return fail(res, 400, 'El formulario expiró. Recarga la página e inténtalo de nuevo.');
+  if (age < CONTACT.minMs) return fail(res, 400, 'Tómate unos segundos para escribir tu mensaje.');
+  const name = sec.str(b.name, 60);
+  const email = sec.str(b.email, 120).toLowerCase();
+  const message = String(b.message ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 1500);
+  if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) return fail(res, 400, 'Revisa tu correo electrónico.');
+  if (message.length < 10) return fail(res, 400, 'Escribe un mensaje de al menos 10 caracteres.');
+  if ((message.match(/https?:\/\//gi) || []).length > 2) return fail(res, 400, 'Tu mensaje tiene demasiados enlaces.');
+  const ih = ipHash(req);
+  const day = now() - 86400000;
+  if (db.prepare('SELECT COUNT(*) n FROM contact_messages WHERE ip_hash=? AND created_at>?').get(ih, day).n >= CONTACT.perIpDay) return fail(res, 429, 'Ya recibimos varios mensajes tuyos hoy. Escríbenos por correo si es urgente.');
+  if (db.prepare('SELECT 1 FROM contact_messages WHERE ip_hash=? AND message=? AND created_at>?').get(ih, message, day)) return res.json({ ok: true });
+  if (db.prepare('SELECT COUNT(*) n FROM contact_messages WHERE created_at>?').get(day).n >= CONTACT.globalDay || db.prepare('SELECT COUNT(*) n FROM contact_messages').get().n >= CONTACT.maxStored) {
+    return fail(res, 503, 'El buzón está lleno por hoy. Escríbenos por correo.');
+  }
+  db.prepare('INSERT INTO contact_messages(name,email,message,ip_hash,created_at) VALUES(?,?,?,?,?)').run(name || null, email || null, message, ih, now());
+  bus.emit('panel', { type: 'messages' });
+  res.json({ ok: true });
+});
+
 const p = express.Router();
 p.use(sec.sameOrigin, admin);
-p.get('/overview', (_req, res) => {
+p.get('/overview', (req, res) => {
   const live = lives.current();
   const chargesToday = db.prepare("SELECT COUNT(*) n FROM charges WHERE created_at>=? AND status!='failed' AND simulated=0").get(startOfDay()).n;
   const warnings = [...cfg.warnings];
@@ -255,6 +291,8 @@ p.get('/overview', (_req, res) => {
     mode: { mock: cfg.pey.mock, messenger: messenger.enabled(), maxAmount: cfg.pey.maxAmount, demo: cfg.demoMode },
     counters: { chargesToday, dailyCap: cfg.charge.dailyCap },
     warnings,
+    role: req.role,
+    unread: req.role === 'admin' ? db.prepare('SELECT COUNT(*) n FROM contact_messages WHERE read=0').get().n : 0,
   });
 });
 
@@ -352,6 +390,15 @@ p.delete('/clients/:id', wrap((req, res) => {
   bus.emit('panel', { type: 'clients' });
   res.json({ ok: true });
 }));
+p.get('/messages', owner, (_req, res) => res.json(db.prepare('SELECT id, name, email, message, created_at, read FROM contact_messages ORDER BY id DESC LIMIT 300').all()));
+p.post('/messages/:id/read', owner, (req, res) => {
+  db.prepare('UPDATE contact_messages SET read=1 WHERE id=?').run(idParam(req));
+  res.json({ ok: true });
+});
+p.delete('/messages/:id', owner, (req, res) => {
+  db.prepare('DELETE FROM contact_messages WHERE id=?').run(idParam(req));
+  res.json({ ok: true });
+});
 p.get('/audit', (_req, res) => res.json(db.prepare(`SELECT a.id, a.type, a.detail, a.created_at, c.name cname FROM audit a
   LEFT JOIN clients c ON c.id=a.client_id ORDER BY a.id DESC LIMIT 300`).all()));
 p.post('/settings', wrap((req, res) => {
