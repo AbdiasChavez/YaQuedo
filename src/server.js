@@ -309,6 +309,7 @@ p.delete('/products/:id', wrap((req, res) => {
   res.json({ ok: true });
 }));
 p.post('/lives', wrap((req, res) => {
+  if (!Array.isArray(req.body.products) || !req.body.products.length) return res.status(400).json({ error: 'Elige al menos un producto para la venta.' });
   const l = lives.create({ ...req.body, title: sec.str(req.body.title, 80) || 'Venta' });
   for (const pr of Array.isArray(req.body.products) ? req.body.products.slice(0, 200) : []) {
     const stock = pr.stock === undefined || pr.stock === '' ? undefined : sec.int(pr.stock, 0, 100000);
