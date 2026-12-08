@@ -135,6 +135,7 @@ function readCfg(root) {
 // Publicación enlazada a cada venta: el bot solo atiende comentarios de ahí.
 const TYPE_TAG = { live: 'Live', reel: 'Reel', post: 'Publicación' };
 const pk = { keys: [], q: '', type: 'all', posts: null, fb: false, loading: false, err: '' };
+let nvDraft = null;
 const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function when(ms) {
   if (!ms) return '';
@@ -301,7 +302,7 @@ function renderLive() {
     renderLive();
   }));
   if (!l) {
-    el.innerHTML = chips + `<div class="card" id="newlive"><h2>Nueva venta</h2><p class="muted" style="margin-top:-.4em">Puedes tener varias ventas abiertas a la vez, cada una en su lugar y con sus propias reglas.</p>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, waitlist_priority: 1, notify_cancel: 1, score_min_level: 'frecuente' })}
+    el.innerHTML = chips + `<div class="card" id="newlive"><h2>Nueva venta</h2><p class="muted" style="margin-top:-.4em">Puedes tener varias ventas abiertas a la vez, cada una en su lugar y con sus propias reglas.</p>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, waitlist_priority: 1, notify_cancel: 1, score_min_level: 'frecuente', ...nvDraft })}
       <p class="lbl" style="margin:1.2em 0 .45em;font-size:.75em;font-weight:700;letter-spacing:.08em;color:#9ca3af">PRODUCTOS DE ESTA VENTA</p>
       ${prodPicker()}
       ${pickerHtml('PUBLICACIONES · OPCIONAL, PUEDES ENLAZARLAS DESPUÉS')}
@@ -309,12 +310,16 @@ function renderLive() {
     bindChips();
     bindProds($('#newlive'));
     bindPicker($('#newlive [data-pk]'));
+    const keep = (e) => { if (e.target.name) nvDraft = readCfg($('#newlive')); };
+    $('#newlive').addEventListener('input', keep);
+    $('#newlive').addEventListener('change', keep);
     $('#create').onclick = async () => {
       const products = Object.entries(sel).map(([id, stock]) => ({ id: +id, stock }));
       if (!products.length) return toast('Elige al menos un producto para la venta.');
       try {
         const r = await api('POST', 'lives', { ...readCfg($('#newlive')), products, keys: pk.keys });
         pk.keys = [];
+        nvDraft = null;
         for (const k of Object.keys(sel)) delete sel[k];
         if (r && r.id) selV = r.id;
         toast('Venta creada');
