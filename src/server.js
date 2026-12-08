@@ -110,7 +110,7 @@ function ventaView(live, clientId) {
       WHERE w.client_id=? AND li.live_id=? AND w.status='waiting' GROUP BY w.live_item_id`).all(clientId, live.id)) waiting[r.id] = r.n;
   }
   return {
-    live: { id: live.id, title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null, scope: places.scopeOf(live), target: places.pub(places.target(live)) },
+    live: { id: live.id, title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null, target: places.pub(places.target(live)) },
     items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available, mine: mine[i.id] || 0, waiting: waiting[i.id] || 0 })),
   };
 }
@@ -142,7 +142,6 @@ app.post('/api/sim/comment', sim, simAction, wrap(async (req, res) => {
   if (!text) return res.json({ ok: true });
   const place = ['live', 'reel', 'post'].includes(req.body.place) ? req.body.place : 'live';
   bus.emit('comments', { name: req.client.name, text, at: now(), place });
-  if (place === 'live') places.bindNextLive(places.waitingLive(), places.SIM[0]);
   const reply = await bot.handleComment(req.client, text, { place });
   if (reply) simPush(req.client.id, 'bot', { ...reply, fromComment: text });
   res.json({ ok: true });
@@ -311,10 +310,11 @@ p.delete('/products/:id', wrap((req, res) => {
 }));
 p.post('/lives', wrap((req, res) => {
   const l = lives.create({ ...req.body, title: sec.str(req.body.title, 80) || 'Venta' });
-  if (req.body.linkAll === true) for (const pr of lives.products.list()) lives.linkProduct(l.id, pr.id, pr.stock);
-  const scope = String(req.body.scope || 'page');
-  const t = scope === 'post' ? places.byKey(String(req.body.key || '')) : null;
-  if (scope !== 'page' && places.SCOPES.includes(scope) && (scope !== 'post' || t)) places.setScope(l.id, scope, t);
+  for (const pr of Array.isArray(req.body.products) ? req.body.products.slice(0, 200) : []) {
+    const stock = pr.stock === undefined || pr.stock === '' ? undefined : sec.int(pr.stock, 0, 100000);
+    lives.linkProduct(l.id, sec.int(pr.id, 1, Number.MAX_SAFE_INTEGER), stock);
+  }
+  places.link(l.id, req.body.key ? places.byKey(String(req.body.key)) : null);
   lives.emit();
   res.json({ ok: true, id: l.id });
 }));
@@ -332,15 +332,10 @@ p.post('/posts/resolve', wrap(async (req, res) => {
     res.status(400).json({ error: e.message });
   }
 }));
-p.post('/lives/:id/scope', wrap((req, res) => {
-  const scope = String(req.body.scope || '');
-  const t = scope === 'post' ? places.byKey(String(req.body.key || '')) : null;
-  if (scope === 'post' && !t) return res.status(400).json({ error: 'Elige una publicación de la lista.' });
-  try {
-    places.setScope(idParam(req), scope, t);
-  } catch (e) {
-    return res.status(400).json({ error: e.message });
-  }
+p.post('/lives/:id/link', wrap((req, res) => {
+  const t = req.body.key ? places.byKey(String(req.body.key)) : null;
+  if (req.body.key && !t) return res.status(400).json({ error: 'Elige una publicación de la lista.' });
+  places.link(idParam(req), t);
   res.json({ ok: true });
 }));
 p.post('/lives/:id/start', wrap((req, res) => {

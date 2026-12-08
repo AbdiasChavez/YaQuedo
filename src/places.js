@@ -6,7 +6,6 @@ const SIM = [
   { key: 'sim:reel', kind: 'sim', place: 'reel', type: 'reel', title: 'Reel de la tienda en el simulador', thumb: '/reel-escena.svg', url: '/simulador', sim: true },
   { key: 'sim:post', kind: 'sim', place: 'post', type: 'post', title: 'Publicación de la tienda en el simulador', thumb: '/post-foto.svg', url: '/simulador', sim: true },
 ];
-const SCOPES = ['page', 'post', 'next_live'];
 
 const variants = (id) => {
   const s = String(id || '');
@@ -22,12 +21,8 @@ function target(live) {
   }
 }
 
-function scopeOf(live) {
-  return (live && live.scope) || 'page';
-}
-
+// Una venta atiende solo los comentarios de la publicación que tiene enlazada.
 function accepts(live, src = {}) {
-  if (scopeOf(live) === 'page') return true;
   const t = target(live);
   if (!t) return false;
   if (src.place) return t.kind === 'sim' && t.place === src.place;
@@ -36,58 +31,35 @@ function accepts(live, src = {}) {
   return (src.ids || []).flatMap(variants).some((x) => mine.includes(x));
 }
 
-function describe(scope, t) {
-  if (scope === 'page') return 'toda la página';
-  if (scope === 'next_live' && !t) return 'el próximo live';
-  return t ? `${t.type === 'live' ? 'el live' : t.type === 'reel' ? 'el reel' : 'la publicación'} "${String(t.title).slice(0, 50)}"` : 'una publicación';
+const keyOf = (t) => (t ? t.key || (t.ids && 'fb:' + t.ids[0]) || t.place : null);
+const describe = (t) => (t ? `${t.type === 'live' ? 'el live' : t.type === 'reel' ? 'el reel' : 'la publicación'} "${String(t.title).slice(0, 50)}"` : 'ninguna publicación');
+
+// Una publicación solo puede tener una venta abierta.
+function conflict(live, t = target(live)) {
+  const k = keyOf(t);
+  if (!k) return null;
+  const other = db.prepare("SELECT * FROM lives WHERE status='live' AND id!=?").all(live.id).find((o) => keyOf(target(o)) === k);
+  return other ? `Esa publicación ya tiene una venta abierta: "${other.title}". Ciérrala o enlaza otra publicación.` : null;
 }
 
-const spot = (scope, t) => (scope === 'page' ? 'page' : t ? (t.key || (t.ids && 'fb:' + t.ids[0]) || t.place) : scope === 'next_live' ? 'next_live' : null);
-const SPOT_MSG = { page: 'Ya hay otra venta abierta en toda tu página.', next_live: 'Ya hay otra venta esperando tu próximo live.' };
+const route = (src = {}) => require('./lives').openAll().find((l) => accepts(l, src)) || null;
 
-// Una venta abierta por lugar: no puede haber dos en toda la página, dos esperando el próximo live ni dos en la misma publicación.
-function conflict(live, scope = scopeOf(live), t = target(live)) {
-  const me = spot(scope, t);
-  if (!me) return null;
-  const other = db.prepare("SELECT * FROM lives WHERE status='live' AND id!=?").all(live.id).find((o) => spot(scopeOf(o), target(o)) === me);
-  return other ? SPOT_MSG[me] || `Esa publicación ya tiene una venta abierta: "${other.title}". Ciérrala o muévela antes.` : null;
-}
-
-// La venta que atiende un comentario: primero la ligada a ese lugar, luego la de toda la página.
-function route(src = {}) {
-  const open = require('./lives').openAll();
-  return open.find((l) => scopeOf(l) !== 'page' && accepts(l, src)) || open.find((l) => scopeOf(l) === 'page') || null;
-}
-
-// Para mensajes directos sin publicación: la venta de toda la página, o la única abierta.
+// Para mensajes directos sin publicación: solo si hay una única venta abierta.
 function direct() {
   const open = require('./lives').openAll();
-  return open.find((l) => scopeOf(l) === 'page') || (open.length === 1 ? open[0] : null);
+  return open.length === 1 ? open[0] : null;
 }
 
-function waitingLive() {
-  return require('./lives').openAll().find((l) => scopeOf(l) === 'next_live' && !target(l)) || null;
-}
-
-function setScope(liveId, scope, t) {
-  if (!SCOPES.includes(scope)) throw new Error('Opción no válida');
-  if (scope === 'post' && !t) throw new Error('Elige una publicación');
+function link(liveId, t) {
   const live = require('./lives').get(liveId);
-  if (live && live.status === 'live') {
-    const clash = conflict(live, scope, t);
+  if (!live) throw new Error('Esa venta ya no existe.');
+  if (live.status === 'live') {
+    const clash = conflict(live, t);
     if (clash) throw new Error(clash);
   }
-  db.prepare('UPDATE lives SET scope=?, target=? WHERE id=?').run(scope, t ? JSON.stringify(t) : null, liveId);
-  audit('venta_lugar', { live_id: liveId, detail: `La venta aplica en ${describe(scope, t)}` });
+  db.prepare("UPDATE lives SET scope='post', target=? WHERE id=?").run(t ? JSON.stringify(t) : null, liveId);
+  audit('venta_lugar', { live_id: liveId, detail: t ? `La venta se enlazó a ${describe(t)}` : 'La venta quedó sin publicación enlazada' });
   require('./lives').emit();
-}
-
-function bindNextLive(live, t) {
-  if (!live || scopeOf(live) !== 'next_live' || target(live)) return false;
-  db.prepare('UPDATE lives SET target=? WHERE id=?').run(JSON.stringify(t), live.id);
-  audit('venta_lugar', { live_id: live.id, detail: `La venta se ligó al live que empezó: ${describe('post', t)}` });
-  require('./lives').emit();
-  return true;
 }
 
 const clip = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 140);
@@ -181,4 +153,4 @@ async function resolve(raw) {
 const card = (p) => ({ key: p.key, kind: p.kind, type: p.type, title: p.title, thumb: p.thumb, url: p.url, created: p.created || 0, live: !!p.live, sim: !!p.sim });
 const pub = (t) => (t ? { kind: t.kind, place: t.place || null, type: t.type, title: t.title, thumb: t.thumb, url: t.url, key: t.key } : null);
 
-module.exports = { conflict, route, direct, waitingLive, card, SIM, SCOPES, target, scopeOf, accepts, setScope, bindNextLive, list, byKey, resolve, pub, fbPosts };
+module.exports = { conflict, route, direct, link, card, SIM, target, accepts, list, byKey, resolve, pub, fbPosts };

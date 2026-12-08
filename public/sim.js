@@ -144,7 +144,8 @@ function paintStatus(s) {
   $('#ctext').placeholder = anyOpen ? P.ph : 'Los pedidos se abren cuando la tienda abre una venta';
   const where = ['live', 'reel', 'post'].filter((pl) => viewOf(s, pl));
   const away = where.length ? `La venta de hoy está en ${where.map((pl) => PLACE_NAME[pl]).join(' y ')}. Aquí el bot no toma pedidos; cambia de pestaña para pedir.`
-    : 'La venta de hoy está en una publicación de Facebook de la tienda. Aquí el bot no toma pedidos.';
+    : s.fbOpen ? 'La venta de hoy está en una publicación de Facebook de la tienda. Aquí el bot no toma pedidos.'
+    : 'La tienda todavía no enlaza su venta a ninguna publicación. Aquí el bot no toma pedidos.';
   const what = place === 'live' ? 'El live terminó' : 'La venta cerró';
   const msg = anyOpen && !on ? away : st === 'closed' ? `${what} a las ${l.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
     : st === 'draft' ? 'La venta aún no empieza. El bot solo toma pedidos mientras la tienda tiene una venta abierta.'

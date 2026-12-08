@@ -39,6 +39,8 @@ function run() {
   if (require('./config').demoAutoLive && !db.prepare("SELECT id FROM lives WHERE status IN ('draft','live') AND archived=0").get()) {
     const l = lives.create({ title: 'Venta de demostración' });
     for (const p of lives.products.list()) lives.linkProduct(l.id, p.id, p.stock);
+    const places = require('./places');
+    places.link(l.id, places.SIM[0]);
     lives.start(l.id);
   }
 }
