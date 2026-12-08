@@ -245,7 +245,7 @@ function summaryData(clientId, liveId) {
 
 function close(liveId) {
   db.prepare("UPDATE lives SET status='closed', closed_at=? WHERE id=?").run(now(), liveId);
-  audit('live_cerrado', { live_id: liveId });
+  audit('live_cerrado', { live_id: liveId, detail: (db.prepare('SELECT title FROM lives WHERE id=?').get(liveId) || {}).title });
   const ids = db.prepare("SELECT DISTINCT client_id FROM orders WHERE live_id=? AND status='open'").all(liveId);
   for (const { client_id } of ids) notify().closingSummary(client_id, liveId);
   afterChange();

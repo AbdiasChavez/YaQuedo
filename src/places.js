@@ -12,34 +12,39 @@ const variants = (id) => {
   return s ? [s, s.split('_').pop()] : [];
 };
 
-function target(live) {
-  if (!live || !live.target) return null;
+// Publicaciones enlazadas a una venta (puede ser más de una).
+function targets(live) {
+  if (!live || !live.target) return [];
   try {
-    return JSON.parse(live.target);
+    const t = JSON.parse(live.target);
+    return Array.isArray(t) ? t : t ? [t] : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-// Una venta atiende solo los comentarios de la publicación que tiene enlazada.
-function accepts(live, src = {}) {
-  const t = target(live);
-  if (!t) return false;
+function matches(t, src) {
   if (src.place) return t.kind === 'sim' && t.place === src.place;
   if (t.kind !== 'fb') return false;
   const mine = (t.ids || []).flatMap(variants);
   return (src.ids || []).flatMap(variants).some((x) => mine.includes(x));
 }
 
-const keyOf = (t) => (t ? t.key || (t.ids && 'fb:' + t.ids[0]) || t.place : null);
-const describe = (t) => (t ? `${t.type === 'live' ? 'el live' : t.type === 'reel' ? 'el reel' : 'la publicación'} "${String(t.title).slice(0, 50)}"` : 'ninguna publicación');
+// Una venta atiende solo los comentarios de las publicaciones que tiene enlazadas.
+const accepts = (live, src = {}) => targets(live).some((t) => matches(t, src));
 
-// Una publicación solo puede tener una venta abierta.
-function conflict(live, t = target(live)) {
-  const k = keyOf(t);
-  if (!k) return null;
-  const other = db.prepare("SELECT * FROM lives WHERE status='live' AND id!=?").all(live.id).find((o) => keyOf(target(o)) === k);
-  return other ? `Esa publicación ya tiene una venta abierta: "${other.title}". Ciérrala o enlaza otra publicación.` : null;
+const keyOf = (t) => t.key || (t.ids && 'fb:' + t.ids[0]) || t.place;
+const describe = (t) => `${t.type === 'live' ? 'el live' : t.type === 'reel' ? 'el reel' : 'la publicación'} "${String(t.title).slice(0, 50)}"`;
+
+// Una publicación solo puede estar en una venta abierta.
+function conflict(live, ts = targets(live)) {
+  const mine = ts.map(keyOf);
+  if (!mine.length) return null;
+  for (const o of db.prepare("SELECT * FROM lives WHERE status='live' AND id!=?").all(live.id)) {
+    const t = targets(o).find((x) => mine.includes(keyOf(x)));
+    if (t) return `${describe(t).replace(/^./, (c) => c.toUpperCase())} ya está en otra venta abierta: "${o.title}". Ciérrala o quita esa publicación.`;
+  }
+  return null;
 }
 
 const route = (src = {}) => require('./lives').openAll().find((l) => accepts(l, src)) || null;
@@ -50,15 +55,16 @@ function direct() {
   return open.length === 1 ? open[0] : null;
 }
 
-function link(liveId, t) {
+function link(liveId, ts) {
   const live = require('./lives').get(liveId);
   if (!live) throw new Error('Esa venta ya no existe.');
+  const list = [...new Map((ts || []).filter(Boolean).map((t) => [keyOf(t), t])).values()].slice(0, 20);
   if (live.status === 'live') {
-    const clash = conflict(live, t);
+    const clash = conflict(live, list);
     if (clash) throw new Error(clash);
   }
-  db.prepare("UPDATE lives SET scope='post', target=? WHERE id=?").run(t ? JSON.stringify(t) : null, liveId);
-  audit('venta_lugar', { live_id: liveId, detail: t ? `La venta se enlazó a ${describe(t)}` : 'La venta quedó sin publicación enlazada' });
+  db.prepare("UPDATE lives SET scope='post', target=? WHERE id=?").run(list.length ? JSON.stringify(list) : null, liveId);
+  audit('venta_lugar', { live_id: liveId, detail: list.length ? `${live.title} se enlazó a ${list.map(describe).join(', ')}` : `${live.title} quedó sin publicaciones enlazadas` });
   require('./lives').emit();
 }
 
@@ -151,6 +157,7 @@ async function resolve(raw) {
 }
 
 const card = (p) => ({ key: p.key, kind: p.kind, type: p.type, title: p.title, thumb: p.thumb, url: p.url, created: p.created || 0, live: !!p.live, sim: !!p.sim });
-const pub = (t) => (t ? { kind: t.kind, place: t.place || null, type: t.type, title: t.title, thumb: t.thumb, url: t.url, key: t.key } : null);
+const pub = (t) => ({ kind: t.kind, place: t.place || null, type: t.type, title: t.title, thumb: t.thumb, url: t.url, key: keyOf(t) });
+const pubs = (live) => targets(live).map(pub);
 
-module.exports = { conflict, route, direct, link, card, SIM, target, accepts, list, byKey, resolve, pub, fbPosts };
+module.exports = { conflict, route, direct, link, card, SIM, targets, accepts, list, byKey, resolve, pubs, fbPosts };

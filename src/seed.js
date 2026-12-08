@@ -40,7 +40,7 @@ function run() {
     const l = lives.create({ title: 'Venta de demostración' });
     for (const p of lives.products.list()) lives.linkProduct(l.id, p.id, p.stock);
     const places = require('./places');
-    places.link(l.id, places.SIM[0]);
+    places.link(l.id, places.SIM);
     lives.start(l.id);
   }
 }

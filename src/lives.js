@@ -90,7 +90,7 @@ function start(id) {
   const clash = require('./places').conflict(get(id));
   if (clash) throw new Error(clash);
   db.prepare("UPDATE lives SET status='live', started_at=COALESCE(started_at,?), closed_at=NULL WHERE id=?").run(now(), id);
-  audit('live_iniciado', { live_id: id });
+  audit('live_iniciado', { live_id: id, detail: get(id).title });
   emit();
   return get(id);
 }

@@ -420,6 +420,13 @@ async function setView(v) {
       $('#snote').innerHTML = local
         ? '<span class="demo">SOLO DEMO</span> Es el mismo panel que usaría la tienda, pero funciona solo en tu navegador: lo que hagas aquí no afecta a la tienda real ni se guarda. Los demás clientes son ficticios.'
         : '<span class="demo">SOLO DEMO</span> Este es el panel real del servidor, el mismo que usaría la tienda. Ves los registros de todos los que prueban el modo jurado; los marcados SIMULADO son ficticios.';
+      f.addEventListener('load', () => {
+        const doc = f.contentDocument;
+        if (!doc) return;
+        const fit = () => (f.style.height = Math.ceil(doc.body.getBoundingClientRect().height) + 4 + 'px');
+        new ResizeObserver(fit).observe(doc.body);
+        fit();
+      });
       f.src = local ? '/panel?embed=1&local=1' : '/panel?embed=1';
     }
   }

@@ -213,7 +213,7 @@
   .mbox input { min-height: 44px; }
   .note { font-size: .85em; margin-top: 1em; }
   @media (min-width: 861px) { .msgr { position: sticky; top: 76px; height: min(680px, calc(100vh - 92px)); } }
-  .pframe { width: 100%; height: 82vh; min-height: 560px; border: 1px solid var(--line); border-radius: 20px; background: #fff; }
+  .pframe { display: block; width: 100%; height: 600px; border: 0; background: transparent; overflow: hidden; }
   #viewseg { margin-left: auto; }
   .seller { display: flex; flex-direction: column; gap: 1em; }
   .snote { margin: 0; font-size: .9em; color: var(--muted); }
@@ -312,7 +312,7 @@
     </div>
     <section id="seller" class="seller hide" aria-label="Panel del vendedor">
       <p class="snote" id="snote"></p>
-      <iframe class="pframe" id="pframe" title="Panel del vendedor"></iframe>
+      <iframe class="pframe" id="pframe" title="Panel del vendedor" scrolling="no"></iframe>
     </section>
     <p class="note muted" id="modenote"></p>
   </div>

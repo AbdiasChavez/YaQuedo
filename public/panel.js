@@ -15,11 +15,36 @@ async function api(method, path, body) {
   if (!r.ok) throw new Error(j.error || 'Error');
   return j;
 }
+// Dentro del simulador el panel mide lo mismo que su contenido; esto ubica avisos y ventanas en la parte visible.
+function seen() {
+  const f = window.frameElement;
+  if (!f) return null;
+  const r = f.getBoundingClientRect();
+  const top = Math.max(0, -r.top);
+  return { top, height: Math.min(window.parent.innerHeight, r.bottom) - Math.max(0, r.top) };
+}
+function placeInView(el) {
+  let v = seen();
+  if (!v) return;
+  if (window.frameElement.getBoundingClientRect().top > 0) {
+    window.frameElement.scrollIntoView({ block: 'start' });
+    v = seen();
+  }
+  const head = 72;
+  el.style.marginTop = v.top + head + 'px';
+  el.style.marginBottom = 'auto';
+  el.style.maxHeight = Math.max(320, v.height - head - 16) + 'px';
+}
 function toast(t) {
   const d = document.createElement('div');
   d.className = 'toast';
   d.textContent = t;
   document.body.appendChild(d);
+  const v = seen();
+  if (v) {
+    d.style.bottom = 'auto';
+    d.style.top = v.top + Math.max(60, v.height - 70) + 'px';
+  }
   setTimeout(() => d.remove(), 2600);
 }
 
@@ -109,7 +134,7 @@ function readCfg(root) {
 
 // Publicación enlazada a cada venta: el bot solo atiende comentarios de ahí.
 const TYPE_TAG = { live: 'Live', reel: 'Reel', post: 'Publicación' };
-const pk = { key: '', q: '', type: 'all', posts: null, fb: false, loading: false, err: '' };
+const pk = { keys: [], q: '', type: 'all', posts: null, fb: false, loading: false, err: '' };
 const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function when(ms) {
   if (!ms) return '';
@@ -160,7 +185,7 @@ function paintList(root) {
     return i < 0 ? e : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
   };
   const note = pk.fb ? '' : '<p class="muted pknote">Facebook no está conectado aquí; puedes elegir las publicaciones del simulador.</p>';
-  box.innerHTML = note + (list.length ? list.map((p) => `<button type="button" class="pst ${pk.key === p.key ? 'on' : ''}" data-key="${esc(p.key)}">
+  box.innerHTML = note + (list.length ? list.map((p) => `<button type="button" class="pst ${pk.keys.includes(p.key) ? 'on' : ''}" data-key="${esc(p.key)}" aria-pressed="${pk.keys.includes(p.key)}">
       ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="noimg"></span>'}
       <span><span class="t">${mark(p.title)}</span><span class="m"><span class="typ ${p.live ? 'live' : ''}">${p.live ? 'EN VIVO' : TYPE_TAG[p.type]}</span>${p.sim ? '<span class="typ">Simulador</span>' : ''}${p.created ? ' ' + when(p.created) : ''}</span></span>
       <span class="rad"></span></button>`).join('') : `<p class="muted">${q ? 'No hay publicaciones con ese texto.' : 'No hay publicaciones de este tipo.'}</p>`);
@@ -180,7 +205,8 @@ function bindPicker(root) {
   root.querySelector('[data-pklist]').onclick = (e) => {
     const b = e.target.closest('[data-key]');
     if (!b) return;
-    pk.key = pk.key === b.dataset.key ? '' : b.dataset.key;
+    const k = b.dataset.key;
+    pk.keys = pk.keys.includes(k) ? pk.keys.filter((x) => x !== k) : [...pk.keys, k];
     paintList(root);
   };
   root.querySelector('[data-pkgo]').onclick = async () => {
@@ -189,7 +215,7 @@ function bindPicker(root) {
     try {
       const r = await api('POST', 'posts/resolve', { url });
       if (!pk.posts.some((p) => p.key === r.post.key)) pk.posts.unshift(r.post);
-      pk.key = r.post.key;
+      if (!pk.keys.includes(r.post.key)) pk.keys.push(r.post.key);
       pk.q = '';
       pk.type = 'all';
       root.querySelector('[data-pkq]').value = '';
@@ -202,43 +228,46 @@ function bindPicker(root) {
   };
 }
 function placeBar(l) {
-  const t = l.target;
-  if (!t) return `<div class="pbar wait"><span class="pic">🔗</span><span class="x"><b>Sin publicación enlazada</b><small>El bot no atiende comentarios de esta venta hasta que la enlaces a tu live, reel o publicación.</small></span><button id="chgplace">Enlazar publicación</button></div>`;
-  const what = t.type === 'live' ? 'este live' : t.type === 'reel' ? 'este reel' : 'esta publicación';
-  return `<div class="pbar">${t.thumb ? `<img src="${esc(t.thumb)}" alt="" referrerpolicy="no-referrer">` : '<span class="pic"></span>'}<span class="x"><b>Enlazada a ${what}${t.kind === 'sim' ? ' del simulador' : ''}</b><small>${esc(t.title)} · el bot solo atiende comentarios de aquí</small></span>${t.kind === 'fb' && t.url ? `<a class="ghost btnlink" href="${esc(t.url)}" target="_blank" rel="noopener">Ver en Facebook</a>` : ''}<button class="ghost" id="chgplace">Cambiar</button></div>`;
+  const ts = l.targets || [];
+  if (!ts.length) return `<div class="pbar wait"><span class="pic">🔗</span><span class="x"><b>Sin publicaciones enlazadas</b><small>El bot no atiende comentarios de esta venta hasta que la enlaces a tu live, reel o publicación.</small></span><button id="chgplace">Enlazar publicaciones</button></div>`;
+  const name = (t) => (t.type === 'live' ? 'Live' : t.type === 'reel' ? 'Reel' : 'Publicación');
+  const thumbs = ts.slice(0, 3).map((t) => (t.thumb ? `<img src="${esc(t.thumb)}" alt="" referrerpolicy="no-referrer">` : '<span class="pic"></span>')).join('');
+  const head = ts.length === 1 ? `Enlazada a este ${ts[0].type === 'post' ? 'publicación' : name(ts[0]).toLowerCase()}`.replace('este publicación', 'esta publicación') : `Enlazada a ${ts.length} publicaciones`;
+  const one = ts.length === 1 && ts[0].kind === 'fb' && ts[0].url ? `<a class="ghost btnlink" href="${esc(ts[0].url)}" target="_blank" rel="noopener">Ver en Facebook</a>` : '';
+  return `<div class="pbar"><span class="thumbs">${thumbs}</span><span class="x"><b>${head}</b><small>${ts.map((t) => `${name(t)}${t.kind === 'sim' ? ' del simulador' : ''}: ${esc(t.title)}`).join(' · ')}. El bot solo atiende comentarios de aquí.</small></span>${one}<button class="ghost" id="chgplace">Cambiar</button></div>`;
 }
 function openPlaceDialog(l) {
-  pk.key = l.target && l.target.key ? l.target.key : '';
+  pk.keys = (l.targets || []).map((t) => t.key);
   pk.q = '';
   pk.type = 'all';
   const d = document.createElement('dialog');
   d.className = 'pdlg';
-  d.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:.4em"><h3 style="margin:0">${l.target ? 'Cambiar publicación' : 'Enlazar publicación'}</h3><button type="button" class="ghost small" data-x aria-label="Cerrar">✕</button></div>
-    ${pickerHtml('ELIGE TU LIVE, REEL O PUBLICACIÓN')}
-    ${l.status === 'live' ? '<p class="pnote">ℹ️ La venta sigue abierta. Los apartados y cobros que ya existen se respetan; desde ahora solo se atienden comentarios de la publicación elegida.</p>' : ''}
-    <div class="row" style="justify-content:flex-end;margin-top:1em">${l.target ? '<button type="button" class="ghost" data-un style="margin-right:auto">Quitar enlace</button>' : ''}<button type="button" class="ghost" data-x>Cancelar</button><button type="button" data-ok>Enlazar</button></div>`;
+  d.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:.4em"><h3 style="margin:0">Publicaciones de la venta</h3><button type="button" class="ghost small" data-x aria-label="Cerrar">✕</button></div>
+    ${pickerHtml('ELIGE UNA O VARIAS: LIVE, REEL O PUBLICACIÓN')}
+    ${l.status === 'live' ? '<p class="pnote">ℹ️ La venta sigue abierta. Los apartados y cobros que ya existen se respetan; desde ahora solo se atienden comentarios de las publicaciones elegidas.</p>' : ''}
+    <div class="row" style="justify-content:flex-end;margin-top:1em">${(l.targets || []).length ? '<button type="button" class="ghost" data-un style="margin-right:auto">Quitar todas</button>' : ''}<button type="button" class="ghost" data-x>Cancelar</button><button type="button" data-ok>Guardar</button></div>`;
   document.body.appendChild(d);
-  const close = () => (d.close(), d.remove());
-  const save = async (key) => {
+  const close = () => (d.close(), d.remove(), (pk.keys = []));
+  const save = async (keys) => {
     try {
-      await api('POST', `lives/${l.id}/link`, { key });
+      await api('POST', `lives/${l.id}/link`, { keys });
       close();
-      toast(key ? 'Publicación enlazada' : 'Se quitó el enlace');
+      toast(keys.length ? 'Publicaciones guardadas' : 'Se quitaron las publicaciones');
       refresh();
     } catch (e) {
       toast(e.message);
     }
   };
   d.querySelectorAll('[data-x]').forEach((b) => (b.onclick = close));
-  d.addEventListener('cancel', () => setTimeout(() => d.remove(), 0));
-  d.querySelector('[data-ok]').onclick = () => (pk.key ? save(pk.key) : toast('Elige una publicación de la lista.'));
-  if (d.querySelector('[data-un]')) d.querySelector('[data-un]').onclick = () => save('');
+  d.addEventListener('cancel', () => setTimeout(() => (d.remove(), (pk.keys = [])), 0));
+  d.querySelector('[data-ok]').onclick = () => (pk.keys.length ? save(pk.keys) : toast('Elige al menos una publicación, o usa Quitar todas.'));
+  if (d.querySelector('[data-un]')) d.querySelector('[data-un]').onclick = () => save([]);
   bindPicker(d.querySelector('[data-pk]'));
   d.showModal();
-  if (window.frameElement) window.frameElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  placeInView(d);
 }
 let selV = null;
-const placeShort = (v) => (v.target ? (v.target.type === 'live' ? 'Live' : v.target.type === 'reel' ? 'Reel' : 'Publicación') + (v.target.kind === 'sim' ? ' del simulador' : '') : 'Sin publicación');
+const placeShort = (v) => { const ts = v.targets || []; return !ts.length ? 'Sin publicación' : ts.length > 1 ? `${ts.length} publicaciones` : (ts[0].type === 'live' ? 'Live' : ts[0].type === 'reel' ? 'Reel' : 'Publicación') + (ts[0].kind === 'sim' ? ' del simulador' : ''); };
 let genV = null;
 const sel = {};
 function prodPicker() {
@@ -267,13 +296,15 @@ function renderLive() {
   const l = vs.find((v) => v.id === selV);
   const bindChips = () => el.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => {
     selV = b.dataset.v === 'new' ? 'new' : +b.dataset.v;
+    pk.keys = [];
+    pk.q = '';
     renderLive();
   }));
   if (!l) {
     el.innerHTML = chips + `<div class="card" id="newlive"><h2>Nueva venta</h2><p class="muted" style="margin-top:-.4em">Puedes tener varias ventas abiertas a la vez, cada una en su lugar y con sus propias reglas.</p>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, waitlist_priority: 1, notify_cancel: 1, score_min_level: 'frecuente' })}
       <p class="lbl" style="margin:1.2em 0 .45em;font-size:.75em;font-weight:700;letter-spacing:.08em;color:#9ca3af">PRODUCTOS DE ESTA VENTA</p>
       ${prodPicker()}
-      ${pickerHtml('PUBLICACIÓN · OPCIONAL, PUEDES ENLAZARLA DESPUÉS')}
+      ${pickerHtml('PUBLICACIONES · OPCIONAL, PUEDES ENLAZARLAS DESPUÉS')}
       <div style="margin-top:1em"><button id="create">Crear venta</button></div></div>`;
     bindChips();
     bindProds($('#newlive'));
@@ -282,8 +313,8 @@ function renderLive() {
       const products = Object.entries(sel).map(([id, stock]) => ({ id: +id, stock }));
       if (!products.length) return toast('Elige al menos un producto para la venta.');
       try {
-        const r = await api('POST', 'lives', { ...readCfg($('#newlive')), products, key: pk.key });
-        pk.key = '';
+        const r = await api('POST', 'lives', { ...readCfg($('#newlive')), products, keys: pk.keys });
+        pk.keys = [];
         for (const k of Object.keys(sel)) delete sel[k];
         if (r && r.id) selV = r.id;
         toast('Venta creada');
@@ -444,9 +475,10 @@ function renderCatalog() {
   };
 }
 
+const EVENT = { live_iniciado: 'venta abierta', live_cerrado: 'venta cerrada', live: 'venta', venta: 'venta', venta_lugar: 'publicaciones de la venta', producto_vinculado: 'producto agregado a la venta', stock_ajustado: 'stock ajustado' };
 async function renderAudit() {
   const a = await api('GET', 'audit');
-  $('#t-historial').innerHTML = `<div class="card log">${a.map((e) => `<div><span class="muted">${dt(e.created_at)}</span> · <b>${esc(e.type.replace(/_/g, ' '))}</b>${e.cname ? ' · ' + esc(e.cname) : ''}${e.detail ? ' · ' + esc(e.detail) : ''}</div>`).join('') || 'Sin movimientos.'}</div>`;
+  $('#t-historial').innerHTML = `<div class="card log">${a.map((e) => `<div><span class="muted">${dt(e.created_at)}</span> · <b>${esc(EVENT[e.type] || e.type.replace(/_/g, ' '))}</b>${e.cname ? ' · ' + esc(e.cname) : ''}${e.detail ? ' · ' + esc(e.detail) : ''}</div>`).join('') || 'Sin movimientos.'}</div>`;
 }
 
 const KILL_HELP = 'Detiene al instante la creación de cobros CoDi nuevos para todos los clientes; quien toque Pagar recibe un aviso de que los cobros están pausados. Los apartados se conservan, aunque su plazo sigue corriendo, y los cobros ya enviados siguen vigentes hasta que venzan. Úsalo si detectas algo raro, como un precio equivocado, una falla con pey o con la cuenta que recibe el dinero, o actividad sospechosa, y reactívalo cuando esté resuelto.';

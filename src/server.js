@@ -110,7 +110,7 @@ function ventaView(live, clientId) {
       WHERE w.client_id=? AND li.live_id=? AND w.status='waiting' GROUP BY w.live_item_id`).all(clientId, live.id)) waiting[r.id] = r.n;
   }
   return {
-    live: { id: live.id, title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null, target: places.pub(places.target(live)) },
+    live: { id: live.id, title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null, targets: places.pubs(live) },
     items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available, mine: mine[i.id] || 0, waiting: waiting[i.id] || 0 })),
   };
 }
@@ -123,7 +123,7 @@ function liveState(clientId) {
     byPlace[pl] = l ? ventaView(l, clientId) : null;
   }
   const open = lives.openAll();
-  const fbOpen = open.some((l) => { const t = places.target(l); return t && t.kind === 'fb'; });
+  const fbOpen = open.some((l) => places.targets(l).some((t) => t.kind === 'fb'));
   const fallback = lives.current() || db.prepare('SELECT * FROM lives WHERE archived=0 ORDER BY id DESC LIMIT 1').get();
   const base = byPlace.live || byPlace.reel || byPlace.post || (fallback ? ventaView(fallback, clientId) : { live: null, items: [] });
   return { live: base.live, items: base.items, byPlace, anyOpen: open.length > 0, fbOpen };
@@ -275,8 +275,8 @@ p.get('/overview', (req, res) => {
   if (chargesToday >= cfg.charge.dailyCap * 0.8) warnings.push(`La demo lleva ${chargesToday} de ${cfg.charge.dailyCap} cobros de hoy.`);
   if (db.prepare("SELECT COUNT(*) n FROM audit WHERE type='pago_inconsistente' AND created_at>=?").get(startOfDay()).n) warnings.push('Hoy llegó al menos un aviso de pago inconsistente. Revisa el historial.');
   res.json({
-    live: live ? { ...live, target: places.pub(places.target(live)), items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
-    ventas: lives.listShown().map((l) => ({ ...l, target: places.pub(places.target(l)), items: lives.items(l.id), pinned: lives.pinnedText(l) })),
+    live: live ? { ...live, target: undefined, targets: places.pubs(live), items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
+    ventas: lives.listShown().map((l) => ({ ...l, target: undefined, targets: places.pubs(l), items: lives.items(l.id), pinned: lives.pinnedText(l) })),
     products: lives.products.list(),
     settings: { charges_enabled: setting('charges_enabled', true), cancel_limit: setting('cancel_limit', 10) },
     botTexts: require('./texts').all(),
@@ -315,7 +315,7 @@ p.post('/lives', wrap((req, res) => {
     const stock = pr.stock === undefined || pr.stock === '' ? undefined : sec.int(pr.stock, 0, 100000);
     lives.linkProduct(l.id, sec.int(pr.id, 1, Number.MAX_SAFE_INTEGER), stock);
   }
-  places.link(l.id, req.body.key ? places.byKey(String(req.body.key)) : null);
+  places.link(l.id, keysToTargets(req.body.keys));
   lives.emit();
   res.json({ ok: true, id: l.id });
 }));
@@ -333,10 +333,13 @@ p.post('/posts/resolve', wrap(async (req, res) => {
     res.status(400).json({ error: e.message });
   }
 }));
+const keysToTargets = (keys) => (Array.isArray(keys) ? keys.slice(0, 20) : []).map((k) => {
+  const t = places.byKey(String(k));
+  if (!t) throw new Error('Una de las publicaciones ya no está en la lista. Vuelve a elegirla.');
+  return t;
+});
 p.post('/lives/:id/link', wrap((req, res) => {
-  const t = req.body.key ? places.byKey(String(req.body.key)) : null;
-  if (req.body.key && !t) return res.status(400).json({ error: 'Elige una publicación de la lista.' });
-  places.link(idParam(req), t);
+  places.link(idParam(req), keysToTargets(req.body.keys));
   res.json({ ok: true });
 }));
 p.post('/lives/:id/start', wrap((req, res) => {

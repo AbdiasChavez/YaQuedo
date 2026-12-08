@@ -57,7 +57,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   // Ventas: cada una con su lugar, reglas y productos (#código propio).
   const V = (id) => ventas.find((v) => v.id === +id);
   const openVs = () => ventas.filter((v) => v.status === 'live' && !v.archived);
-  const accepts = (v, place) => !!v.tgt && v.tgt.place === place;
+  const accepts = (v, place) => v.tgts.some((t) => t.place === place);
   const route = (place) => openVs().find((v) => accepts(v, place)) || null;
   const direct = () => (openVs().length === 1 ? openVs()[0] : null);
   const shownV = () => ventas.filter((v) => !v.archived).sort((a, b) => b.id - a.id)[0] || null;
@@ -126,8 +126,8 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     return p;
   }
 
-  function newVenta(title, rules, tgt = null, status = 'draft') {
-    const v = { id: ++vseq, title: String(title || 'Venta de hoy').slice(0, 80), status, closedAt: 0, archived: false, rules: { ...RULES, ...rules }, tgt, items: [] };
+  function newVenta(title, rules, tgts = [], status = 'draft') {
+    const v = { id: ++vseq, title: String(title || 'Venta de hoy').slice(0, 80), status, closedAt: 0, archived: false, rules: { ...RULES, ...rules }, tgts, items: [] };
     ventas.push(v);
     return v;
   }
@@ -140,7 +140,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       /* sin conexión: catálogo vacío */
     }
     for (const i of s.items || []) catalog.push({ pid: i.code, name: i.name, price: i.price, stock: i.available });
-    const v = newVenta((s.live && s.live.title) || 'Venta de demostración', s.rules || {}, SIMS[0], 'live');
+    const v = newVenta((s.live && s.live.title) || 'Venta de demostración', s.rules || {}, [...SIMS], 'live');
     for (const c of catalog) v.items.push({ code: c.pid, pid: c.pid, name: c.name, price: c.price, stock: c.stock, inactive: false });
   }
 
@@ -490,9 +490,13 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   const fail = (m) => { throw new Error(m); };
   const pinned = (v) => `🛍️ Para pedir comenta: QUIERO #código\nEjemplo: QUIERO #3, o QUIERO 2 #3 para dos piezas\nTe respondemos por Messenger con tu pedido y tu pago. Solo tomamos pedidos mientras la venta esté abierta.\n¿No te respondimos? Escríbenos a m.me/genérico con el mismo formato.\n\n${v.items.filter((i) => !i.inactive).map((i) => `#${i.code} ${i.name} $${i.price}`).join('\n')}`;
   const csim = (p) => (p.me ? 'general' : 'bot');
-  const conflict = (v, tgt = v.tgt) => {
-    const other = tgt && openVs().find((o) => o.id !== v.id && o.tgt && o.tgt.key === tgt.key);
-    return other ? `Esa publicación ya tiene una venta abierta: "${other.title}". Ciérrala o enlaza otra publicación.` : null;
+  const conflict = (v, tgts = v.tgts) => {
+    for (const o of openVs()) {
+      if (o.id === v.id) continue;
+      const t = o.tgts.find((x) => tgts.some((y) => y.key === x.key));
+      if (t) return `"${t.title}" ya está en otra venta abierta: "${o.title}". Ciérrala o quita esa publicación.`;
+    }
+    return null;
   };
   function setStock(key, stock) {
     const x = itemOf(key) || fail('Ese producto ya no existe.');
@@ -504,7 +508,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     if (n > before) processWaitlist(key);
   }
   const ventaOut = (v) => ({
-    id: v.id, title: v.title, status: v.status, closed_at: v.closedAt || null, archived: v.archived ? 1 : 0, ...v.rules, target: v.tgt,
+    id: v.id, title: v.title, status: v.status, closed_at: v.closedAt || null, archived: v.archived ? 1 : 0, ...v.rules, targets: v.tgts,
     items: v.items.map((i) => {
       const key = K(v.id, i.code);
       return { id: `${v.id}-${i.code}`, code: i.code, name: i.name, price: i.price, stock: i.stock, held: count('held', key), sold: count('sold', key), active: i.inactive ? 0 : 1, available: avail(key) };
@@ -553,14 +557,14 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       return { id: p.id, name: p.name, channel: 'sim', mode: csim(p), vip: p.vip ? 1 : 0, status: p.status, score: { level: p.vip ? 'vip' : p.level, value, paid: paidN, expired: p.expired, byClient: p.cancels } };
     });
   }
-  function link(v, key) {
-    const t = key ? SIMS.find((x) => x.key === key) || fail('Elige una publicación de la lista.') : null;
+  function link(v, keys) {
+    const ts = [...new Set(keys)].map((k) => SIMS.find((x) => x.key === k) || fail('Elige publicaciones de la lista.'));
     if (v.status === 'live') {
-      const c = conflict(v, t);
+      const c = conflict(v, ts);
       if (c) fail(c);
     }
-    v.tgt = t;
-    note('venta', t ? `${v.title} se enlazó a: ${t.title}` : `${v.title} quedó sin publicación enlazada`);
+    v.tgts = ts;
+    note('venta_lugar', ts.length ? `${v.title} se enlazó a: ${ts.map((t) => t.title).join(', ')}` : `${v.title} quedó sin publicaciones enlazadas`);
   }
   function setRules(v, body) {
     const r = {};
@@ -615,13 +619,13 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
         const v = newVenta(body.title, {});
         picks.forEach(({ c, stock }, i) => v.items.push({ code: i + 1, pid: c.pid, name: c.name, price: c.price, stock: stock !== '' && stock != null ? Math.max(0, Math.round(+stock)) : c.stock, inactive: false }));
         setRules(v, body);
-        if (body.key) link(v, body.key);
+        if (Array.isArray(body.keys) && body.keys.length) link(v, body.keys);
         note('live', `Venta creada: ${v.title}`);
         return { ok: true, id: v.id };
       }
       if (seg[0] === 'lives') {
         const v = V(seg[1]) || fail('Esa venta ya no existe.');
-        if (seg[2] === 'link') return link(v, body.key), { ok: true };
+        if (seg[2] === 'link') return link(v, body.keys || []), { ok: true };
         if (seg[2] === 'start') {
           const c = conflict(v);
           if (c) fail(c);
@@ -744,7 +748,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
 
   function view(v) {
     return {
-      live: { id: v.id, title: v.title, status: v.status, pinned: pinned(v), closedAt: v.closedAt ? hour(v.closedAt) : null, target: v.tgt },
+      live: { id: v.id, title: v.title, status: v.status, pinned: pinned(v), closedAt: v.closedAt ? hour(v.closedAt) : null, targets: v.tgts },
       items: v.items.filter((i) => !i.inactive).map((i) => {
         const key = K(v.id, i.code);
         return { code: i.code, name: i.name, price: i.price, available: avail(key), mine: me ? me.held[key] || 0 : 0, waiting: me ? waitlist.filter((w) => w.pid === me.id && w.key === key).reduce((s, w) => s + w.qty, 0) : 0 };
