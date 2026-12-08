@@ -113,35 +113,40 @@ document.querySelectorAll('#placeseg button').forEach((b) => b.addEventListener(
   applyPlace();
 }));
 const PLACE_NAME = { live: 'el live', reel: 'el reel', post: 'la publicación' };
-function saleWhere(l) {
-  if (!l || !l.scope || l.scope === 'page') return 'all';
-  if (l.target && l.target.place) return l.target.place;
-  if (l.target) return 'fb';
-  return l.scope === 'next_live' ? 'live' : 'none';
-}
+const viewOf = (s, pl) => (s.byPlace ? s.byPlace[pl] : null);
 function paintStatus(s) {
   const P = PLACES[place];
-  const st = s.live ? s.live.status : 'none';
-  const open = st === 'live';
-  const where = saleWhere(s.live);
-  const on = open && (where === 'all' || where === place);
+  const v = viewOf(s, place);
+  const anyOpen = !!s.anyOpen;
+  const on = !!(v && v.live.status === 'live');
+  const split = ['live', 'reel', 'post'].some((pl) => !viewOf(s, pl));
   document.querySelectorAll('#placeseg button').forEach((b) => {
-    const has = open && where !== 'all' && where === b.dataset.place;
-    b.classList.toggle('sale', has);
-    b.classList.toggle('nosale', open && where !== 'all' && !has);
+    const has = !!viewOf(s, b.dataset.place);
+    b.classList.toggle('sale', anyOpen && split && has);
+    b.classList.toggle('nosale', anyOpen && split && !has);
   });
+  const shown = v || (anyOpen ? null : { live: s.live, items: s.items });
+  const l = shown && shown.live;
+  const st = l ? l.status : 'none';
+  $('#lbadgetxt').textContent = anyOpen ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
+  $('#lbadge').classList.toggle('off', !anyOpen);
+  $('#ltitle').textContent = l || anyOpen ? P.title : 'Sin venta abierta';
+  $('#pinned').textContent = on ? l.pinned.split('\n\n')[0].replace(/^\S*\s*Para pedir/, 'Para pedir').split('\n').filter((x) => !/^Te respondemos/.test(x)).join('\n') : '';
   $('#pinwrap').classList.toggle('hide', !on);
   $('#board').classList.toggle('hide', !on);
   $('#ended').classList.toggle('hide', on);
-  $('#lbadgetxt').textContent = open ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
-  $('#lbadge').classList.toggle('off', !open);
-  $('#ltitle').textContent = s.live ? P.title : 'Sin venta abierta';
-  $('#ctext').placeholder = on ? P.ph : 'Los pedidos se abren cuando la tienda abre una venta';
+  const rows = itemRows(on ? v.items : []);
+  $('#items').innerHTML = rows;
+  $('#ritems').innerHTML = rows;
+  $('#pitems').innerHTML = rows;
+  $('#ctext').disabled = !anyOpen;
+  $('#cform button').disabled = !anyOpen;
+  $('#ctext').placeholder = anyOpen ? P.ph : 'Los pedidos se abren cuando la tienda abre una venta';
+  const where = ['live', 'reel', 'post'].filter((pl) => viewOf(s, pl));
+  const away = where.length ? `La venta de hoy está en ${where.map((pl) => PLACE_NAME[pl]).join(' y ')}. Aquí el bot no toma pedidos; cambia de pestaña para pedir.`
+    : 'La venta de hoy está en una publicación de Facebook de la tienda. Aquí el bot no toma pedidos.';
   const what = place === 'live' ? 'El live terminó' : 'La venta cerró';
-  const away = where === 'fb' ? 'La venta de hoy está en una publicación de Facebook de la tienda. Aquí el bot no toma pedidos.'
-    : where === 'none' ? 'La venta empieza en el próximo live de la tienda. Aquí el bot no toma pedidos.'
-    : `La venta de hoy está en ${PLACE_NAME[where]}. Aquí el bot no toma pedidos; cambia de pestaña para pedir.`;
-  const msg = open && !on ? away : st === 'closed' ? `${what} a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
+  const msg = anyOpen && !on ? away : st === 'closed' ? `${what} a las ${l.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
     : st === 'draft' ? 'La venta aún no empieza. El bot solo toma pedidos mientras la tienda tiene una venta abierta.'
     : 'No hay ninguna venta abierta por ahora. El bot solo toma pedidos mientras la tienda tiene una venta abierta.';
   $('#ended').textContent = msg;
@@ -149,7 +154,6 @@ function paintStatus(s) {
     $(id).textContent = msg;
     $(id).classList.toggle('hide', on);
   }
-  if (open && !on) $('#ctext').placeholder = P.ph;
 }
 function itemRows(items) {
   return items.map((i) => {
@@ -167,17 +171,8 @@ async function loadState() {
   myName = s.me.name;
   $('#me').textContent = `${s.me.name} · cliente ${s.me.level}`;
   lastState = s;
-  const st = s.live ? s.live.status : 'none';
-  const on = st === 'live';
-  saleOpen = on;
-  $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0].replace(/^\S*\s*Para pedir/, 'Para pedir').split('\n').filter((l) => !/^Te respondemos/.test(l)).join('\n') : '';
-  $('#ctext').disabled = !on;
-  $('#cform button').disabled = !on;
+  saleOpen = !!s.anyOpen;
   paintStatus(s);
-  const rows = itemRows(s.items);
-  $('#items').innerHTML = rows;
-  $('#ritems').innerHTML = rows;
-  $('#pitems').innerHTML = rows;
   const jur = s.me.mode === 'jurado';
   document.querySelector('.pcard[data-view="vendedor"] small').textContent = jur ? 'El panel real del servidor, aquí mismo y con tu clave' : 'Mira apartados, pagos, clientes y reglas';
   setPick(s.me.mode);

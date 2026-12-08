@@ -42,9 +42,41 @@ function describe(scope, t) {
   return t ? `${t.type === 'live' ? 'el live' : t.type === 'reel' ? 'el reel' : 'la publicación'} "${String(t.title).slice(0, 50)}"` : 'una publicación';
 }
 
+const spot = (scope, t) => (scope === 'page' ? 'page' : t ? (t.key || (t.ids && 'fb:' + t.ids[0]) || t.place) : scope === 'next_live' ? 'next_live' : null);
+const SPOT_MSG = { page: 'Ya hay otra venta abierta en toda tu página.', next_live: 'Ya hay otra venta esperando tu próximo live.' };
+
+// Una venta abierta por lugar: no puede haber dos en toda la página, dos esperando el próximo live ni dos en la misma publicación.
+function conflict(live, scope = scopeOf(live), t = target(live)) {
+  const me = spot(scope, t);
+  if (!me) return null;
+  const other = db.prepare("SELECT * FROM lives WHERE status='live' AND id!=?").all(live.id).find((o) => spot(scopeOf(o), target(o)) === me);
+  return other ? SPOT_MSG[me] || `Esa publicación ya tiene una venta abierta: "${other.title}". Ciérrala o muévela antes.` : null;
+}
+
+// La venta que atiende un comentario: primero la ligada a ese lugar, luego la de toda la página.
+function route(src = {}) {
+  const open = require('./lives').openAll();
+  return open.find((l) => scopeOf(l) !== 'page' && accepts(l, src)) || open.find((l) => scopeOf(l) === 'page') || null;
+}
+
+// Para mensajes directos sin publicación: la venta de toda la página, o la única abierta.
+function direct() {
+  const open = require('./lives').openAll();
+  return open.find((l) => scopeOf(l) === 'page') || (open.length === 1 ? open[0] : null);
+}
+
+function waitingLive() {
+  return require('./lives').openAll().find((l) => scopeOf(l) === 'next_live' && !target(l)) || null;
+}
+
 function setScope(liveId, scope, t) {
   if (!SCOPES.includes(scope)) throw new Error('Opción no válida');
   if (scope === 'post' && !t) throw new Error('Elige una publicación');
+  const live = require('./lives').get(liveId);
+  if (live && live.status === 'live') {
+    const clash = conflict(live, scope, t);
+    if (clash) throw new Error(clash);
+  }
   db.prepare('UPDATE lives SET scope=?, target=? WHERE id=?').run(scope, t ? JSON.stringify(t) : null, liveId);
   audit('venta_lugar', { live_id: liveId, detail: `La venta aplica en ${describe(scope, t)}` });
   require('./lives').emit();
@@ -149,4 +181,4 @@ async function resolve(raw) {
 const card = (p) => ({ key: p.key, kind: p.kind, type: p.type, title: p.title, thumb: p.thumb, url: p.url, created: p.created || 0, live: !!p.live, sim: !!p.sim });
 const pub = (t) => (t ? { kind: t.kind, place: t.place || null, type: t.type, title: t.title, thumb: t.thumb, url: t.url, key: t.key } : null);
 
-module.exports = { card, SIM, SCOPES, target, scopeOf, accepts, setScope, bindNextLive, list, byKey, resolve, pub, fbPosts };
+module.exports = { conflict, route, direct, waitingLive, card, SIM, SCOPES, target, scopeOf, accepts, setScope, bindNextLive, list, byKey, resolve, pub, fbPosts };

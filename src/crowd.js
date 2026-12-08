@@ -37,10 +37,11 @@ function botClient() {
 async function tick() {
   timer = null;
   if (Date.now() - lastJury > WINDOW) return;
-  const live = lives.active();
+  const place = pick(['live', 'reel', 'post']);
+  const live = require('./places').route({ place });
   if (live) {
     try {
-      await order(live);
+      await order(live, place);
     } catch (e) {
       console.error('crowd:', e.message);
     }
@@ -48,7 +49,7 @@ async function tick() {
   schedule(rand(14000, 48000));
 }
 
-async function order(live) {
+async function order(live, place) {
   const items = lives.items(live.id).filter((i) => i.active && i.available >= 3);
   if (!items.length) return;
   const it = pick(items);
@@ -56,11 +57,6 @@ async function order(live) {
   const c = botClient();
   if (c.status !== 'normal') return;
   const text = qty > 1 ? `QUIERO ${qty} #${it.code}` : Math.random() < 0.5 ? `QUIERO #${it.code}` : `quiero #${it.code}`;
-  const places = require('./places');
-  const t = places.target(live);
-  const scope = places.scopeOf(live);
-  const place = scope === 'page' ? pick(['live', 'reel', 'post']) : t && t.kind === 'sim' ? t.place : null;
-  if (!place) return;
   bus.emit('comments', { name: c.name.split(' ')[0], text, at: now(), bot: true, place });
   await require('./bot').handleComment(c, text, { place });
   if (Math.random() < 0.68) setTimeout(() => pay(c.id).catch((e) => console.error('crowd pay:', e.message)), rand(25000, 80000));

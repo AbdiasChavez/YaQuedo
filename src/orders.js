@@ -275,14 +275,14 @@ function sweep() {
 }
 
 function listPending() {
-  return db.prepare(`SELECT o.*, c.name cname, c.status cstatus, c.phone cphone, c.sim_mode csim FROM orders o JOIN clients c ON c.id=o.client_id
+  return db.prepare(`SELECT o.*, c.name cname, c.status cstatus, c.phone cphone, c.sim_mode csim, l.title lname FROM orders o JOIN clients c ON c.id=o.client_id JOIN lives l ON l.id=o.live_id
     WHERE o.status='open' ORDER BY o.id DESC`).all()
     .map((o) => ({ ...o, lines: lines(o.id), total: total(o.id), deadline: deadline(o), charge: activeCharge(o.id) || null }))
     .filter((o) => o.lines.length);
 }
 
 function listPaid() {
-  return db.prepare(`SELECT o.*, c.name cname, c.phone cphone, c.sim_mode csim FROM orders o JOIN clients c ON c.id=o.client_id JOIN lives l ON l.id=o.live_id
+  return db.prepare(`SELECT o.*, c.name cname, c.phone cphone, c.sim_mode csim, l.title lname FROM orders o JOIN clients c ON c.id=o.client_id JOIN lives l ON l.id=o.live_id
     WHERE o.status='paid' AND l.archived=0 ORDER BY o.paid_at DESC`).all()
     .map((o) => ({ ...o, lines: lines(o.id), total: total(o.id), charge: db.prepare("SELECT * FROM charges WHERE order_id=? AND status='paid' ORDER BY id DESC LIMIT 1").get(o.id) }));
 }

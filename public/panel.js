@@ -56,27 +56,48 @@ const CSTATUS = { normal: ['Normal', 'ok'], suspect: ['Sospechoso', 'warn'], blo
 const LEVEL = { nuevo: ['Nuevo', ''], frecuente: ['Frecuente', 'brand'], vip: ['VIP', 'brand'] };
 const pill = ([t, c]) => `<span class="pill ${c}">${t}</span>`;
 
+const TIPS = {
+  title: 'Así la ves tú en el panel. Al cliente no se le muestra.',
+  pay_window_min: 'Tiempo que tienen los clientes para pagar después de que cierras la venta. Mínimo 10 minutos, lo que dura un cobro CoDi; máximo 23 horas, para quedar dentro de las 24 horas en que Messenger permite escribirle al cliente.',
+  quick_hold_min: 'Un pedido pequeño se guarda solo estos minutos; si no se paga a tiempo, las piezas se liberan para otros. Con 0 no vence hasta el cierre.',
+  threshold_type: 'Cómo se mide el umbral de prioridad: por número de piezas, por productos distintos o por monto total del pedido.',
+  threshold_value: 'A partir de este valor, el pedido deja de ser rápido y se guarda hasta el cierre más el plazo de pago. Con Número de piezas y umbral 3, quien aparta 3 piezas o más conserva todo su pedido hasta el final. Con 0, todos los pedidos tienen prioridad.',
+  max_unpaid: 'Cuántas piezas puede tener apartadas sin pagar un mismo cliente. Evita que una sola persona acapare el inventario.',
+  score_min_level: 'Si activas la prioridad por score, desde qué nivel de cliente se aplica.',
+  score_priority: 'Los clientes con buen historial de pago conservan su pedido hasta el cierre, aunque no lleguen al umbral. Los VIP siempre tienen prioridad.',
+  waitlist_priority: 'Cuando se libera una pieza, se la ofrece primero a quien tiene mejor score en la lista de espera, no solo al primero que la pidió.',
+  notify_cancel: 'Si cancelas un apartado desde el panel, el bot le avisa al cliente por Messenger.',
+};
+const edgeTip = (e) => {
+  const t = e.target.closest && e.target.closest('.tip');
+  if (!t) return;
+  const r = t.getBoundingClientRect();
+  t.classList.toggle('tl', r.left < 140);
+  t.classList.toggle('tr', window.innerWidth - r.right < 140);
+};
+document.addEventListener('mouseover', edgeTip);
+document.addEventListener('focusin', edgeTip);
+const tip = (k) => `<span class="tip" tabindex="0" role="button" aria-label="Qué es esto" data-tip="${esc(TIPS[k])}">i</span>`;
 function cfgForm(l) {
   const chk = (k) => (l[k] ? 'checked' : '');
   const sel = (k, v) => (l[k] === v ? 'selected' : '');
+  const lab = (k, t) => `<label class="cl">${t}${tip(k)}</label>`;
   return `<div class="cfg">
-    <div><label>Nombre de la venta</label><input name="title" value="${esc(l.title)}"></div>
-    <div><label>Plazo de pago al cerrar (minutos: mín. 10, máx. 1380)</label><input name="pay_window_min" type="number" min="10" max="1380" value="${l.pay_window_min}"></div>
-    <div><label>Apartado rápido (minutos: 0 = sin límite, máx. 1380)</label><input name="quick_hold_min" type="number" min="0" max="1380" value="${l.quick_hold_min}"></div>
-    <div><label>Prioridad por</label><select name="threshold_type">
-      <option value="pieces" ${sel('threshold_type', 'pieces')}>Número de piezas</option>
+    <div class="wide">${lab('title', 'Nombre')}<input name="title" value="${esc(l.title)}"></div>
+    <div>${lab('pay_window_min', 'Plazo de pago (min)')}<input name="pay_window_min" type="number" min="10" max="1380" value="${l.pay_window_min}"></div>
+    <div>${lab('quick_hold_min', 'Apartado (min)')}<input name="quick_hold_min" type="number" min="0" max="1380" value="${l.quick_hold_min}"></div>
+    <div>${lab('threshold_type', 'Prioridad por')}<select name="threshold_type">
+      <option value="pieces" ${sel('threshold_type', 'pieces')}>Piezas</option>
       <option value="items" ${sel('threshold_type', 'items')}>Productos distintos</option>
-      <option value="amount" ${sel('threshold_type', 'amount')}>Monto total ($)</option></select></div>
-    <div><label>Umbral de prioridad</label><input name="threshold_value" type="number" min="0" value="${l.threshold_value}"></div>
-    <div><label>Máx. piezas sin pagar por cliente</label><input name="max_unpaid" type="number" min="1" value="${l.max_unpaid}"></div>
-    <div><label>Nivel mínimo con prioridad por score</label><select name="score_min_level">
+      <option value="amount" ${sel('threshold_type', 'amount')}>Monto ($)</option></select></div>
+    <div>${lab('threshold_value', 'Umbral')}<input name="threshold_value" type="number" min="0" value="${l.threshold_value}"></div>
+    <div>${lab('max_unpaid', 'Máx. sin pagar')}<input name="max_unpaid" type="number" min="1" value="${l.max_unpaid}"></div>
+    <div>${lab('score_min_level', 'Nivel por score')}<select name="score_min_level">
       <option value="frecuente" ${sel('score_min_level', 'frecuente')}>Frecuente</option><option value="vip" ${sel('score_min_level', 'vip')}>VIP</option></select></div>
-    <div><label><input type="checkbox" name="score_priority" ${chk('score_priority')} style="width:auto"> Prioridad a clientes con score alto</label>
-      <label><input type="checkbox" name="waitlist_priority" ${chk('waitlist_priority')} style="width:auto"> Score adelanta en lista de espera</label>
-      <label><input type="checkbox" name="notify_cancel" ${chk('notify_cancel')} style="width:auto"> Avisar al cliente al cancelar</label></div>
-    <p class="muted cfg-help"><b>Plazo de pago al cerrar:</b> tiempo que tienen los clientes para pagar después de que cierras la venta. Mínimo 10 minutos, lo que dura un cobro CoDi; máximo 23 horas, para quedar dentro de las 24 horas en que Messenger permite escribirle al cliente.<br>
-    <b>Apartado rápido:</b> un pedido pequeño se guarda solo estos minutos; si no se paga a tiempo, las piezas se liberan para otros.<br>
-    <b>Umbral de prioridad:</b> a partir de este valor, el pedido deja de ser rápido y se guarda hasta el cierre de la venta más el plazo de pago. Se mide según "Prioridad por": con Número de piezas y umbral 3, quien aparta 3 piezas o más conserva todo su pedido hasta el final. También tienen prioridad los clientes VIP y, si está activado, los de score alto. Con umbral 0, todos los pedidos tienen prioridad.</p>
+    <div class="checks">
+      <label class="ck"><input type="checkbox" name="score_priority" ${chk('score_priority')}> Prioridad por score${tip('score_priority')}</label>
+      <label class="ck"><input type="checkbox" name="waitlist_priority" ${chk('waitlist_priority')}> Score en lista de espera${tip('waitlist_priority')}</label>
+      <label class="ck"><input type="checkbox" name="notify_cancel" ${chk('notify_cancel')}> Avisar al cancelar${tip('notify_cancel')}</label></div>
   </div>`;
 }
 function readCfg(root) {
@@ -231,17 +252,29 @@ function openPlaceDialog(l) {
   if (window.frameElement) window.frameElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
 }
 
+let selV = null;
+const placeShort = (v) => {
+  const sc = v.scope || 'page';
+  if (sc === 'page') return 'Toda la página';
+  if (!v.target) return 'Próximo live';
+  return (v.target.type === 'live' ? 'Live' : v.target.type === 'reel' ? 'Reel' : 'Publicación') + (v.target.kind === 'sim' ? ' del simulador' : '');
+};
 function renderLive() {
-  const l = ov.live;
   const el = $('#t-live');
-  if (!l || l.status === 'closed') {
-    const prev = l ? `<div class="card"><h3>${esc(l.title)} ${pill(STATUS.closed)}</h3>
-      <p class="muted">Cerrado ${dt(l.closed_at)}. Los clientes tienen hasta las ${hm(l.closed_at + l.pay_window_min * 60000)} para pagar.</p>
-      ${itemsTable(l, true)}<button class="ghost" id="archive">Archivar esta venta</button></div>` : '';
-    el.innerHTML = prev + `<div class="card" id="newlive"><h2>Nueva venta</h2>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', waitlist_priority: 0, notify_cancel: 1 })}
-      <label><input type="checkbox" id="linkall" checked style="width:auto"> Vincular todo el catálogo</label>
+  const vs = ov.ventas || (ov.live ? [ov.live] : []);
+  if (selV !== 'new' && !vs.some((v) => v.id === selV)) selV = (vs.find((v) => v.status === 'live') || vs[0] || {}).id || 'new';
+  const chips = `<div class="vchips" role="tablist" aria-label="Ventas">${vs.map((v) => `<button type="button" role="tab" aria-selected="${selV === v.id}" class="vchip ${selV === v.id ? 'on' : ''}" data-v="${v.id}"><span class="vt">${esc(v.title)}</span><span class="vm">${pill(STATUS[v.status])}<small>${placeShort(v)}</small></span></button>`).join('')}<button type="button" class="vchip new ${selV === 'new' ? 'on' : ''}" data-v="new">+ Nueva venta</button></div>`;
+  const l = vs.find((v) => v.id === selV);
+  const bindChips = () => el.querySelectorAll('[data-v]').forEach((b) => (b.onclick = () => {
+    selV = b.dataset.v === 'new' ? 'new' : +b.dataset.v;
+    renderLive();
+  }));
+  if (!l) {
+    el.innerHTML = chips + `<div class="card" id="newlive"><h2>Nueva venta</h2><p class="muted" style="margin-top:-.4em">Puedes tener varias ventas abiertas a la vez, cada una en su lugar y con sus propias reglas.</p>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, waitlist_priority: 1, notify_cancel: 1, score_min_level: 'frecuente' })}
+      <label class="ck" style="margin-top:.8em"><input type="checkbox" id="linkall" checked style="width:auto"> Vincular todo el catálogo</label>
       ${pickerHtml(false)}
       <div style="margin-top:1em"><button id="create">Crear venta</button></div></div>`;
+    bindChips();
     bindPicker($('#newlive [data-pk]'));
     $('#create').onclick = async () => {
       let where;
@@ -250,19 +283,27 @@ function renderLive() {
       } catch (e) {
         return toast(e.message);
       }
-      await api('POST', 'lives', { ...readCfg($('#newlive')), linkAll: $('#linkall').checked, ...where });
+      const r = await api('POST', 'lives', { ...readCfg($('#newlive')), linkAll: $('#linkall').checked, ...where });
       pk.scope = 'page';
       pk.key = '';
+      if (r && r.id) selV = r.id;
       toast('Venta creada');
       refresh();
     };
-    if ($('#archive')) $('#archive').onclick = async () => (await api('POST', `lives/${l.id}/archive`), refresh());
+    return;
+  }
+  if (l.status === 'closed') {
+    el.innerHTML = chips + `<div class="card"><h3>${esc(l.title)} ${pill(STATUS.closed)}</h3>
+      <p class="muted">Cerrada ${dt(l.closed_at)}. Los clientes tienen hasta las ${hm(l.closed_at + l.pay_window_min * 60000)} para pagar.</p>
+      ${itemsTable(l, true)}<button class="ghost" id="archive">Archivar esta venta</button></div>`;
+    bindChips();
+    $('#archive').onclick = async () => (await api('POST', `lives/${l.id}/archive`), (selV = null), refresh());
     return;
   }
   const held = l.items.reduce((s, i) => s + i.held, 0);
   const sold = l.items.reduce((s, i) => s + i.sold, 0);
   const rev = l.items.reduce((s, i) => s + i.sold * i.price, 0);
-  el.innerHTML = `
+  el.innerHTML = chips + `
     <div class="card"><div class="row" style="justify-content:space-between">
       <h2 style="margin:0">${esc(l.title)} ${pill(STATUS[l.status])}</h2>
       <div class="row">${l.status === 'draft' ? '<button id="start">Abrir venta</button>' : '<button class="danger" id="close">Cerrar venta y enviar resúmenes</button>'}</div></div>
@@ -279,8 +320,17 @@ function renderLive() {
         <div style="margin-top:.5em"><button class="ghost" id="copy">Copiar</button></div></div>
       <div class="card" id="cfg"><h3>Reglas de apartado</h3>${cfgForm(l)}<div style="margin-top:1em"><button id="savecfg">Guardar reglas</button></div></div>
     </div>`;
+  bindChips();
   $('#chgplace').onclick = () => openPlaceDialog(l);
-  if ($('#start')) $('#start').onclick = async () => (await api('POST', `lives/${l.id}/start`), toast('¡Venta abierta!'), refresh());
+  if ($('#start')) $('#start').onclick = async () => {
+    try {
+      await api('POST', `lives/${l.id}/start`);
+      toast('¡Venta abierta!');
+    } catch (e) {
+      toast(e.message);
+    }
+    refresh();
+  };
   if ($('#close')) $('#close').onclick = async () => {
     if (!confirm('¿Cerrar la venta? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) return;
     await api('POST', `lives/${l.id}/close`);
@@ -326,7 +376,7 @@ async function renderPaid() {
   const groups = {};
   for (const o of paid) (groups[o.client_id] ||= { name: o.cname, phone: o.cphone, sim: o.csim, orders: [] }).orders.push(o);
   const html = Object.values(groups).map((g) => `<div class="order"><div class="row" style="justify-content:space-between"><h3>${esc(g.name)}${simTag(g.sim)}</h3><span class="muted">${g.phone ? '📱 ' + esc(g.phone) : ''}</span></div>
-    ${g.orders.map((o) => `<div style="margin-top:.5em"><div class="muted">📦 ${esc(o.address || 'Sin dirección')} · pagado ${dt(o.paid_at)} ${o.flagged ? pill(['Revisar: pieza no disponible', 'bad']) : ''}</div>
+    ${g.orders.map((o) => `<div style="margin-top:.5em"><div class="muted">${o.lname ? `<span class="vtag">${esc(o.lname)}</span> ` : ''}📦 ${esc(o.address || 'Sin dirección')} · pagado ${dt(o.paid_at)} ${o.flagged ? pill(['Revisar: pieza no disponible', 'bad']) : ''}</div>
       <ul>${o.lines.map((l) => `<li>#${l.code} ${esc(l.name)} x${l.qty} — ${money(l.qty * l.price)}</li>`).join('')}</ul>
       <div><b>Total ${money(o.total)}</b> <span class="muted">· cobro CoDi ${money(o.charge && o.charge.amount)} · rastreo ${esc((o.charge && o.charge.tracking_key) || '—')}</span>${o.charge && o.charge.simulated ? ' <span class="demo">DEMO: banco simulado</span>' : o.charge && o.charge.amount < o.total ? ' <span class="demo">DEMO: cobro limitado</span>' : ''}</div></div>`).join('')}</div>`).join('');
   $('#t-pagados').innerHTML = `<p class="muted">Solo pedidos con pago confirmado por el webhook firmado de pey. Estos son los pedidos que hay que enviar.</p>` + botNote(paid) + (html || '<div class="card muted">Aún no hay pedidos pagados.</div>');
@@ -337,7 +387,7 @@ async function renderPending() {
   counts(paid, pending);
   $('#t-pendientes').innerHTML = `<p class="muted">Apartados sin pagar. Mientras un cliente tiene un cobro activo, no se puede cancelar: la cancelación se aplica al vencer ese cobro.</p>` + botNote(pending) + (pending.map((o) => `
     <div class="order"><div class="row" style="justify-content:space-between">
-      <h3>${esc(o.cname)}${simTag(o.csim)} ${pill(CSTATUS[o.cstatus])} ${pill(o.tier === 'priority' ? ['Prioritario', 'brand'] : ['Rápido', ''])}</h3>
+      <h3>${esc(o.cname)}${simTag(o.csim)} ${pill(CSTATUS[o.cstatus])} ${pill(o.tier === 'priority' ? ['Prioritario', 'brand'] : ['Rápido', ''])}${o.lname ? ` <span class="vtag">${esc(o.lname)}</span>` : ''}</h3>
       <span class="muted">${Number.isFinite(o.deadline) && o.deadline ? 'hasta ' + hm(o.deadline) : 'hasta el cierre de la venta'}</span></div>
       ${o.charge ? `<div>${pill(['Cobro activo hasta ' + hm(o.charge.expires_at), 'warn'])}</div>` : ''}
       ${o.cancel_pending ? `<div>${pill(['Se cancelará al vencer el cobro', 'bad'])}</div>` : ''}

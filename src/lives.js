@@ -21,6 +21,8 @@ const products = {
 
 const get = (id) => db.prepare('SELECT * FROM lives WHERE id=?').get(id);
 const active = () => db.prepare("SELECT * FROM lives WHERE status='live' ORDER BY id DESC LIMIT 1").get();
+const openAll = () => db.prepare("SELECT * FROM lives WHERE status='live' ORDER BY id").all();
+const listShown = () => db.prepare("SELECT * FROM lives WHERE archived=0 AND (status IN ('draft','live') OR id IN (SELECT id FROM lives WHERE status='closed' AND archived=0 ORDER BY closed_at DESC LIMIT 3)) ORDER BY CASE status WHEN 'live' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, id DESC").all();
 const current = () => db.prepare("SELECT * FROM lives WHERE status IN ('draft','live') AND archived=0 ORDER BY id DESC LIMIT 1").get()
   || db.prepare("SELECT * FROM lives WHERE archived=0 ORDER BY id DESC LIMIT 1").get();
 
@@ -85,7 +87,8 @@ function updateItem(id, { stock, active: act, price }) {
 }
 
 function start(id) {
-  if (active() && active().id !== id) throw new Error('Ya hay un live en curso');
+  const clash = require('./places').conflict(get(id));
+  if (clash) throw new Error(clash);
   db.prepare("UPDATE lives SET status='live', started_at=COALESCE(started_at,?), closed_at=NULL WHERE id=?").run(now(), id);
   audit('live_iniciado', { live_id: id });
   emit();
@@ -98,4 +101,4 @@ function pinnedText(live) {
   return `🛍️ Para pedir comenta: QUIERO #código\nEjemplo: QUIERO #3, o QUIERO 2 #3 para dos piezas\nTe respondemos por Messenger con tu pedido y tu pago. Solo tomamos pedidos mientras la venta esté abierta.${backup}\n\n${list}`;
 }
 
-module.exports = { products, get, active, current, create, configure, items, item, itemByCode, linkProduct, updateItem, start, pinnedText, emit };
+module.exports = { products, get, active, openAll, listShown, current, create, configure, items, item, itemByCode, linkProduct, updateItem, start, pinnedText, emit };

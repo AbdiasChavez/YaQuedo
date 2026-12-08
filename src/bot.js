@@ -48,8 +48,8 @@ function priceMessage(q, live) {
 
 async function handleComment(client, text, src = {}) {
   if (client.status === 'blocked') return null;
-  const live = lives.active();
-  if (live && !require('./places').accepts(live, src)) return null;
+  const live = require('./places').route(src);
+  if (!live && lives.openAll().length) return null;
   const wants = parseWant(text);
   if (wants) return wantMessage(client, wants, live);
   const q = parsePrice(text);
@@ -193,8 +193,9 @@ async function handleMessage(client, text) {
     const r = await handleConv(client, text, null);
     if (r !== undefined) return r;
   }
-  const live = lives.active();
+  const live = require('./places').direct();
   const wants = parseWant(text);
+  if (wants && !live && lives.openAll().length) return { text: 'Para pedir, comenta QUIERO #código en la publicación de la venta y te respondo aquí.', buttons: [notify.SUMMARY] };
   if (wants) return wantMessage(client, wants, live);
   const q = parsePrice(text);
   if (q) return priceMessage(q, live);
@@ -203,7 +204,7 @@ async function handleMessage(client, text) {
   if (/^(quiero )?pagar$/.test(t)) return startPay(client);
   if (/^cancelar( (mi )?pedido)?$/.test(t)) return askCancel(client);
   if (/\b(pagar|pago|cobro|cobrar)\b/.test(t)) return notify.summaryMessage(client.id);
-  if (!live) return { text: `${T.greet(client.name)} ${T.t('sin_venta')}`, buttons: [notify.SUMMARY] };
+  if (!live && !lives.openAll().length) return { text: `${T.greet(client.name)} ${T.t('sin_venta')}`, buttons: [notify.SUMMARY] };
   return { text: `${T.greet(client.name)} ${HELP}`, buttons: [notify.SUMMARY] };
 }
 

@@ -183,7 +183,7 @@ async function pollLiveComments() {
       for (const v of r.data || []) {
         if (!liveIds.includes(v.id)) console.log('meta: transmisión en vivo detectada; leyendo sus comentarios');
         const t = { kind: 'fb', type: 'live', key: 'fb:' + v.id, ids: [v.id, v.video && v.video.id].filter(Boolean), title: String(v.title || v.description || 'Live').slice(0, 140), thumb: (v.video && v.video.picture) || '', url: v.permalink_url ? 'https://www.facebook.com' + v.permalink_url.replace(/^https?:\/\/[^/]+/, '') : '' };
-        if (require('../places').bindNextLive(require('../lives').active(), t)) console.log('meta: la venta se ligó a este live');
+        if (require('../places').bindNextLive(require('../places').waitingLive(), t)) console.log('meta: la venta se ligó a este live');
       }
       liveIds = now_;
       lastError.live = null;
