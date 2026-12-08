@@ -85,6 +85,152 @@ function readCfg(root) {
   return o;
 }
 
+
+// Dónde aplica la venta: toda la página, una publicación o el próximo live.
+const TYPE_TAG = { live: 'Live', reel: 'Reel', post: 'Publicación' };
+const pk = { scope: 'page', key: '', q: '', type: 'all', posts: null, fb: false, loading: false, err: '' };
+const fold = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function when(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const today = new Date();
+  const y = new Date(Date.now() - 86400000);
+  if (d.toDateString() === today.toDateString()) return 'Hoy, ' + hm(ms);
+  if (d.toDateString() === y.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
+}
+async function loadPosts(force) {
+  if ((pk.posts && !force) || pk.loading) return;
+  pk.loading = true;
+  try {
+    const r = await api('GET', 'posts');
+    pk.posts = r.posts;
+    pk.fb = r.fb;
+  } catch (e) {
+    pk.posts = [];
+    pk.err = e.message;
+  }
+  pk.loading = false;
+  document.querySelectorAll('[data-pk]').forEach(paintList);
+}
+function pickerHtml(modal) {
+  const opt = (sc, b, sm) => `<button type="button" class="opt ${pk.scope === sc ? 'on' : ''}" data-scope="${sc}"><span class="rad"></span><span><b>${b}</b><small>${sm}</small></span></button>`;
+  return `<div class="pk" data-pk>
+    <p class="lbl">${modal ? 'MUEVE LA VENTA' : '¿DÓNDE APLICA ESTA VENTA?'}</p>
+    <div class="scope">${opt('page', 'Toda mi página', 'Cualquier publicación, reel o live')}${opt('post', 'Una publicación', 'Solo la que elijas')}${opt('next_live', 'Mi próximo live', 'Se liga sola al transmitir')}</div>
+    <div class="pkpost ${pk.scope === 'post' ? '' : 'hide'}">
+      <div class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input data-pkq placeholder="Busca por el texto de la publicación" value="${esc(pk.q)}" aria-label="Buscar publicación"></div>
+      <div class="chips">${['all', 'live', 'reel', 'post'].map((t) => `<button type="button" class="chip ${pk.type === t ? 'on' : ''}" data-type="${t}">${t === 'all' ? 'Todo' : t === 'post' ? 'Publicaciones' : TYPE_TAG[t] + 's'}</button>`).join('')}<span class="sort">Más recientes primero</span></div>
+      <div class="posts" data-pklist></div>
+      <div class="or">o pega el enlace</div>
+      <div class="linkin"><input data-pkurl placeholder="https://www.facebook.com/reel/…" aria-label="Enlace de la publicación"><button type="button" class="ghost" data-pkgo>Usar enlace</button></div>
+    </div></div>`;
+}
+function paintList(root) {
+  const box = root.querySelector('[data-pklist]');
+  if (!box) return;
+  if (!pk.posts) {
+    box.innerHTML = '<p class="muted">Cargando tus publicaciones…</p>';
+    return;
+  }
+  const q = fold(pk.q);
+  const list = pk.posts.filter((p) => (pk.type === 'all' || p.type === pk.type) && (!q || fold(p.title).includes(q)));
+  const mark = (t) => {
+    const e = esc(t);
+    if (!q) return e;
+    const i = fold(t).indexOf(q);
+    return i < 0 ? e : esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
+  };
+  const note = pk.fb ? '' : '<p class="muted pknote">Facebook no está conectado aquí; puedes elegir las publicaciones del simulador.</p>';
+  box.innerHTML = note + (list.length ? list.map((p) => `<button type="button" class="pst ${pk.key === p.key ? 'on' : ''}" data-key="${esc(p.key)}">
+      ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="noimg"></span>'}
+      <span><span class="t">${mark(p.title)}</span><span class="m"><span class="typ ${p.live ? 'live' : ''}">${p.live ? 'EN VIVO' : TYPE_TAG[p.type]}</span>${p.sim ? '<span class="typ">Simulador</span>' : ''}${p.created ? ' ' + when(p.created) : ''}</span></span>
+      <span class="rad"></span></button>`).join('') : `<p class="muted">${q ? 'No hay publicaciones con ese texto.' : 'No hay publicaciones de este tipo.'}</p>`);
+}
+function bindPicker(root) {
+  if (pk.scope === 'post') loadPosts();
+  paintList(root);
+  root.querySelectorAll('[data-scope]').forEach((b) => (b.onclick = () => {
+    pk.scope = b.dataset.scope;
+    root.querySelectorAll('[data-scope]').forEach((x) => x.classList.toggle('on', x === b));
+    root.querySelector('.pkpost').classList.toggle('hide', pk.scope !== 'post');
+    if (pk.scope === 'post') loadPosts();
+  }));
+  root.querySelector('[data-pkq]').oninput = (e) => {
+    pk.q = e.target.value;
+    paintList(root);
+  };
+  root.querySelectorAll('[data-type]').forEach((b) => (b.onclick = () => {
+    pk.type = b.dataset.type;
+    root.querySelectorAll('[data-type]').forEach((x) => x.classList.toggle('on', x === b));
+    paintList(root);
+  }));
+  root.querySelector('[data-pklist]').onclick = (e) => {
+    const b = e.target.closest('[data-key]');
+    if (!b) return;
+    pk.key = b.dataset.key;
+    paintList(root);
+  };
+  root.querySelector('[data-pkgo]').onclick = async () => {
+    const url = root.querySelector('[data-pkurl]').value.trim();
+    if (!url) return;
+    try {
+      const r = await api('POST', 'posts/resolve', { url });
+      if (!pk.posts.some((p) => p.key === r.post.key)) pk.posts.unshift(r.post);
+      pk.key = r.post.key;
+      pk.q = '';
+      pk.type = 'all';
+      root.querySelector('[data-pkq]').value = '';
+      root.querySelectorAll('[data-type]').forEach((x) => x.classList.toggle('on', x.dataset.type === 'all'));
+      paintList(root);
+      toast('Publicación encontrada');
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+}
+function pickerValue() {
+  if (pk.scope === 'post' && !pk.key) throw new Error('Elige una publicación de la lista.');
+  return { scope: pk.scope, key: pk.scope === 'post' ? pk.key : '' };
+}
+function placeBar(l) {
+  const t = l.target;
+  const sc = l.scope || 'page';
+  if (sc === 'page') return `<div class="pbar"><span class="pic all">🌐</span><span class="x"><b>En toda tu página</b><small>El bot atiende QUIERO en cualquier publicación, reel o live.</small></span><button class="ghost" id="chgplace">Cambiar</button></div>`;
+  if (!t) return `<div class="pbar wait"><span class="pic live">LIVE</span><span class="x"><b>Esperando tu próximo live…</b><small>Cuando empieces a transmitir, la venta se liga sola a ese live. Mientras, no se atiende ningún comentario.</small></span><button class="ghost" id="chgplace">Cambiar</button></div>`;
+  const what = t.type === 'live' ? 'este live' : t.type === 'reel' ? 'este reel' : 'esta publicación';
+  return `<div class="pbar">${t.thumb ? `<img src="${esc(t.thumb)}" alt="" referrerpolicy="no-referrer">` : '<span class="pic"></span>'}<span class="x"><b>Solo en ${what}${t.kind === 'sim' ? ' del simulador' : ''}</b><small>${esc(t.title)} · los comentarios en otras publicaciones no se atienden</small></span>${t.kind === 'fb' && t.url ? `<a class="ghost btnlink" href="${esc(t.url)}" target="_blank" rel="noopener">Ver en Facebook</a>` : ''}<button class="ghost" id="chgplace">Cambiar</button></div>`;
+}
+function openPlaceDialog(l) {
+  pk.scope = l.scope || 'page';
+  pk.key = l.target && l.target.key ? l.target.key : '';
+  pk.q = '';
+  pk.type = 'all';
+  const d = document.createElement('dialog');
+  d.className = 'pdlg';
+  d.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:.4em"><h3 style="margin:0">Cambiar dónde aplica la venta</h3><button type="button" class="ghost small" data-x aria-label="Cerrar">✕</button></div>
+    ${pickerHtml(true)}
+    <p class="pnote">ℹ️ La venta sigue abierta. Los apartados y cobros que ya existen se respetan; desde ahora solo se atienden comentarios en el lugar nuevo.</p>
+    <div class="row" style="justify-content:flex-end;margin-top:1em"><button type="button" class="ghost" data-x>Cancelar</button><button type="button" data-ok>Mover venta</button></div>`;
+  document.body.appendChild(d);
+  const close = () => (d.close(), d.remove());
+  d.querySelectorAll('[data-x]').forEach((b) => (b.onclick = close));
+  d.addEventListener('cancel', () => setTimeout(() => d.remove(), 0));
+  d.querySelector('[data-ok]').onclick = async () => {
+    try {
+      await api('POST', `lives/${l.id}/scope`, pickerValue());
+      close();
+      toast('Listo, la venta se movió');
+      refresh();
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+  bindPicker(d.querySelector('[data-pk]'));
+  d.showModal();
+  if (window.frameElement) window.frameElement.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+
 function renderLive() {
   const l = ov.live;
   const el = $('#t-live');
@@ -94,9 +240,19 @@ function renderLive() {
       ${itemsTable(l, true)}<button class="ghost" id="archive">Archivar esta venta</button></div>` : '';
     el.innerHTML = prev + `<div class="card" id="newlive"><h2>Nueva venta</h2>${cfgForm({ title: 'Venta de hoy', pay_window_min: 120, quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', waitlist_priority: 0, notify_cancel: 1 })}
       <label><input type="checkbox" id="linkall" checked style="width:auto"> Vincular todo el catálogo</label>
+      ${pickerHtml(false)}
       <div style="margin-top:1em"><button id="create">Crear venta</button></div></div>`;
+    bindPicker($('#newlive [data-pk]'));
     $('#create').onclick = async () => {
-      await api('POST', 'lives', { ...readCfg($('#newlive')), linkAll: $('#linkall').checked });
+      let where;
+      try {
+        where = pickerValue();
+      } catch (e) {
+        return toast(e.message);
+      }
+      await api('POST', 'lives', { ...readCfg($('#newlive')), linkAll: $('#linkall').checked, ...where });
+      pk.scope = 'page';
+      pk.key = '';
       toast('Venta creada');
       refresh();
     };
@@ -114,7 +270,7 @@ function renderLive() {
         <div class="kpi"><span class="muted">Piezas apartadas</span><b>${held}</b></div>
         <div class="kpi"><span class="muted">Piezas pagadas</span><b>${sold}</b></div>
         <div class="kpi"><span class="muted">Vendido (pagado)</span><b>${money(rev)}</b></div>
-      </div></div>
+      </div>${placeBar(l)}</div>
     <div class="card"><h3>Productos de la venta</h3>${itemsTable(l, false)}
       <div class="row" style="margin-top:.8em"><select id="addp" style="max-width:280px">${ov.products.map((p) => `<option value="${p.id}">${esc(p.name)} · ${money(p.price)}</option>`).join('')}</select>
       <input id="adds" type="number" min="0" placeholder="Stock" style="max-width:100px"><button class="ghost" id="addbtn">Agregar a la venta</button></div></div>
@@ -123,6 +279,7 @@ function renderLive() {
         <div style="margin-top:.5em"><button class="ghost" id="copy">Copiar</button></div></div>
       <div class="card" id="cfg"><h3>Reglas de apartado</h3>${cfgForm(l)}<div style="margin-top:1em"><button id="savecfg">Guardar reglas</button></div></div>
     </div>`;
+  $('#chgplace').onclick = () => openPlaceDialog(l);
   if ($('#start')) $('#start').onclick = async () => (await api('POST', `lives/${l.id}/start`), toast('¡Venta abierta!'), refresh());
   if ($('#close')) $('#close').onclick = async () => {
     if (!confirm('¿Cerrar la venta? Se enviará el resumen y el plazo de pago a cada cliente con apartados.')) return;

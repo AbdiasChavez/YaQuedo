@@ -112,16 +112,36 @@ document.querySelectorAll('#placeseg button').forEach((b) => b.addEventListener(
   S.yqPlace = place;
   applyPlace();
 }));
+const PLACE_NAME = { live: 'el live', reel: 'el reel', post: 'la publicación' };
+function saleWhere(l) {
+  if (!l || !l.scope || l.scope === 'page') return 'all';
+  if (l.target && l.target.place) return l.target.place;
+  if (l.target) return 'fb';
+  return l.scope === 'next_live' ? 'live' : 'none';
+}
 function paintStatus(s) {
   const P = PLACES[place];
   const st = s.live ? s.live.status : 'none';
-  const on = st === 'live';
-  $('#lbadgetxt').textContent = on ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
-  $('#lbadge').classList.toggle('off', !on);
+  const open = st === 'live';
+  const where = saleWhere(s.live);
+  const on = open && (where === 'all' || where === place);
+  document.querySelectorAll('#placeseg button').forEach((b) => {
+    const has = open && where !== 'all' && where === b.dataset.place;
+    b.classList.toggle('sale', has);
+    b.classList.toggle('nosale', open && where !== 'all' && !has);
+  });
+  $('#pinwrap').classList.toggle('hide', !on);
+  $('#board').classList.toggle('hide', !on);
+  $('#ended').classList.toggle('hide', on);
+  $('#lbadgetxt').textContent = open ? 'EN VIVO' : st === 'closed' ? 'TERMINÓ' : st === 'draft' ? 'PRÓXIMAMENTE' : 'SIN LIVE';
+  $('#lbadge').classList.toggle('off', !open);
   $('#ltitle').textContent = s.live ? P.title : 'Sin venta abierta';
   $('#ctext').placeholder = on ? P.ph : 'Los pedidos se abren cuando la tienda abre una venta';
   const what = place === 'live' ? 'El live terminó' : 'La venta cerró';
-  const msg = st === 'closed' ? `${what} a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
+  const away = where === 'fb' ? 'La venta de hoy está en una publicación de Facebook de la tienda. Aquí el bot no toma pedidos.'
+    : where === 'none' ? 'La venta empieza en el próximo live de la tienda. Aquí el bot no toma pedidos.'
+    : `La venta de hoy está en ${PLACE_NAME[where]}. Aquí el bot no toma pedidos; cambia de pestaña para pedir.`;
+  const msg = open && !on ? away : st === 'closed' ? `${what} a las ${s.live.closedAt}. Ya no se apartan piezas por comentarios. Si tienes apartados, págalos desde Messenger antes de la hora que indica tu resumen.`
     : st === 'draft' ? 'La venta aún no empieza. El bot solo toma pedidos mientras la tienda tiene una venta abierta.'
     : 'No hay ninguna venta abierta por ahora. El bot solo toma pedidos mientras la tienda tiene una venta abierta.';
   $('#ended').textContent = msg;
@@ -129,6 +149,7 @@ function paintStatus(s) {
     $(id).textContent = msg;
     $(id).classList.toggle('hide', on);
   }
+  if (open && !on) $('#ctext').placeholder = P.ph;
 }
 function itemRows(items) {
   return items.map((i) => {
@@ -150,9 +171,6 @@ async function loadState() {
   const on = st === 'live';
   saleOpen = on;
   $('#pinned').textContent = s.live ? s.live.pinned.split('\n\n')[0].replace(/^\S*\s*Para pedir/, 'Para pedir').split('\n').filter((l) => !/^Te respondemos/.test(l)).join('\n') : '';
-  $('#pinwrap').classList.toggle('hide', !on);
-  $('#board').classList.toggle('hide', !on);
-  $('#ended').classList.toggle('hide', on);
   $('#ctext').disabled = !on;
   $('#cform button').disabled = !on;
   paintStatus(s);
@@ -246,8 +264,8 @@ $('#cform').onsubmit = async (e) => {
   const t = $('#ctext').value.trim();
   if (!t) return;
   $('#ctext').value = '';
-  if (local) local.comment(t);
-  else await api('comment', { text: t });
+  if (local) local.comment(t, place);
+  else await api('comment', { text: t, place });
 };
 $('#mform').onsubmit = async (e) => {
   e.preventDefault();
@@ -340,6 +358,7 @@ function startAmbient() {
 }
 
 function addComment(c) {
+  if (c.place && c.place !== place) return;
   cms.push({ ...c, me: c.name === myName && !c.amb });
   if (cms.length > 30) cms.shift();
   if (place !== 'live') {

@@ -56,8 +56,13 @@ async function order(live) {
   const c = botClient();
   if (c.status !== 'normal') return;
   const text = qty > 1 ? `QUIERO ${qty} #${it.code}` : Math.random() < 0.5 ? `QUIERO #${it.code}` : `quiero #${it.code}`;
-  bus.emit('comments', { name: c.name.split(' ')[0], text, at: now(), bot: true });
-  await require('./bot').handleComment(c, text);
+  const places = require('./places');
+  const t = places.target(live);
+  const scope = places.scopeOf(live);
+  const place = scope === 'page' ? pick(['live', 'reel', 'post']) : t && t.kind === 'sim' ? t.place : null;
+  if (!place) return;
+  bus.emit('comments', { name: c.name.split(' ')[0], text, at: now(), bot: true, place });
+  await require('./bot').handleComment(c, text, { place });
   if (Math.random() < 0.68) setTimeout(() => pay(c.id).catch((e) => console.error('crowd pay:', e.message)), rand(25000, 80000));
 }
 

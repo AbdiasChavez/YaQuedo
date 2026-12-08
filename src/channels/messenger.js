@@ -127,7 +127,8 @@ async function handleComment(v, source = 'webhook') {
     db.prepare('UPDATE clients SET fb_user_id=? WHERE id=?').run(String(v.from.id), client.id);
     client = clients.get(client.id);
   }
-  const reply = await bot.handleComment(client, v.message || '');
+  const ids = [v.post_id, v.video_id, v.live_id, v.post && v.post.id].filter(Boolean);
+  const reply = await bot.handleComment(client, v.message || '', { ids });
   if (!reply) return;
   const r = await privateReply(v.comment_id, reply).catch((e) => { console.error('meta: respuesta privada falló:', e.message); throw e; });
   console.log('meta: respuesta privada enviada', r.recipient_id ? '(con destinatario)' : '(sin destinatario: no se pudo ligar a Messenger)');
@@ -177,9 +178,13 @@ async function pollLiveComments() {
   try {
     if (Date.now() - lastLiveCheck > 20000) {
       lastLiveCheck = Date.now();
-      const r = await graphGet(`${cfg.pageId}/live_videos`, { broadcast_status: '["LIVE"]', fields: 'id,status' });
+      const r = await graphGet(`${cfg.pageId}/live_videos`, { broadcast_status: '["LIVE"]', fields: 'id,status,title,description,permalink_url,video{id,picture}' });
       const now_ = (r.data || []).map((v) => v.id);
-      for (const id of now_) if (!liveIds.includes(id)) console.log('meta: transmisión en vivo detectada; leyendo sus comentarios');
+      for (const v of r.data || []) {
+        if (!liveIds.includes(v.id)) console.log('meta: transmisión en vivo detectada; leyendo sus comentarios');
+        const t = { kind: 'fb', type: 'live', key: 'fb:' + v.id, ids: [v.id, v.video && v.video.id].filter(Boolean), title: String(v.title || v.description || 'Live').slice(0, 140), thumb: (v.video && v.video.picture) || '', url: v.permalink_url ? 'https://www.facebook.com' + v.permalink_url.replace(/^https?:\/\/[^/]+/, '') : '' };
+        if (require('../places').bindNextLive(require('../lives').active(), t)) console.log('meta: la venta se ligó a este live');
+      }
       liveIds = now_;
       lastError.live = null;
     }
@@ -190,7 +195,7 @@ async function pollLiveComments() {
       for (const c of (r.data || []).reverse()) {
         const age = Date.now() - Date.parse(c.created_time || 0);
         if (first && age > 120000) { firstSeen(c.id); continue; }
-        await handleComment({ item: 'comment', verb: 'add', comment_id: c.id, message: c.message, from: c.from }, 'live').catch(fail);
+        await handleComment({ item: 'comment', verb: 'add', comment_id: c.id, message: c.message, from: c.from, live_id: id }, 'live').catch(fail);
       }
     }
   } catch (e) {
@@ -220,4 +225,4 @@ async function setupProfile() {
   }).catch((e) => console.error('messenger profile:', e.message));
 }
 
-module.exports = { send, privateReply, webhook, verify, setupProfile, startLivePoller, enabled, toMessages };
+module.exports = { send, privateReply, webhook, verify, setupProfile, startLivePoller, enabled, toMessages, graphGet };

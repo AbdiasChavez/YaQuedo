@@ -5,7 +5,7 @@ function headers(req, res, next) {
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: https://*.fbcdn.net https://*.facebook.com",
     "connect-src 'self'",
     "font-src 'self'",
     "object-src 'none'",

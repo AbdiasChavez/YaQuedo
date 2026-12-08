@@ -10,6 +10,7 @@ const clients = require('./clients');
 const orders = require('./orders');
 const charges = require('./charges');
 const bot = require('./bot');
+const places = require('./places');
 const pey = require('./pey');
 const messenger = require('./channels/messenger');
 const { simPush } = require('./channels');
@@ -111,7 +112,7 @@ function liveState(clientId) {
       WHERE w.client_id=? AND li.live_id=? AND w.status='waiting' GROUP BY w.live_item_id`).all(clientId, live.id)) waiting[r.id] = r.n;
   }
   return {
-    live: { title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null },
+    live: { title: live.title, status: live.status, pinned: lives.pinnedText(live), closedAt: live.closed_at ? require('./format').hour(live.closed_at) : null, scope: places.scopeOf(live), target: places.pub(places.target(live)) },
     items: lives.items(live.id).filter((i) => i.active).map((i) => ({ code: i.code, name: i.name, price: i.price, available: i.available, mine: mine[i.id] || 0, waiting: waiting[i.id] || 0 })),
   };
 }
@@ -127,8 +128,10 @@ app.get('/api/sim/messages', sim, (req, res) => {
 app.post('/api/sim/comment', sim, simAction, wrap(async (req, res) => {
   const text = sec.str(req.body.text, 300);
   if (!text) return res.json({ ok: true });
-  bus.emit('comments', { name: req.client.name, text, at: now() });
-  const reply = await bot.handleComment(req.client, text);
+  const place = ['live', 'reel', 'post'].includes(req.body.place) ? req.body.place : 'live';
+  bus.emit('comments', { name: req.client.name, text, at: now(), place });
+  if (place === 'live') places.bindNextLive(lives.active(), places.SIM[0]);
+  const reply = await bot.handleComment(req.client, text, { place });
   if (reply) simPush(req.client.id, 'bot', { ...reply, fromComment: text });
   res.json({ ok: true });
 }, true));
@@ -261,7 +264,7 @@ p.get('/overview', (req, res) => {
   if (chargesToday >= cfg.charge.dailyCap * 0.8) warnings.push(`La demo lleva ${chargesToday} de ${cfg.charge.dailyCap} cobros de hoy.`);
   if (db.prepare("SELECT COUNT(*) n FROM audit WHERE type='pago_inconsistente' AND created_at>=?").get(startOfDay()).n) warnings.push('Hoy llegó al menos un aviso de pago inconsistente. Revisa el historial.');
   res.json({
-    live: live ? { ...live, items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
+    live: live ? { ...live, target: places.pub(places.target(live)), items: lives.items(live.id), pinned: lives.pinnedText(live) } : null,
     products: lives.products.list(),
     settings: { charges_enabled: setting('charges_enabled', true), cancel_limit: setting('cancel_limit', 10) },
     botTexts: require('./texts').all(),
@@ -296,6 +299,9 @@ p.delete('/products/:id', wrap((req, res) => {
 p.post('/lives', wrap((req, res) => {
   const l = lives.create({ ...req.body, title: sec.str(req.body.title, 80) || 'Venta' });
   if (req.body.linkAll === true) for (const pr of lives.products.list()) lives.linkProduct(l.id, pr.id, pr.stock);
+  const scope = String(req.body.scope || 'page');
+  const t = scope === 'post' ? places.byKey(String(req.body.key || '')) : null;
+  if (scope !== 'page' && places.SCOPES.includes(scope) && (scope !== 'post' || t)) places.setScope(l.id, scope, t);
   lives.emit();
   res.json({ ok: true });
 }));
@@ -303,6 +309,25 @@ p.patch('/lives/:id', wrap((req, res) => {
   const body = { ...req.body };
   if (body.title !== undefined) body.title = sec.str(body.title, 80) || 'Venta';
   lives.configure(idParam(req), body);
+  res.json({ ok: true });
+}));
+p.get('/posts', wrap(async (_req, res) => res.json({ posts: (await places.list()).map(places.card), fb: messenger.enabled() })));
+p.post('/posts/resolve', wrap(async (req, res) => {
+  try {
+    res.json({ post: places.card(await places.resolve(sec.str(req.body.url, 600))) });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+}));
+p.post('/lives/:id/scope', wrap((req, res) => {
+  const scope = String(req.body.scope || '');
+  const t = scope === 'post' ? places.byKey(String(req.body.key || '')) : null;
+  if (scope === 'post' && !t) return res.status(400).json({ error: 'Elige una publicación de la lista.' });
+  try {
+    places.setScope(idParam(req), scope, t);
+  } catch (e) {
+    return res.status(400).json({ error: e.message });
+  }
   res.json({ ok: true });
 }));
 p.post('/lives/:id/start', wrap((req, res) => {

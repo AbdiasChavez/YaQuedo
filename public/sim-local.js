@@ -42,6 +42,15 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   let titleOver = '';
   let chargesMade = 0;
   let cancelLimit = 10;
+  let scope = 'page';
+  let tgt = null;
+  const SIMS = [
+    { key: 'sim:live', kind: 'sim', place: 'live', type: 'live', title: 'Live de la tienda en el simulador', thumb: '/live-escena.svg', url: '/simulador', sim: true, created: 0, live: false },
+    { key: 'sim:reel', kind: 'sim', place: 'reel', type: 'reel', title: 'Reel de la tienda en el simulador', thumb: '/reel-escena.svg', url: '/simulador', sim: true, created: 0, live: false },
+    { key: 'sim:post', kind: 'sim', place: 'post', type: 'post', title: 'Publicación de la tienda en el simulador', thumb: '/post-foto.svg', url: '/simulador', sim: true, created: 0, live: false },
+  ];
+  const accepts = (place) => scope === 'page' || (!!tgt && tgt.place === place);
+  const salePlace = () => (scope === 'page' ? ['live', 'reel', 'post'][Math.floor(Math.random() * 3)] : tgt ? tgt.place : null);
   const edits = {};
   const added = [];
   let rules = { quick_hold_min: 10, threshold_type: 'pieces', threshold_value: 3, max_unpaid: 10, score_priority: 1, score_min_level: 'frecuente', pay_window_min: 120 };
@@ -389,7 +398,9 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     const who = (k) => (mk[k] ||= fake[k]());
     const say = (p, text, act) => {
       if (status() !== 'live' || p.status === 'deleted') return;
-      onComment({ name: p.name, text });
+      const place = salePlace();
+      if (act && !place) return;
+      onComment({ name: p.name, text, place: place || 'live' });
       if (act) act();
     };
     later(() => say(who('luis'), '¡qué bonitas!'), 1200);
@@ -451,7 +462,7 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
   }
   function overview() {
     const l = archived || !live ? null : {
-      id: 1, title: titleOver || live.title || 'Venta de demostración', status: status(), closed_at: closedAt || null, ...rules,
+      id: 1, title: titleOver || live.title || 'Venta de demostración', status: status(), closed_at: closedAt || null, ...rules, scope, target: tgt,
       items: base.map((i) => ({ id: i.code, code: i.code, name: i.name, price: i.price, stock: stockOf(i), held: count('held', i.code), sold: count('sold', i.code), active: i.inactive ? 0 : 1, available: avail(i.code) })),
       pinned: pinned(),
     };
@@ -487,6 +498,14 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       return { id: p.id, name: p.name, channel: 'sim', mode: csim(p), vip: p.vip ? 1 : 0, status: p.status, score: { level: p.vip ? 'vip' : p.level, value, paid: paidN, expired: p.expired, byClient: p.cancels } };
     });
   }
+  function setScope(sc, key) {
+    if (!['page', 'post', 'next_live'].includes(sc)) fail('Opción no válida');
+    const t = sc === 'post' ? SIMS.find((x) => x.key === key) : null;
+    if (sc === 'post' && !t) fail('Elige una publicación de la lista.');
+    scope = sc;
+    tgt = t;
+    note('venta', sc === 'page' ? 'La venta aplica en toda la página' : sc === 'next_live' ? 'La venta aplica en el próximo live' : `La venta aplica solo en: ${t.title}`);
+  }
   const who = (id) => people.find((x) => x.id === +id) || fail('Ese cliente ya no existe.');
   async function panelApi(method, path, body = {}) {
     const seg = path.split('/');
@@ -494,6 +513,8 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
       if (method === 'GET' && path === 'overview') return overview();
       if (method === 'GET' && path === 'orders') return orders();
       if (method === 'GET' && path === 'clients') return clientsList();
+      if (method === 'GET' && path === 'posts') return { posts: SIMS, fb: false };
+      if (path === 'posts/resolve') fail('En el modo general solo puedes elegir las publicaciones del simulador.');
       if (method === 'GET' && path === 'audit') return log.map((l, k) => ({ id: k, type: l.type, detail: l.text, created_at: l.t, cname: null }));
       if (method === 'POST' && path === 'settings') {
         if (body.charges_enabled !== undefined && body.charges_enabled === paused) api.togglePause();
@@ -519,10 +540,12 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
         closedAt = 0;
         titleOver = String(body.title || 'Venta de hoy').slice(0, 80);
         api.setRules(body);
+        setScope(body.scope || 'page', body.key);
         note('live', `Venta creada: ${titleOver}`);
         return { ok: true };
       }
       if (seg[0] === 'lives') {
+        if (seg[2] === 'scope') { setScope(body.scope, body.key); return { ok: true }; }
         if (seg[2] === 'start') { statusOverride = 'live'; closedAt = 0; note('live', 'Venta abierta'); return { ok: true }; }
         if (seg[2] === 'close') { api.closeLive(); return { ok: true }; }
         if (seg[2] === 'archive') { archived = true; note('live', 'Venta archivada'); return { ok: true }; }
@@ -599,15 +622,21 @@ window.YQLocal = function YQLocal({ onMsg, onLive, onComment, onSeller }) {
     },
     state() {
       return {
-        live: live ? { ...live, status: status(), closedAt: closedAt ? hour(closedAt) : live.closedAt } : null,
+        live: live ? { ...live, status: status(), closedAt: closedAt ? hour(closedAt) : live.closedAt, scope, target: tgt } : null,
         items: base.map((i) => ({ ...i, available: avail(i.code), mine: me ? me.held[i.code] || 0 : 0, waiting: me ? waitlist.filter((w) => w.pid === me.id && w.code === i.code).reduce((s, w) => s + w.qty, 0) : 0 })),
         me: { name: me ? me.name : '', level: me ? (me.vip ? 'vip' : me.level) : 'nuevo', status: me ? me.status : 'normal', mode: 'general' },
         mock: true,
       };
     },
-    comment(text) {
-      onComment({ name: me.name, text });
+    comment(text, place = 'live') {
+      onComment({ name: me.name, text, place });
       if (me.status === 'blocked') return;
+      if (scope === 'next_live' && !tgt && place === 'live' && status() === 'live') {
+        tgt = SIMS[0];
+        note('venta', 'La venta se ligó al live del simulador');
+        changed();
+      }
+      if (status() === 'live' && !accepts(place)) return;
       const w = parseWant(text);
       if (!w) return;
       const reply = holdReply(me, w.code, w.qty);

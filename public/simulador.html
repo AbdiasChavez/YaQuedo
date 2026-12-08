@@ -94,6 +94,9 @@
   .ptabs button { flex: none; display: inline-flex; align-items: center; gap: .45em; min-height: 38px; padding: 0 1em; border-radius: 99px; background: #27272a; color: #e4e4e7; font-weight: 600; font-size: .92em; }
   .ptabs button:hover { background: #3f3f46; }
   .ptabs button[aria-checked="true"] { background: var(--lima); color: var(--ink); }
+  .ptabs button.sale::after { content: "venta"; margin-left: .15em; padding: .05em .45em; border-radius: 99px; background: var(--ink); color: var(--lima); font-size: .7em; font-weight: 800; letter-spacing: .04em; }
+  .ptabs button.sale[aria-checked="true"]::after { background: var(--ink); color: var(--lima); }
+  .ptabs button.nosale:not([aria-checked="true"]) { opacity: .55; }
   .ptabs .tdot { width: 8px; height: 8px; border-radius: 50%; background: #e11d48; }
   .live[data-place="reel"], .live[data-place="post"] { background: #fff; color: var(--ink); border: 1px solid var(--line); }
   .live[data-place="reel"] .ptabs, .live[data-place="post"] .ptabs { background: var(--soft); }

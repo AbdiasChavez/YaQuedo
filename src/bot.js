@@ -46,9 +46,10 @@ function priceMessage(q, live) {
   return { text: `#${it.code} ${it.name}: ${money(it.price)}. ${it.available > 0 ? `Quedan ${it.available}.` : 'Agotado, pero puedo anotarte en lista de espera.'}\nPara apartarlo escribe QUIERO #${it.code} (o QUIERO 2 #${it.code} para dos).` };
 }
 
-async function handleComment(client, text) {
+async function handleComment(client, text, src = {}) {
   if (client.status === 'blocked') return null;
   const live = lives.active();
+  if (live && !require('./places').accepts(live, src)) return null;
   const wants = parseWant(text);
   if (wants) return wantMessage(client, wants, live);
   const q = parsePrice(text);
