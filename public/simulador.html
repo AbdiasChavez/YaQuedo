@@ -88,21 +88,34 @@
   .guide li.done { color: #4b5563; }
   .guide li.done b { background: var(--lima); border-color: var(--lima); color: var(--ink); font-size: 0; }
   .guide li.done b::after { content: "✓"; font-size: 11px; }
-  .ptabs { display: flex; align-items: center; gap: .3em; padding: 10px 12px; background: #18181b; overflow-x: auto; scrollbar-width: none; }
-  .ptabs::-webkit-scrollbar { display: none; }
-  .ptabs .ptl { flex: none; margin-right: .4em; font-size: .82em; color: #a1a1aa; }
-  .ptabs button { flex: none; display: inline-flex; align-items: center; gap: .45em; min-height: 38px; padding: 0 1em; border-radius: 99px; background: #27272a; color: #e4e4e7; font-weight: 600; font-size: .92em; }
+  .ptabs { padding: 10px 12px 12px; background: #18181b; }
+  .ptabs .ptl { display: block; margin: 0 0 8px; font-size: .82em; color: #a1a1aa; }
+  .ptabs .ptl b { color: #fff; }
+  .pbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ptabs button { position: relative; display: flex; align-items: center; gap: .5em; min-width: 0; padding: 6px 8px 6px 6px; border-radius: 14px; background: #27272a; color: #e4e4e7; text-align: left; border: 2px solid transparent; transition: background .2s, border-color .2s; }
+  .ptabs button img { flex: none; width: 34px; height: 34px; border-radius: 9px; object-fit: cover; }
+  .ptabs button > span { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+  .ptabs button b { font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ptabs button small { display: inline-flex; align-items: center; gap: .35em; font-size: .72em; color: #a1a1aa; }
   .ptabs button:hover { background: #3f3f46; }
   .ptabs button[aria-checked="true"] { background: var(--lima); color: var(--ink); }
-  .ptabs button.sale::after { content: "venta"; margin-left: .15em; padding: .05em .45em; border-radius: 99px; background: var(--ink); color: var(--lima); font-size: .7em; font-weight: 800; letter-spacing: .04em; }
-  .ptabs button.sale[aria-checked="true"]::after { background: var(--ink); color: var(--lima); }
+  .ptabs button[aria-checked="true"] small { color: #3f3f46; }
+  .ptabs button.sale::after { content: "venta"; position: absolute; top: -7px; right: 6px; padding: .05em .45em; border-radius: 99px; background: var(--ink); color: var(--lima); font-size: .62em; font-weight: 800; letter-spacing: .04em; border: 1px solid #3f3f46; }
   .ptabs button.nosale:not([aria-checked="true"]) { opacity: .55; }
+  .ptabs.nudge button[aria-checked="false"] { border-color: var(--lima); animation: pnPulse 1.6s ease-in-out infinite; }
+  @keyframes pnPulse { 50% { box-shadow: 0 0 0 4px rgba(184,242,58,.25); } }
+  .pnudge { margin: 8px 0 0; font-size: .8em; color: var(--lima); text-align: center; }
+  @media (max-width: 420px) { .ptabs button { flex-direction: column; align-items: center; text-align: center; gap: .3em; padding: 6px 4px; } .ptabs button > span { align-items: center; } .ptabs button img { width: 100%; height: 40px; } }
+  @media (prefers-reduced-motion: reduce) { .ptabs.nudge button[aria-checked="false"] { animation: none; } }
   .ptabs .tdot { width: 8px; height: 8px; border-radius: 50%; background: #e11d48; }
   .live[data-place="reel"], .live[data-place="post"] { background: #fff; color: var(--ink); border: 1px solid var(--line); }
   .live[data-place="reel"] .ptabs, .live[data-place="post"] .ptabs { background: var(--soft); }
   .live[data-place="reel"] .ptabs .ptl, .live[data-place="post"] .ptabs .ptl { color: #6b7280; }
-  .live[data-place="reel"] .ptabs button, .live[data-place="post"] .ptabs button { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .live[data-place="reel"] .ptabs .ptl b, .live[data-place="post"] .ptabs .ptl b { color: var(--ink); }
+  .live[data-place="reel"] .ptabs button, .live[data-place="post"] .ptabs button { background: #fff; color: var(--ink); border-color: var(--line); }
+  .live[data-place="reel"] .ptabs button small, .live[data-place="post"] .ptabs button small { color: #6b7280; }
   .live[data-place="reel"] .ptabs button[aria-checked="true"], .live[data-place="post"] .ptabs button[aria-checked="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .live[data-place="reel"] .ptabs button[aria-checked="true"] small, .live[data-place="post"] .ptabs button[aria-checked="true"] small { color: #d4d4d8; }
   .live[data-place="reel"] .cbox input, .live[data-place="post"] .cbox input { background: #f0f2f5; border-color: #f0f2f5; color: var(--ink); }
   .live[data-place="reel"] .cbox, .live[data-place="post"] .cbox { border-top: 1px solid var(--line); }
   .reelv { flex: 1; display: flex; gap: 0; min-height: 560px; }
@@ -268,7 +281,7 @@
     <ol class="guide" id="guide" aria-label="Pasos para probar"><li class="on" data-g="1"><b>1</b><span>Comenta <code>QUIERO #código</code></span></li><li data-g="2"><b>2</b><span>Contesta al bot</span></li><li data-g="3"><b>3</b><span>Paga</span></li></ol>
     <div class="stage">
       <section class="live" id="fb" data-place="live">
-        <div class="ptabs" id="placeseg" role="radiogroup" aria-label="Dónde comentas"><span class="ptl">Ver la venta en</span><button type="button" role="radio" data-place="live" aria-checked="true"><span class="tdot"></span>Live</button><button type="button" role="radio" data-place="reel" aria-checked="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>Reel</button><button type="button" role="radio" data-place="post" aria-checked="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>Publicación</button></div>
+        <div class="ptabs" id="placeseg" role="radiogroup" aria-label="Dónde comentas"><span class="ptl" id="ptl">La venta está en <b>3 publicaciones</b>. Comenta en cualquiera:</span><div class="pbtns"><button type="button" role="radio" data-place="live" aria-checked="true"><img src="/live-escena.svg" alt=""><span><b>Live</b><small><span class="tdot"></span>En vivo</small></span></button><button type="button" role="radio" data-place="reel" aria-checked="false"><img src="/reel-escena.svg" alt=""><span><b>Reel</b><small>Video</small></span></button><button type="button" role="radio" data-place="post" aria-checked="false"><img src="/post-foto.svg" alt=""><span><b>Publicación</b><small>Foto</small></span></button></div><p class="pnudge hide" id="pnudge">Toca otra publicación para cambiar de vista</p></div>
         <div class="screen" id="vLive">
           <svg class="rack" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#3a4230" stroke-width="3"><path d="M60 70H340"/><path d="M80 70V290M320 70V290"/></g><g fill="#2a3022"><path d="M110 70l-22 30 10 6v70h50v-70l10-6-22-30z"/><path d="M185 70l-18 24v96h46V94l-18-24z"/><path d="M255 70l-24 28 12 8v64h56v-64l12-8-24-28z"/></g></svg>
           <div class="lhead"><span class="lav">YQ</span><span class="lname"><b>Tienda de demostración</b><small id="ltitle"></small></span><span class="badge" id="lbadge"><span class="live-dot yq-blink"></span><span id="lbadgetxt">EN VIVO</span></span></div>

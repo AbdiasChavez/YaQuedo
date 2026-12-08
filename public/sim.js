@@ -107,7 +107,16 @@ function applyPlace() {
   renderComments();
   if (lastState) paintStatus(lastState);
 }
+let nudgeT = null;
+function stopNudge() {
+  clearTimeout(nudgeT);
+  $('#placeseg').classList.remove('nudge');
+  $('#pnudge').classList.add('hide');
+}
+if (S.yqSwitched) stopNudge();
+else nudgeT = setTimeout(() => { $('#placeseg').classList.add('nudge'); $('#pnudge').classList.remove('hide'); }, 6000);
 document.querySelectorAll('#placeseg button').forEach((b) => b.addEventListener('click', () => {
+  if (b.dataset.place !== place) { S.yqSwitched = '1'; stopNudge(); }
   place = b.dataset.place;
   S.yqPlace = place;
   applyPlace();
@@ -120,6 +129,9 @@ function paintStatus(s) {
   const anyOpen = !!s.anyOpen;
   const on = !!(v && v.live.status === 'live');
   const split = ['live', 'reel', 'post'].some((pl) => !viewOf(s, pl));
+  const ids = ['live', 'reel', 'post'].map((pl) => { const x = viewOf(s, pl); return x ? x.live.id : 0; });
+  const same = ids[0] && ids.every((x) => x === ids[0]);
+  $('#ptl').innerHTML = same ? 'La venta está en <b>3 publicaciones</b>. Comenta en cualquiera:' : 'Tu tienda tiene <b>3 publicaciones</b>. Elige dónde comentar:';
   document.querySelectorAll('#placeseg button').forEach((b) => {
     const has = !!viewOf(s, b.dataset.place);
     b.classList.toggle('sale', anyOpen && split && has);
