@@ -44,6 +44,16 @@
   .btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 1.6em; border-radius: 14px; background: var(--ink); color: #fff; text-decoration: none; font-weight: 600; font-size: 1.05em; }
   .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
   .vbtn { gap: .65em; padding-left: 1.1em; }
+  .cta { align-items: center; }
+  .vthumb { display: flex; align-items: center; gap: .9em; text-decoration: none; color: inherit; padding: .45em 1.1em .45em .45em; border-radius: 16px; background: #fff; border: 1.5px solid #e5e7eb; box-shadow: 0 14px 30px -22px #0005; transition: transform .2s, box-shadow .2s; }
+  .vthumb:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -20px #0006; }
+  .vimg { position: relative; width: 136px; aspect-ratio: 16/9; border-radius: 10px; overflow: hidden; flex: none; background: #0f0f10; }
+  .vimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .vimg .play { position: absolute; left: 50%; top: 50%; width: 38px; height: 27px; margin: -13.5px 0 0 -19px; border-radius: 8px; background: #ff0033; display: grid; place-items: center; box-shadow: 0 6px 14px -4px #0008; }
+  .vimg .play::after { content: ""; border-left: 11px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; margin-left: 3px; }
+  .vimg .dur { position: absolute; right: 5px; bottom: 5px; background: #000c; color: #fff; font: 600 11px/1 Inter, system-ui, sans-serif; padding: 3px 5px; border-radius: 4px; }
+  .vtx b { display: block; font-size: 1.02em; }
+  .vtx small { color: #6b7280; font-size: .88em; }
   .vic { width: 34px; height: auto; }
   .route { flex: 1 1 340px; min-width: 0; max-width: 440px; margin-left: auto; padding: 1.6em; border-radius: 28px; background: var(--soft); display: flex; flex-direction: column; }
   .route .rt { margin: 0 0 1em; font-size: .8em; font-weight: 600; letter-spacing: .08em; color: #4b5563; }
@@ -359,6 +369,7 @@
     .final { padding: 1.3em; }
     .final .btn { width: 100%; justify-content: center; }
     .cta .btn { width: 100%; justify-content: center; }
+    .cta .vthumb { width: 100%; }
     .cta { width: 100%; }
     .route { margin-left: 0; max-width: none; }
     .hero { gap: 2.2em; }
@@ -426,7 +437,7 @@
       <span class="tag yq-in"><span class="live-dot yq-blink"></span>Para quien vende en Facebook: lives, reels y publicaciones</span>
       <h1 class="yq-in e1"><span>Del comentario al</span> <span><em>pago confirmado</em>.</span></h1>
       <p class="lead yq-in e2">Tu cliente comenta en tu live, reel o publicación y recibe respuesta al instante: Ya Quedó le aparta lo que pide y le cobra con CoDi. Tú ves en tu panel solo los pedidos pagados, sin depender de alguien que levante pedidos o conteste mensajes.</p>
-      <div class="cta yq-in e3"><a class="btn" href="/simulador">Probar el simulador</a><a class="btn ghost vbtn" id="video" href="https://www.youtube.com/watch?v=K70JuPdJd7c" target="_blank" rel="noopener"><img class="vic" src="/youtube-icono.png" alt="" width="34" height="24">Ver cómo funciona</a></div>
+      <div class="cta yq-in e3"><a class="btn" href="/simulador">Probar el simulador</a><a class="vthumb" id="video" href="https://www.youtube.com/watch?v=K70JuPdJd7c" target="_blank" rel="noopener" aria-label="Ver cómo funciona: video de 2 minutos en YouTube"><span class="vimg"><img src="/video-miniatura.jpg" alt="" width="136" height="77" loading="eager"><i class="play"></i><b class="dur">2:06</b></span><span class="vtx"><b>Ver cómo funciona</b><small>Video de 2 min en YouTube</small></span></a></div>
     </div>
     <div class="route yq-in e2">
       <p class="rt">EL RECORRIDO DE UN PEDIDO</p>
